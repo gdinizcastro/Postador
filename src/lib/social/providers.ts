@@ -1,0 +1,47 @@
+// Provedores de login OAuth das redes. Um provedor pode trazer mais de uma rede
+// (a Meta devolve Páginas do Facebook e contas do Instagram vinculadas).
+import { env } from "../env";
+import { metaAuthUrl, metaCallback } from "./meta";
+import { tiktokAuthUrl, tiktokCallback } from "./tiktok";
+import { newPkceVerifier, xAuthUrl, xCallback } from "./x";
+import type { DiscoveredAccount } from "./types";
+import type { Platform } from "@/generated/prisma/enums";
+
+export type ProviderSlug = "meta" | "tiktok" | "x";
+
+export type Provider = {
+  slug: ProviderSlug;
+  label: string;
+  platforms: Platform[];
+  configured: () => boolean;
+  // Devolve a URL de autorização; `verifier` só existe para PKCE (X).
+  start: (state: string, verifier?: string) => string;
+  needsVerifier?: boolean;
+  finish: (code: string, verifier?: string) => Promise<DiscoveredAccount[]>;
+};
+
+export const PROVIDERS: Record<ProviderSlug, Provider> = {
+  meta: {
+    slug: "meta", label: "Facebook e Instagram", platforms: ["FACEBOOK", "INSTAGRAM"],
+    configured: () => Boolean(env.META_APP_ID && env.META_APP_SECRET),
+    start: (state) => metaAuthUrl(state),
+    finish: (code) => metaCallback(code),
+  },
+  tiktok: {
+    slug: "tiktok", label: "TikTok", platforms: ["TIKTOK"],
+    configured: () => Boolean(env.TIKTOK_CLIENT_KEY && env.TIKTOK_CLIENT_SECRET),
+    start: (state) => tiktokAuthUrl(state),
+    finish: (code) => tiktokCallback(code),
+  },
+  x: {
+    slug: "x", label: "X (Twitter)", platforms: ["X"], needsVerifier: true,
+    configured: () => Boolean(env.X_CLIENT_ID),
+    start: (state, verifier) => xAuthUrl(state, verifier!),
+    finish: (code, verifier) => xCallback(code, verifier!),
+  },
+};
+
+export const getProvider = (slug: string): Provider | null =>
+  Object.hasOwn(PROVIDERS, slug) ? PROVIDERS[slug as ProviderSlug] : null;
+
+export { newPkceVerifier };
