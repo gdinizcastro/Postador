@@ -1,0 +1,96 @@
+import Link from "next/link";
+import { LegalPage } from "@/components/LegalPage";
+import { LEGAL } from "@/lib/legal";
+
+export const metadata = { title: "Política de Privacidade" };
+
+export default function Privacidade() {
+  const mail = <a href={`mailto:${LEGAL.contactEmail}`}>{LEGAL.contactEmail}</a>;
+  return (
+    <LegalPage title="Política de Privacidade">
+      <p>
+        Esta política explica como o {LEGAL.product} ({LEGAL.site}) coleta, usa, guarda e apaga dados pessoais,
+        em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018, “LGPD”). O responsável pelo
+        tratamento (controlador) é {LEGAL.controller}, que pode ser contatado em {mail}.
+      </p>
+
+      <h2>1. O que o Postador.site faz</h2>
+      <p>
+        O {LEGAL.product} permite que você conecte suas contas de redes sociais (Facebook, Instagram, TikTok e X)
+        e publique ou agende fotos e vídeos com legenda nelas, a partir de um painel único. Só publicamos o que
+        você mesmo enviar e mandar publicar, nas contas que você escolher.
+      </p>
+
+      <h2>2. Dados que coletamos</h2>
+      <ul>
+        <li><strong>Cadastro:</strong> nome, e-mail e senha (guardada apenas como hash). Se você entrar com o Google, recebemos nome, e-mail e foto de perfil.</li>
+        <li><strong>Contas de redes sociais conectadas:</strong> ao autorizar uma rede, recebemos dela o identificador da conta, o nome de exibição ou usuário e os tokens de acesso necessários para publicar. Exemplos: no TikTok, o identificador (open_id) e o nome de exibição (escopo <code>user.info.basic</code>) e a permissão de publicar (<code>video.publish</code>); na Meta, as Páginas do Facebook e as contas profissionais do Instagram que você administra; no X, seu identificador e nome de usuário.</li>
+        <li><strong>Conteúdo:</strong> as fotos, vídeos e legendas que você envia e a data de agendamento.</li>
+        <li><strong>Resultado das publicações:</strong> situação (agendada, publicada, com erro), identificador do post criado na rede e mensagens de erro.</li>
+        <li><strong>Pagamento:</strong> se você assinar um plano pago, o pagamento é feito no Mercado Pago. Recebemos apenas o status da assinatura e as datas de cobrança. <strong>Não recebemos nem guardamos dados de cartão.</strong></li>
+        <li><strong>Dados técnicos:</strong> endereço IP e navegador associados à sua sessão de login, para segurança.</li>
+      </ul>
+      <p>Não lemos suas mensagens, não acessamos sua lista de seguidores e não coletamos dados de outras pessoas nas redes.</p>
+
+      <h2>3. Para que usamos os dados e base legal</h2>
+      <ul>
+        <li>Criar e manter sua conta e publicar o conteúdo que você pedir: <em>execução de contrato</em> (art. 7º, V, LGPD).</li>
+        <li>Cobrar a assinatura e cumprir obrigações fiscais: <em>execução de contrato</em> e <em>obrigação legal</em> (art. 7º, II e V).</li>
+        <li>Segurança, prevenção de fraude e suporte: <em>legítimo interesse</em> (art. 7º, IX).</li>
+        <li>Enviar avisos sobre a sua conta (por exemplo, falha numa publicação ou cobrança).</li>
+      </ul>
+      <p>Não vendemos seus dados e não os usamos para publicidade nem para treinar modelos de inteligência artificial.</p>
+
+      <h2>4. Como os dados das redes sociais são tratados</h2>
+      <ul>
+        <li>Os tokens de acesso das redes ficam guardados <strong>criptografados</strong> (AES-256) no nosso servidor e só são usados para publicar o que você agendou.</li>
+        <li>Fotos e vídeos são guardados só até serem publicados e <strong>apagados do nosso servidor depois da publicação</strong> em todas as redes escolhidas. Enquanto aguardam, ficam num endereço com nome aleatório, necessário para que Instagram e TikTok baixem a mídia.</li>
+        <li>O uso de dados recebidos das APIs do TikTok, da Meta e do X segue também os termos e políticas dessas plataformas.</li>
+        <li>Você pode desconectar uma rede a qualquer momento no painel; os tokens dela são apagados. Também pode revogar o acesso nas configurações da própria rede.</li>
+      </ul>
+
+      <h2>5. Com quem compartilhamos</h2>
+      <ul>
+        <li><strong>Redes sociais</strong> (TikTok, Meta, X): recebem o conteúdo que você mandou publicar nelas.</li>
+        <li><strong>Mercado Pago:</strong> processa os pagamentos das assinaturas.</li>
+        <li><strong>Provedor de hospedagem</strong> (servidor onde o sistema roda) e <strong>Google</strong>, se você usar o login com Google.</li>
+        <li>Autoridades, quando exigido por lei ou ordem judicial.</li>
+      </ul>
+      <p>Alguns desses fornecedores podem tratar dados fora do Brasil, sempre com as garantias previstas na LGPD.</p>
+
+      <h2>6. Por quanto tempo guardamos</h2>
+      <ul>
+        <li>Mídias: até a publicação (ou até você cancelar o agendamento).</li>
+        <li>Tokens das redes: enquanto a conta estiver conectada.</li>
+        <li>Dados da conta e histórico de publicações: enquanto sua conta existir.</li>
+        <li>Registros de pagamento: pelo prazo exigido pela legislação fiscal.</li>
+      </ul>
+      <p>Ao excluir sua conta, apagamos seus dados em até 30 dias, exceto o que a lei nos obrigar a manter.</p>
+
+      <h2>7. Seus direitos</h2>
+      <p>
+        Pela LGPD, você pode pedir confirmação e acesso aos seus dados, correção, portabilidade, anonimização,
+        exclusão, informação sobre compartilhamento e revogação do consentimento. Basta escrever para {mail}.
+        Respondemos em até 15 dias. Veja também como <Link href="/exclusao-de-dados">excluir seus dados</Link>.
+        Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).
+      </p>
+
+      <h2>8. Segurança</h2>
+      <p>
+        Usamos conexão HTTPS, senhas com hash, tokens criptografados e acesso restrito ao servidor. Nenhum sistema
+        é 100% seguro; se houver um incidente relevante, avisaremos você e a ANPD como a lei exige.
+      </p>
+
+      <h2>9. Cookies</h2>
+      <p>Usamos apenas cookies necessários para manter você logado e proteger o login nas redes sociais. Não usamos cookies de publicidade.</p>
+
+      <h2>10. Crianças</h2>
+      <p>O {LEGAL.product} não é destinado a menores de 18 anos.</p>
+
+      <h2>11. Mudanças nesta política</h2>
+      <p>Podemos atualizar esta política. Mudanças importantes serão avisadas por e-mail ou no painel.</p>
+
+      <p>Dúvidas: {mail}. Leia também os <Link href="/termos">Termos de Serviço</Link>.</p>
+    </LegalPage>
+  );
+}

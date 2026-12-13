@@ -1,0 +1,240 @@
+// Postador.site — modelo de dados multi-tenant.
+// Hierarquia: User → Membership → Workspace (quem paga o plano) → Company → SocialAccount → Post → PostTarget
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Autenticação (tabelas exigidas pelo Better Auth) ----------
+
+model User {
+  id            String       @id
+  name          String
+  email         String       @unique
+  emailVerified Boolean      @default(false)
+  image         String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  memberships   Membership[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+// Contas de login (e-mail/senha, Google). Não confundir com SocialAccount.
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ---------- Tenancy e planos ----------
+
+enum Plan {
+  FREE
+  PRO
+}
+
+enum Role {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+model Workspace {
+  id           String        @id @default(cuid())
+  name         String
+  plan         Plan          @default(FREE)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  memberships  Membership[]
+  companies    Company[]
+  subscription Subscription?
+  media        Media[]
+}
+
+model Membership {
+  id          String    @id @default(cuid())
+  role        Role      @default(OWNER)
+  userId      String
+  workspaceId String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  @@unique([userId, workspaceId])
+}
+
+enum SubscriptionStatus {
+  PENDING
+  AUTHORIZED
+  PAUSED
+  CANCELLED
+}
+
+// Assinatura do Mercado Pago (preapproval). Uma por workspace.
+model Subscription {
+  id               String             @id @default(cuid())
+  workspaceId      String             @unique
+  workspace        Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  provider         String             @default("mercadopago")
+  externalId       String             @unique // id do preapproval no Mercado Pago
+  status           SubscriptionStatus @default(PENDING)
+  plan             Plan               @default(PRO)
+  currentPeriodEnd DateTime?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+}
+
+// ---------- Domínio: empresas, contas de rede e publicações ----------
+
+model Company {
+  id          String          @id @default(cuid())
+  name        String
+  workspaceId String
+  workspace   Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  accounts    SocialAccount[]
+  posts       Post[]
+  createdAt   DateTime        @default(now())
+
+  @@index([workspaceId])
+}
+
+enum Platform {
+  FACEBOOK
+  INSTAGRAM
+  TIKTOK
+  X
+}
+
+model SocialAccount {
+  id             String       @id @default(cuid())
+  companyId      String
+  company        Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  platform       Platform
+  externalId     String // page id, ig user id, open_id do TikTok, user id do X
+  name           String
+  subtitle       String?
+  // Tokens sempre criptografados (AES-256-GCM, ver src/lib/crypto.ts).
+  accessTokenEnc String
+  refreshTokenEnc String?
+  expiresAt      DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  targets        PostTarget[]
+
+  @@unique([companyId, platform, externalId])
+}
+
+enum MediaKind {
+  IMAGE
+  VIDEO
+}
+
+model Media {
+  id          String    @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  fileName    String    @unique // nome no disco (aleatório), servido em /media/<fileName>
+  mime        String
+  kind        MediaKind
+  size        Int
+  createdAt   DateTime  @default(now())
+  posts       Post[]
+}
+
+enum PostStatus {
+  SCHEDULED
+  PUBLISHING
+  DONE
+  PARTIAL
+  FAILED
+}
+
+model Post {
+  id          String       @id @default(cuid())
+  companyId   String
+  company     Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdById String
+  caption     String
+  mediaId     String
+  media       Media        @relation(fields: [mediaId], references: [id])
+  scheduledAt DateTime
+  status      PostStatus   @default(SCHEDULED)
+  targets     PostTarget[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([companyId, scheduledAt])
+}
+
+enum TargetStatus {
+  PENDING
+  PUBLISHED
+  FAILED
+}
+
+// Um destino por rede: cada um é publicado de forma independente.
+model PostTarget {
+  id              String        @id @default(cuid())
+  postId          String
+  post            Post          @relation(fields: [postId], references: [id], onDelete: Cascade)
+  socialAccountId String
+  socialAccount   SocialAccount @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+  captionOverride String?
+  options         Json? // ex.: { "tiktokPrivacy": "SELF_ONLY" }
+  status          TargetStatus  @default(PENDING)
+  attempts        Int           @default(0)
+  result          String?
+  error           String?
+  publishedAt     DateTime?
+
+  @@unique([postId, socialAccountId])
+}

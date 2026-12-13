@@ -1,0 +1,85 @@
+import fs from "node:fs";
+import { BASE_URL, env } from "../env";
+import { form, jfetch, sleep } from "./http";
+import type { ConnectedAccount, DiscoveredAccount, MediaFile } from "./types";
+
+const API = "https://open.tiktokapis.com";
+const redirectUri = () => `${BASE_URL}/api/connect/tiktok/callback`;
+
+export function tiktokAuthUrl(state: string) {
+  return `https://www.tiktok.com/v2/auth/authorize/?${form({
+    client_key: env.TIKTOK_CLIENT_KEY!, scope: "user.info.basic,video.publish", response_type: "code",
+    redirect_uri: redirectUri(), state })}`;
+}
+
+export async function tiktokCallback(code: string): Promise<DiscoveredAccount[]> {
+  const t = await jfetch(`${API}/v2/oauth/token/`, {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: form({ client_key: env.TIKTOK_CLIENT_KEY!, client_secret: env.TIKTOK_CLIENT_SECRET!, code,
+      grant_type: "authorization_code", redirect_uri: redirectUri() }) });
+  if (!t.access_token) throw new Error(t.error_description || "TikTok não devolveu token");
+  let name = "Conta TikTok";
+  try {
+    const u = await jfetch(`${API}/v2/user/info/?fields=open_id,display_name`, { headers: { Authorization: `Bearer ${t.access_token}` } });
+    name = u.data?.user?.display_name || name;
+  } catch { /* opcional */ }
+  return [{ platform: "TIKTOK", externalId: t.open_id, name, subtitle: "TikTok", accessToken: t.access_token,
+    refreshToken: t.refresh_token, expiresAt: new Date(Date.now() + t.expires_in * 1000) }];
+}
+
+export async function tiktokRefresh(refreshToken: string) {
+  const t = await jfetch(`${API}/v2/oauth/token/`, {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: form({ client_key: env.TIKTOK_CLIENT_KEY!, client_secret: env.TIKTOK_CLIENT_SECRET!,
+      grant_type: "refresh_token", refresh_token: refreshToken }) });
+  if (!t.access_token) throw new Error("Falha ao renovar token do TikTok. Reconecte a conta.");
+  return { accessToken: t.access_token as string, refreshToken: (t.refresh_token as string) || refreshToken,
+    expiresAt: new Date(Date.now() + t.expires_in * 1000) };
+}
+
+export async function tiktokCreatorInfo(acc: ConnectedAccount) {
+  const r = await jfetch(`${API}/v2/post/publish/creator_info/query/`, {
+    method: "POST", headers: { Authorization: `Bearer ${acc.accessToken}`, "Content-Type": "application/json; charset=UTF-8" }, body: "{}" });
+  return r.data as { privacy_level_options?: string[] };
+}
+
+// Sem auditoria do app pelo TikTok, só SELF_ONLY (privado) é aceito.
+export async function publishTikTok(acc: ConnectedAccount, media: MediaFile, caption: string, privacy = "SELF_ONLY") {
+  const H = { Authorization: `Bearer ${acc.accessToken}`, "Content-Type": "application/json; charset=UTF-8" };
+  let publishId: string;
+  if (media.kind === "video") {
+    const size = fs.statSync(media.path).size;
+    const MIN = 5 * 1024 * 1024, CH = 10 * 1024 * 1024;
+    const chunk = size < MIN ? size : CH;
+    const total = Math.max(1, Math.floor(size / chunk)); // o último bloco absorve o resto
+    const init = await jfetch(`${API}/v2/post/publish/video/init/`, { method: "POST", headers: H, body: JSON.stringify({
+      post_info: { title: caption.slice(0, 2200), privacy_level: privacy },
+      source_info: { source: "FILE_UPLOAD", video_size: size, chunk_size: chunk, total_chunk_count: total } }) });
+    publishId = init.data.publish_id;
+    const fh = fs.openSync(media.path, "r");
+    try {
+      for (let i = 0; i < total; i++) {
+        const start = i * chunk, end = i === total - 1 ? size - 1 : start + chunk - 1;
+        const buf = Buffer.alloc(end - start + 1);
+        fs.readSync(fh, buf, 0, buf.length, start);
+        const up = await fetch(init.data.upload_url, { method: "PUT", body: buf, headers: {
+          "Content-Type": media.mime, "Content-Length": String(buf.length), "Content-Range": `bytes ${start}-${end}/${size}` } });
+        if (!up.ok) throw new Error(`Falha no envio do bloco ${i + 1}/${total} (HTTP ${up.status})`);
+      }
+    } finally { fs.closeSync(fh); }
+  } else {
+    // Foto por URL exige o domínio verificado no painel do TikTok.
+    const init = await jfetch(`${API}/v2/post/publish/content/init/`, { method: "POST", headers: H, body: JSON.stringify({
+      post_info: { title: caption.slice(0, 90), description: caption.slice(0, 4000), privacy_level: privacy },
+      source_info: { source: "PULL_FROM_URL", photo_cover_index: 0, photo_images: [media.url] },
+      post_mode: "DIRECT_POST", media_type: "PHOTO" }) });
+    publishId = init.data.publish_id;
+  }
+  for (let i = 0; i < 60; i++) {
+    await sleep(4000);
+    const s = await jfetch(`${API}/v2/post/publish/status/fetch/`, { method: "POST", headers: H, body: JSON.stringify({ publish_id: publishId }) });
+    if (s.data.status === "PUBLISH_COMPLETE") return "Publicado no TikTok";
+    if (s.data.status === "FAILED") throw new Error(`TikTok recusou: ${s.data.fail_reason || "motivo desconhecido"}`);
+  }
+  return "Enviado ao TikTok; ainda processando (confira no app).";
+}
