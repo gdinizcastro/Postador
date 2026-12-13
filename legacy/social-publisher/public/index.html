@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Social Publisher</title>
+<style>
+  :root{--bg:#f5f6f8;--card:#fff;--ink:#1c1e21;--mut:#6b7280;--line:#e3e5e8;--acc:#2563eb;--ok:#15803d;--err:#b91c1c}
+  *{box-sizing:border-box} body{margin:0;font:15px/1.45 system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
+  main{max-width:880px;margin:0 auto;padding:24px 16px 60px;display:grid;gap:16px}
+  h1{font-size:20px;margin:0} h2{font-size:15px;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+  .row{display:flex;flex-wrap:wrap;gap:8px} .grow{flex:1}
+  button,.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer;text-decoration:none;color:inherit}
+  button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600;padding:10px 18px}
+  button:disabled,.btn.off{opacity:.45;pointer-events:none}
+  .acc{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+  .acc:first-of-type{border-top:0}
+  .tag{font-size:11px;font-weight:700;border-radius:4px;padding:2px 6px;color:#fff}
+  .facebook{background:#1877f2}.instagram{background:#c13584}.tiktok{background:#111}.x{background:#000}
+  .sub{color:var(--mut);font-size:13px} textarea{width:100%;min-height:110px;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit;resize:vertical}
+  select{padding:6px;border-radius:6px;border:1px solid var(--line)} .x-del{margin-left:auto;color:var(--mut);border:0;background:none}
+  .res{padding:6px 0}.ok{color:var(--ok)}.err{color:var(--err)} #preview img,#preview video{max-width:260px;max-height:200px;border-radius:8px;margin-top:10px}
+  .warn{background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:8px 12px;font-size:13px;display:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>Social Publisher</h1>
+
+  <section class="card">
+    <h2>1. Contas conectadas</h2>
+    <div class="row" id="connect">
+      <a class="btn" id="c-meta" href="/auth/meta">+ Facebook / Instagram</a>
+      <a class="btn" id="c-tt" href="/auth/tiktok">+ TikTok</a>
+      <a class="btn" id="c-x" href="/auth/x">+ X</a>
+    </div>
+    <div id="accounts" style="margin-top:10px"></div>
+    <p class="sub" style="margin:8px 0 0">Facebook e Instagram são publicados separadamente: cada conta marcada recebe sua própria publicação direta.</p>
+  </section>
+
+  <section class="card">
+    <h2>2. Conteúdo</h2>
+    <input type="file" id="file" accept=".jpg,.jpeg,.png,.mp4,.mov,.webm">
+    <div id="preview"></div>
+    <textarea id="caption" placeholder="Descrição / legenda" style="margin-top:12px"></textarea>
+    <div class="sub" id="count"></div>
+  </section>
+
+  <section class="card">
+    <div class="warn" id="warn"></div>
+    <div class="row" style="align-items:center">
+      <span class="sub grow" id="sel">Nenhuma conta selecionada</span>
+      <span id="ttopt" style="display:none">TikTok: <select id="privacy"></select></span>
+      <button class="primary" id="go">Publicar</button>
+    </div>
+    <div id="results" style="margin-top:12px"></div>
+  </section>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const NAMES = { facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok', x: 'X' };
+let cfg = {}, accounts = [], media = null;
+
+async function init() {
+  cfg = await (await fetch('/api/config')).json();
+  if (!cfg.metaConfigured) $('#c-meta').classList.add('off');
+  if (!cfg.tiktokConfigured) $('#c-tt').classList.add('off');
+  if (!cfg.xConfigured) $('#c-x').classList.add('off');
+  await loadAccounts();
+  if (location.search) history.replaceState(null, '', '/');
+}
+async function loadAccounts() {
+  accounts = await (await fetch('/api/accounts')).json();
+  const box = $('#accounts');
+  box.innerHTML = accounts.length ? '' : '<p class="sub">Nenhuma conta conectada ainda.</p>';
+  for (const a of accounts) {
+    const d = document.createElement('label'); d.className = 'acc';
+    d.innerHTML = `<input type="checkbox" value="${a.id}"><span class="tag ${a.platform}">${NAMES[a.platform]}</span>
+      <span><b></b><div class="sub"></div></span><button class="x-del" title="Desconectar">✕</button>`;
+    d.querySelector('b').textContent = a.name; d.querySelector('.sub').textContent = a.sub;
+    d.querySelector('input').onchange = refresh;
+    d.querySelector('.x-del').onclick = async (e) => { e.preventDefault(); if (confirm('Desconectar ' + a.name + '?')) { await fetch('/api/accounts/' + encodeURIComponent(a.id), { method: 'DELETE' }); loadAccounts(); } };
+    box.append(d);
+  }
+  refresh();
+}
+const selected = () => [...document.querySelectorAll('#accounts input:checked')].map((i) => i.value);
+async function refresh() {
+  const ids = selected(), sel = accounts.filter((a) => ids.includes(a.id));
+  $('#sel').textContent = ids.length ? `${ids.length} conta(s): ` + sel.map((a) => `${NAMES[a.platform]} ${a.name}`).join(', ') : 'Nenhuma conta selecionada';
+  const tt = sel.find((a) => a.platform === 'tiktok');
+  $('#ttopt').style.display = tt ? '' : 'none';
+  if (tt && !$('#privacy').dataset.for) {
+    $('#privacy').dataset.for = tt.id;
+    const o = await (await fetch('/api/tiktok/options?id=' + encodeURIComponent(tt.id))).json();
+    $('#privacy').innerHTML = o.privacy.map((p) => `<option>${p}</option>`).join('');
+  }
+  const w = [];
+  if (sel.some((a) => a.platform === 'instagram') && !cfg.publicHttps) w.push('Instagram exige URL pública HTTPS (PUBLIC_BASE_URL no .env).');
+  if (sel.some((a) => a.platform === 'x') && $('#caption').value.length > 280) w.push('X: contas gratuitas aceitam até 280 caracteres.');
+  if (sel.some((a) => a.platform === 'tiktok') && media && media.kind === 'image' && !cfg.publicHttps) w.push('Foto no TikTok exige URL pública HTTPS verificada.');
+  $('#warn').style.display = w.length ? 'block' : 'none'; $('#warn').textContent = w.join(' ');
+}
+$('#caption').oninput = () => { $('#count').textContent = $('#caption').value.length + ' caracteres'; refresh(); };
+
+$('#file').onchange = async (e) => {
+  const f = e.target.files[0]; media = null; $('#preview').innerHTML = '';
+  if (!f) return;
+  const url = URL.createObjectURL(f);
+  $('#preview').innerHTML = f.type.startsWith('video') ? `<video src="${url}" controls></video>` : `<img src="${url}">`;
+  $('#go').disabled = true; $('#go').textContent = 'Enviando arquivo…';
+  try {
+    const r = await fetch('/api/upload?name=' + encodeURIComponent(f.name), { method: 'POST', body: f });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error);
+    media = j;
+  } catch (err) { alert('Falha no upload: ' + err.message); }
+  $('#go').disabled = false; $('#go').textContent = 'Publicar'; refresh();
+};
+
+$('#go').onclick = async () => {
+  const ids = selected();
+  if (!media) return alert('Escolha uma foto ou vídeo.');
+  if (!ids.length) return alert('Marque ao menos uma conta.');
+  $('#go').disabled = true; $('#go').textContent = 'Publicando… (vídeos podem levar minutos)';
+  $('#results').innerHTML = '';
+  try {
+    const r = await fetch('/api/publish', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mediaId: media.id, caption: $('#caption').value, accountIds: ids, tiktokPrivacy: $('#privacy').value || 'SELF_ONLY' }) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error);
+    for (const x of j.results) {
+      const d = document.createElement('div'); d.className = 'res ' + (x.ok ? 'ok' : 'err');
+      d.textContent = `${x.ok ? '✔' : '✘'} ${NAMES[x.platform] || ''} ${x.name || x.id}: ${x.message}`;
+      $('#results').append(d);
+    }
+  } catch (err) { $('#results').innerHTML = '<div class="res err"></div>'; $('#results').firstChild.textContent = '✘ ' + err.message; }
+  $('#go').disabled = false; $('#go').textContent = 'Publicar';
+};
+init();
+</script>
+</body>
+</html>
