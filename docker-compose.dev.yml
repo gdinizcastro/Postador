@@ -1,0 +1,9 @@
+# Desenvolvimento local: só Postgres e Redis. Rode o app com `npm run dev` e `npm run worker`.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: postador, POSTGRES_PASSWORD: postador, POSTGRES_DB: postador }
+    ports: ["5432:5432"]
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]

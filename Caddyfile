@@ -1,0 +1,16 @@
+# HTTPS automático (Let's Encrypt). Aponte o DNS de postador.site e www para o IP do VPS.
+www.postador.site {
+	redir https://postador.site{uri} permanent
+}
+
+postador.site {
+	encode zstd gzip
+
+	# Mídia servida direto do volume (Instagram/TikTok baixam daqui), sem passar pelo Node.
+	handle_path /media/* {
+		root * /srv/media
+		file_server
+	}
+
+	reverse_proxy app:3000
+}

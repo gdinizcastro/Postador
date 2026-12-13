@@ -1,0 +1,60 @@
+# Produção no VPS (1 core / 2 GB). A imagem é construída no GitHub Actions
+# e publicada no GHCR; aqui só fazemos `docker compose pull && docker compose up -d`.
+x-app: &app
+  image: ghcr.io/gdinizcastro/postador:latest
+  env_file: .env
+  environment:
+    DATABASE_URL: postgresql://postador:${POSTGRES_PASSWORD}@postgres:5432/postador
+    REDIS_URL: redis://redis:6379
+    UPLOAD_DIR: /app/uploads
+  volumes:
+    - uploads:/app/uploads
+  depends_on: [postgres, redis]
+  restart: unless-stopped
+
+services:
+  app:
+    <<: *app
+    command: sh -c "npx prisma migrate deploy && node server.js"
+    mem_limit: 640m
+
+  worker:
+    <<: *app
+    command: npx tsx src/worker/index.ts
+    mem_limit: 384m
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postador
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: postador
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+    mem_limit: 384m
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes --maxmemory 96mb --maxmemory-policy noeviction
+    volumes:
+      - redisdata:/data
+    restart: unless-stopped
+    mem_limit: 128m
+
+  caddy:
+    image: caddy:2-alpine
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - uploads:/srv/media:ro
+      - caddydata:/data
+    depends_on: [app]
+    restart: unless-stopped
+    mem_limit: 96m
+
+volumes:
+  pgdata:
+  redisdata:
+  uploads:
+  caddydata:

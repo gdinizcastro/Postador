@@ -1,0 +1,37 @@
+import type { Platform, Plan } from "@/generated/prisma/enums";
+
+// Limites por plano. Ajuste aqui: tudo no app lê desta tabela.
+export type PlanLimits = {
+  label: string;
+  priceBRL: number;
+  maxCompanies: number;
+  maxSocialAccounts: number;
+  maxScheduledPerMonth: number; // Infinity = sem limite (uso justo)
+  maxUploadMB: number;
+  platforms: Platform[];
+};
+
+export const PLANS: Record<Plan, PlanLimits> = {
+  FREE: {
+    label: "Grátis",
+    priceBRL: 0,
+    maxCompanies: 1,
+    maxSocialAccounts: 3,
+    maxScheduledPerMonth: 15,
+    maxUploadMB: 50,
+    // X cobra por uso da API, por isso fica só no plano pago.
+    platforms: ["FACEBOOK", "INSTAGRAM", "TIKTOK"],
+  },
+  PRO: {
+    label: "Pro",
+    priceBRL: Number(process.env.PRO_PRICE_BRL ?? 39.9),
+    maxCompanies: 10,
+    maxSocialAccounts: 30,
+    maxScheduledPerMonth: Infinity,
+    maxUploadMB: 500,
+    platforms: ["FACEBOOK", "INSTAGRAM", "TIKTOK", "X"],
+  },
+};
+
+export const formatBRL = (v: number) =>
+  v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
