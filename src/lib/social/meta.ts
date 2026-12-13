@@ -36,15 +36,19 @@ export async function metaCallback(code: string): Promise<DiscoveredAccount[]> {
     grant_type: "fb_exchange_token", client_id: env.META_APP_ID!, client_secret: env.META_APP_SECRET!,
     fb_exchange_token: short.access_token })}`);
   // Tokens de Página obtidos de um token de usuário de longa duração não expiram.
+  // Id do usuário com escopo do app: é o que a Meta manda no signed_request de
+  // desautorização e de exclusão de dados.
+  const me = await jfetch(`${GRAPH}/me?${form({ fields: "id", access_token: long.access_token })}`);
+  const providerUserId = String(me.id);
   const pages = await jfetch(`${GRAPH}/me/accounts?${form({
     fields: "id,name,access_token,instagram_business_account{id,username}", limit: "100",
     access_token: long.access_token })}`);
 
   const found: DiscoveredAccount[] = [];
   for (const p of pages.data ?? []) {
-    found.push({ platform: "FACEBOOK", externalId: p.id, name: p.name, subtitle: "Página do Facebook", accessToken: p.access_token });
+    found.push({ platform: "FACEBOOK", externalId: p.id, name: p.name, subtitle: "Página do Facebook", accessToken: p.access_token, providerUserId });
     const ig = p.instagram_business_account;
-    if (ig) found.push({ platform: "INSTAGRAM", externalId: ig.id, name: `@${ig.username}`, subtitle: `via Página ${p.name}`, accessToken: p.access_token });
+    if (ig) found.push({ platform: "INSTAGRAM", externalId: ig.id, name: `@${ig.username}`, subtitle: `via Página ${p.name}`, accessToken: p.access_token, providerUserId });
   }
   return found;
 }
