@@ -19,6 +19,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <nav className="flex gap-5 text-sm">
               <Link href="/app" className="hover:text-brand">Painel</Link>
               <Link href="/app/publicacoes" className="hover:text-brand">Publicações</Link>
+              <Link href="/app/calendario" className="hover:text-brand">Calendário</Link>
               <Link href="/app/contas" className="hover:text-brand">Contas</Link>
               <Link href="/app/empresas" className="hover:text-brand">Empresas</Link>
               <Link href="/app/plano" className="hover:text-brand">Plano</Link>

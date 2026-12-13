@@ -17,8 +17,8 @@ const TIKTOK_PRIVACY = [
   { value: "PUBLIC_TO_EVERYONE", label: "Público" },
 ];
 
-export function NewPostForm({ companies, initialCompanyId, maxUploadMB }: {
-  companies: Company[]; initialCompanyId?: string; maxUploadMB: number;
+export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, maxUploadMB }: {
+  companies: Company[]; initialCompanyId?: string; initialScheduledAt?: string; maxUploadMB: number;
 }) {
   const [companyId, setCompanyId] = useState(companies.find((c) => c.id === initialCompanyId)?.id ?? companies[0].id);
   const company = companies.find((c) => c.id === companyId)!;
@@ -139,7 +139,7 @@ export function NewPostForm({ companies, initialCompanyId, maxUploadMB }: {
         <legend className="font-medium">Quando</legend>
         <div className="mt-2 flex flex-wrap items-center gap-4">
           <label className="flex items-center gap-2"><input type="radio" checked={when === "later"} onChange={() => setWhen("later")} className="accent-brand" /> Agendar para</label>
-          {when === "later" && <LocalDateTimeInput name="scheduledAt" className="rounded-lg border border-black/15 px-3 py-1.5 outline-none focus:border-brand" />}
+          {when === "later" && <LocalDateTimeInput name="scheduledAt" defaultValue={initialScheduledAt} className="rounded-lg border border-black/15 px-3 py-1.5 outline-none focus:border-brand" />}
           <label className="flex items-center gap-2"><input type="radio" checked={when === "now"} onChange={() => setWhen("now")} className="accent-brand" /> Publicar agora</label>
         </div>
       </fieldset>

@@ -44,7 +44,7 @@ export async function createPostAction(input: {
 // Ações dos botões do painel. Voltam para a mesma tela, com a mensagem de erro se houver.
 async function run(form: FormData, fn: (workspaceId: string) => Promise<void>) {
   const back = String(form.get("back") || "/app/publicacoes");
-  const safeBack = back.startsWith("/app/publicacoes") ? back : "/app/publicacoes";
+  const safeBack = /^\/app\/(publicacoes|calendario)(\?|\/|$)/.test(back) ? back : "/app/publicacoes";
   const { workspace } = await requireWorkspace();
   let error: string | null = null;
   try {
@@ -53,6 +53,7 @@ async function run(form: FormData, fn: (workspaceId: string) => Promise<void>) {
     error = friendly(e) ?? (e as Error).message;
   }
   revalidatePath("/app/publicacoes");
+  revalidatePath("/app/calendario");
   const url = new URL(safeBack, "http://x");
   url.searchParams.delete("erro");
   if (error) url.searchParams.set("erro", error);
