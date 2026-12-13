@@ -1,18 +1,37 @@
+import Link from "next/link";
+import { LegalPage } from "@/components/LegalPage";
+import { LEGAL } from "@/lib/legal";
+
 export const metadata = { title: "Exclusão de dados" };
 
-// Instruções públicas de exclusão de dados (também servem como página para as lojas e a Meta).
-export default function DataDeletionInfoPage() {
+export default function ExclusaoDeDados() {
+  const mail = <a href={`mailto:${LEGAL.contactEmail}?subject=Exclus%C3%A3o%20de%20dados`}>{LEGAL.contactEmail}</a>;
   return (
-    <div className="mx-auto max-w-2xl px-6 py-16">
-      <h1 className="text-3xl font-semibold">Como excluir seus dados</h1>
-      <div className="mt-6 flex flex-col gap-4 text-black/80">
-        <p>Você pode apagar os dados das suas redes no Postador.site de três jeitos:</p>
-        <ol className="flex list-decimal flex-col gap-2 pl-5">
-          <li>No painel, em <strong>Contas</strong>, clique em <strong>Desconectar</strong> na conta. O acesso e os tokens dela são apagados na hora.</li>
-          <li>No Facebook, vá em <strong>Configurações › Apps e sites</strong>, remova o Postador.site e peça a exclusão dos dados. Nós apagamos as Páginas e contas do Instagram conectadas por você e mostramos um código para acompanhar.</li>
-          <li>Para apagar sua conta inteira do Postador.site, escreva para o suporte pelo e-mail informado no site.</li>
-        </ol>
-      </div>
-    </div>
+    <LegalPage title="Exclusão de dados">
+      <p>Você pode apagar seus dados do {LEGAL.product} a qualquer momento, de três formas:</p>
+
+      <h2>1. Desconectar uma rede social</h2>
+      <p>
+        No painel, em <strong>Contas</strong>, clique em desconectar na conta desejada. Os tokens de acesso daquela
+        rede são apagados na hora e nada mais será publicado nela.
+      </p>
+
+      <h2>2. Revogar o acesso pela própria rede</h2>
+      <ul>
+        <li><strong>TikTok:</strong> Configurações e privacidade › Segurança e permissões › Apps e serviços › remova o {LEGAL.product}.</li>
+        <li><strong>Facebook e Instagram:</strong> Configurações › Integrações comerciais (ou Apps e sites) › remova o {LEGAL.product}.</li>
+        <li><strong>X:</strong> Configurações › Segurança e acesso à conta › Apps e sessões › Apps conectados › revogue o acesso.</li>
+      </ul>
+      <p>Quando a rede nos avisa da remoção, apagamos os dados daquela conta.</p>
+
+      <h2>3. Excluir sua conta inteira</h2>
+      <p>
+        Envie um e-mail para {mail} a partir do e-mail cadastrado, com o assunto “Exclusão de dados”. Apagamos sua
+        conta, as contas de redes conectadas, os tokens, as mídias e o histórico de publicações em até 30 dias e
+        confirmamos por e-mail. Só mantemos o que a lei exigir (por exemplo, registros fiscais de pagamentos).
+      </p>
+
+      <p>Mais detalhes na <Link href="/privacidade">Política de Privacidade</Link>.</p>
+    </LegalPage>
   );
 }
