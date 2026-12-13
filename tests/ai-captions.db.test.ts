@@ -131,11 +131,12 @@ test("usos do mês passado não contam no limite", async () => {
   assert.equal(r.used, 1);
 });
 
-test("recusa e resposta incompleta viram mensagem amigável", async () => {
+test("recusa e resposta incompleta viram mensagem amigável e não contam no limite", async () => {
   const { workspace, user } = await seedWorkspace();
   fakeClaude({ stop_reason: "refusal", parsed_output: null }, { stop_reason: "max_tokens", parsed_output: null });
   await assert.rejects(generateCaption(workspace.id, user.id, { mode: "FIX", caption: "oi", platforms: [] }), /não conseguiu/);
   await assert.rejects(generateCaption(workspace.id, user.id, { mode: "FIX", caption: "oi", platforms: [] }), /incompleta/);
+  assert.equal((await usageOf(workspace.id)).length, 0, "recusa não gasta uso");
 });
 
 test("valida o pedido antes de chamar a API", async () => {
