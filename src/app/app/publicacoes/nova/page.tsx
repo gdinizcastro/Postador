@@ -2,6 +2,7 @@ import Link from "next/link";
 import { NewPostForm } from "@/components/posts/NewPostForm";
 import { suggestedTimeForDay } from "@/lib/calendar";
 import { db } from "@/lib/db";
+import { aiConfigured, aiUsageThisMonth } from "@/lib/ai-captions";
 import { PLANS } from "@/lib/plans";
 import { getActiveCompany, requireWorkspace } from "@/lib/session";
 
@@ -19,6 +20,7 @@ export default async function NovaPublicacaoPage({ searchParams }: PageProps<"/a
     orderBy: { name: "asc" },
     include: { accounts: { select: { id: true, platform: true, name: true, subtitle: true }, orderBy: { platform: "asc" } } },
   });
+  const aiUsage = await aiUsageThisMonth(workspace.id);
   return (
     <div className="max-w-3xl">
       <Link href="/app/publicacoes" className="text-sm text-black/60 hover:text-brand">← Publicações</Link>
@@ -33,6 +35,7 @@ export default async function NovaPublicacaoPage({ searchParams }: PageProps<"/a
           initialCompanyId={typeof empresa === "string" ? empresa : active?.id}
           initialScheduledAt={initialScheduledAt}
           maxUploadMB={PLANS[workspace.plan].maxUploadMB}
+          ai={{ enabled: aiConfigured(), used: aiUsage.used, limit: aiUsage.limit, plan: aiUsage.plan }}
         />
       )}
     </div>

@@ -98,6 +98,7 @@ model Workspace {
   companies    Company[]
   subscription Subscription?
   media        Media[]
+  aiUsage      AiUsage[]
 }
 
 model Membership {
@@ -262,4 +263,28 @@ model PostTarget {
 
   @@unique([postId, socialAccountId])
   @@index([socialAccountId, status])
+}
+
+// ---------- Legendas com IA ----------
+
+enum AiCaptionMode {
+  GENERATE
+  ADAPT
+  FIX
+}
+
+// Um registro por uso do assistente de legendas. Serve para o limite mensal por plano
+// e para acompanhar o custo (tokens) da API da Claude.
+model AiUsage {
+  id           String        @id @default(cuid())
+  workspaceId  String
+  workspace    Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  userId       String?
+  mode         AiCaptionMode
+  inputTokens  Int           @default(0)
+  outputTokens Int           @default(0)
+  createdAt    DateTime      @default(now())
+
+  @@index([workspaceId, createdAt])
+  @@index([createdAt])
 }

@@ -19,6 +19,7 @@ export function PlanCard({ plan, highlight, children }: { plan: PlanLimits; high
         <li>Até {plan.maxSocialAccounts} contas conectadas</li>
         <li>{posts}</li>
         <li>Arquivos de até {plan.maxUploadMB} MB</li>
+        <li>{plan.aiCaptionsPerMonth} legendas com IA por mês</li>
         <li>{plan.platforms.map((p) => PLATFORM_LABEL[p]).join(", ")}</li>
       </ul>
       {children}

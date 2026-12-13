@@ -23,6 +23,11 @@ const schema = z.object({
 
   MERCADOPAGO_ACCESS_TOKEN: z.string().optional(),
   MERCADOPAGO_WEBHOOK_SECRET: z.string().optional(),
+  // Legendas com IA (API da Claude). Sem a chave, o assistente aparece desativado.
+  ANTHROPIC_API_KEY: z.string().optional(),
+  AI_MODEL: z.string().default("claude-opus-5-5"),
+  // Teto de usos por mês somando todos os clientes (trava de custo). Vazio = sem teto.
+  AI_GLOBAL_MONTHLY_LIMIT: z.preprocess((v) => (v === "" ? undefined : v), z.coerce.number().int().positive().optional()),
   PRO_PRICE_BRL: z.coerce.number().default(39.9),
 });
 
