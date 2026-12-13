@@ -5,7 +5,7 @@ import { BASE_URL, env } from "../env";
 import { publishFacebook, publishInstagram } from "./meta";
 import { publishTikTok, tiktokRefresh } from "./tiktok";
 import { publishX, xRefresh } from "./x";
-import type { ConnectedAccount, DiscoveredAccount, MediaFile, PublishOptions } from "./types";
+import type { ConnectedAccount, DiscoveredAccount, MediaFile, PublishOptions, PublishResult } from "./types";
 import type { Media, SocialAccount } from "@/generated/prisma/client";
 
 export function mediaFile(m: Media): MediaFile {
@@ -40,7 +40,7 @@ export async function loadAccount(sa: SocialAccount): Promise<ConnectedAccount> 
   return acc;
 }
 
-export async function publishTo(acc: ConnectedAccount, media: MediaFile, caption: string, opts: PublishOptions = {}) {
+export async function publishTo(acc: ConnectedAccount, media: MediaFile, caption: string, opts: PublishOptions = {}): Promise<PublishResult> {
   switch (acc.platform) {
     case "FACEBOOK": return publishFacebook(acc, media, caption);
     case "INSTAGRAM": return publishInstagram(acc, media, caption);

@@ -1,4 +1,5 @@
-export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+// Espera entre consultas de status das redes. Nos testes (APIs mockadas) não espera.
+export const sleep = (ms: number) => new Promise((r) => setTimeout(r, process.env.NODE_ENV === "test" ? 0 : ms));
 export const form = (obj: Record<string, string>) => new URLSearchParams(obj);
 
 // fetch que devolve JSON e transforma erros das APIs em mensagens legíveis.

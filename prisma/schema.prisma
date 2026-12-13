@@ -235,6 +235,7 @@ model Post {
   updatedAt   DateTime     @updatedAt
 
   @@index([companyId, scheduledAt])
+  @@index([status, scheduledAt])
 }
 
 enum TargetStatus {
@@ -255,8 +256,10 @@ model PostTarget {
   status          TargetStatus  @default(PENDING)
   attempts        Int           @default(0)
   result          String?
+  url             String? // link da publicação na rede, quando a API devolve
   error           String?
   publishedAt     DateTime?
 
   @@unique([postId, socialAccountId])
+  @@index([socialAccountId, status])
 }
