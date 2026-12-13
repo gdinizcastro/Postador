@@ -57,6 +57,7 @@ export async function saveDiscoveredAccounts(companyId: string, found: Discovere
     const data = {
       name: a.name,
       subtitle: a.subtitle,
+      providerUserId: a.providerUserId ?? null,
       accessTokenEnc: encrypt(a.accessToken),
       refreshTokenEnc: a.refreshToken ? encrypt(a.refreshToken) : null,
       expiresAt: a.expiresAt ?? null,

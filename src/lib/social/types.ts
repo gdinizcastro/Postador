@@ -27,6 +27,7 @@ export type PublishOptions = { tiktokPrivacy?: string };
 export type DiscoveredAccount = {
   platform: Platform;
   externalId: string;
+  providerUserId?: string; // quem autorizou (id do usuário na rede)
   name: string;
   subtitle?: string;
   accessToken: string;
