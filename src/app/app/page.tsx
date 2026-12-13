@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { db } from "@/lib/db";
 import { PLANS } from "@/lib/plans";
 import { requireWorkspace } from "@/lib/session";
@@ -28,7 +29,11 @@ export default async function Dashboard() {
           </div>
         ))}
       </div>
-      {/* TODO (threads de empresas e de agendamento): lista de empresas, contas e publicações */}
+      <div className="mt-6 flex gap-3">
+        <Link href="/app/publicacoes/nova" className="rounded-full bg-brand px-5 py-2 text-sm font-medium text-white hover:bg-brand-dark">Nova publicação</Link>
+        <Link href="/app/publicacoes" className="rounded-full border border-black/15 px-5 py-2 text-sm font-medium hover:border-brand">Ver agendadas, publicadas e erros</Link>
+      </div>
+      {/* TODO (thread de empresas): lista de empresas e contas */}
     </div>
   );
 }

@@ -1,0 +1,35 @@
+import Link from "next/link";
+import { NewPostForm } from "@/components/posts/NewPostForm";
+import { db } from "@/lib/db";
+import { PLANS } from "@/lib/plans";
+import { getActiveCompany, requireWorkspace } from "@/lib/session";
+
+export const metadata = { title: "Nova publicação" };
+
+export default async function NovaPublicacaoPage({ searchParams }: PageProps<"/app/publicacoes/nova">) {
+  const { workspace } = await requireWorkspace();
+  const empresa = (await searchParams).empresa;
+  const active = await getActiveCompany(workspace.id);
+  const companies = await db.company.findMany({
+    where: { workspaceId: workspace.id },
+    orderBy: { name: "asc" },
+    include: { accounts: { select: { id: true, platform: true, name: true, subtitle: true }, orderBy: { platform: "asc" } } },
+  });
+  return (
+    <div className="max-w-3xl">
+      <Link href="/app/publicacoes" className="text-sm text-black/60 hover:text-brand">← Publicações</Link>
+      <h1 className="mt-2 text-2xl font-semibold">Nova publicação</h1>
+      {companies.length === 0 ? (
+        <p className="mt-6 rounded-2xl border border-dashed border-black/15 bg-white p-8 text-center text-sm text-black/60">
+          <Link href="/app/empresas" className="text-brand">Cadastre uma empresa</Link> e conecte as contas das redes antes de publicar.
+        </p>
+      ) : (
+        <NewPostForm
+          companies={companies}
+          initialCompanyId={typeof empresa === "string" ? empresa : active?.id}
+          maxUploadMB={PLANS[workspace.plan].maxUploadMB}
+        />
+      )}
+    </div>
+  );
+}

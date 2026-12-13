@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { BASE_URL, env } from "../env";
 import { form, jfetch, sleep } from "./http";
-import type { ConnectedAccount, DiscoveredAccount, MediaFile } from "./types";
+import type { ConnectedAccount, DiscoveredAccount, MediaFile, PublishResult } from "./types";
 
 const API = "https://open.tiktokapis.com";
 const redirectUri = () => `${BASE_URL}/api/connect/tiktok/callback`;
@@ -44,7 +44,7 @@ export async function tiktokCreatorInfo(acc: ConnectedAccount) {
 }
 
 // Sem auditoria do app pelo TikTok, só SELF_ONLY (privado) é aceito.
-export async function publishTikTok(acc: ConnectedAccount, media: MediaFile, caption: string, privacy = "SELF_ONLY") {
+export async function publishTikTok(acc: ConnectedAccount, media: MediaFile, caption: string, privacy = "SELF_ONLY"): Promise<PublishResult> {
   const H = { Authorization: `Bearer ${acc.accessToken}`, "Content-Type": "application/json; charset=UTF-8" };
   let publishId: string;
   if (media.kind === "video") {
@@ -78,8 +78,9 @@ export async function publishTikTok(acc: ConnectedAccount, media: MediaFile, cap
   for (let i = 0; i < 60; i++) {
     await sleep(4000);
     const s = await jfetch(`${API}/v2/post/publish/status/fetch/`, { method: "POST", headers: H, body: JSON.stringify({ publish_id: publishId }) });
-    if (s.data.status === "PUBLISH_COMPLETE") return "Publicado no TikTok";
+    // O TikTok não devolve um link direto; posts privados (SELF_ONLY) nem têm link público.
+    if (s.data.status === "PUBLISH_COMPLETE") return { message: "Publicado no TikTok" };
     if (s.data.status === "FAILED") throw new Error(`TikTok recusou: ${s.data.fail_reason || "motivo desconhecido"}`);
   }
-  return "Enviado ao TikTok; ainda processando (confira no app).";
+  return { message: "Enviado ao TikTok; ainda processando (confira no app)." };
 }

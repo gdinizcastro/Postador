@@ -18,6 +18,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <CompanySwitcher companies={companies.map((c) => ({ id: c.id, name: c.name }))} activeId={active?.id ?? null} />
             <nav className="flex gap-5 text-sm">
               <Link href="/app" className="hover:text-brand">Painel</Link>
+              <Link href="/app/publicacoes" className="hover:text-brand">Publicações</Link>
               <Link href="/app/contas" className="hover:text-brand">Contas</Link>
               <Link href="/app/empresas" className="hover:text-brand">Empresas</Link>
               <Link href="/app/plano" className="hover:text-brand">Plano</Link>

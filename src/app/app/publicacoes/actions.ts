@@ -1,0 +1,72 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { LimitError } from "@/lib/limits";
+import { cancelPost, createPost, PostError, reschedulePost, retryPost } from "@/lib/posts";
+import { requireWorkspace } from "@/lib/session";
+
+const friendly = (e: unknown) => (e instanceof PostError || e instanceof LimitError ? e.message : null);
+
+export type CreateState = { error?: string } | undefined;
+
+// Chamado pelo formulário de nova publicação (a mídia já foi enviada para /api/media).
+export async function createPostAction(input: {
+  companyId: string;
+  mediaId: string;
+  caption: string;
+  scheduledAt: string | null; // ISO; null = publicar agora
+  accountIds: string[];
+  captionOverrides: Record<string, string>;
+  tiktokPrivacy?: string;
+}): Promise<CreateState> {
+  const { user, workspace } = await requireWorkspace();
+  try {
+    await createPost(workspace.id, {
+      companyId: input.companyId,
+      createdById: user.id,
+      caption: input.caption,
+      mediaId: input.mediaId,
+      scheduledAt: input.scheduledAt ? new Date(input.scheduledAt) : new Date(),
+      accountIds: input.accountIds,
+      captionOverrides: input.captionOverrides,
+      options: { tiktokPrivacy: input.tiktokPrivacy },
+    });
+  } catch (e) {
+    const msg = friendly(e);
+    if (msg) return { error: msg };
+    throw e;
+  }
+  revalidatePath("/app/publicacoes");
+  redirect(`/app/publicacoes?empresa=${input.companyId}&ok=${encodeURIComponent(input.scheduledAt ? "Publicação agendada." : "Publicação enviada para a fila; sai em instantes.")}`);
+}
+
+// Ações dos botões do painel. Voltam para a mesma tela, com a mensagem de erro se houver.
+async function run(form: FormData, fn: (workspaceId: string) => Promise<void>) {
+  const back = String(form.get("back") || "/app/publicacoes");
+  const safeBack = back.startsWith("/app/publicacoes") ? back : "/app/publicacoes";
+  const { workspace } = await requireWorkspace();
+  let error: string | null = null;
+  try {
+    await fn(workspace.id);
+  } catch (e) {
+    error = friendly(e) ?? (e as Error).message;
+  }
+  revalidatePath("/app/publicacoes");
+  const url = new URL(safeBack, "http://x");
+  url.searchParams.delete("erro");
+  if (error) url.searchParams.set("erro", error);
+  redirect(url.pathname + url.search);
+}
+
+export async function retryAction(form: FormData) {
+  await run(form, (ws) => retryPost(ws, String(form.get("postId")), (form.get("targetId") as string) || undefined));
+}
+
+export async function cancelAction(form: FormData) {
+  await run(form, (ws) => cancelPost(ws, String(form.get("postId"))));
+}
+
+export async function rescheduleAction(form: FormData) {
+  await run(form, (ws) => reschedulePost(ws, String(form.get("postId")), new Date(String(form.get("scheduledAt")))));
+}

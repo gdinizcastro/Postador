@@ -8,20 +8,44 @@ export type PublishJob = { postId: string };
 export const redis = () => new IORedis(env.REDIS_URL, { maxRetriesPerRequest: null });
 
 let queue: Queue<PublishJob> | undefined;
+let queueConn: IORedis | undefined;
 export function publishQueue() {
-  queue ??= new Queue<PublishJob>(PUBLISH_QUEUE, { connection: redis() });
+  if (!queue) {
+    queueConn = redis();
+    queue = new Queue<PublishJob>(PUBLISH_QUEUE, { connection: queueConn });
+  }
   return queue;
 }
 
+// Fecha a fila e a conexão com o Redis (testes e scripts que precisam encerrar o processo).
+export async function closeQueue() {
+  await queue?.close();
+  queueConn?.disconnect();
+  queue = queueConn = undefined;
+}
+
+export const JOB_ATTEMPTS = 3;
+
 // Agenda (ou reagenda) a publicação de um post para a data marcada.
+// Se já existe um job para o post (agendado, em espera ou que falhou), ele é substituído:
+// assim reagendar e "tentar de novo" usam a mesma função.
 export async function enqueuePost(postId: string, scheduledAt: Date) {
+  await removePostJob(postId);
   const delay = Math.max(0, scheduledAt.getTime() - Date.now());
   await publishQueue().add("publish", { postId }, {
     jobId: postId, // evita duplicar o mesmo post na fila
     delay,
-    attempts: 3,
+    attempts: JOB_ATTEMPTS,
     backoff: { type: "exponential", delay: 60_000 },
     removeOnComplete: 1000,
     removeOnFail: 5000,
   });
+}
+
+// Tira o post da fila. Lança erro se ele estiver sendo publicado neste momento.
+export async function removePostJob(postId: string) {
+  const job = await publishQueue().getJob(postId);
+  if (!job) return;
+  if (await job.isActive()) throw new Error("Esta publicação está sendo enviada agora. Aguarde terminar.");
+  await job.remove();
 }
