@@ -1,20 +1,25 @@
 import Link from "next/link";
+import { CompanySwitcher } from "@/components/CompanySwitcher";
 import { Logo } from "@/components/Logo";
 import { SignOutButton } from "@/components/SignOutButton";
 import { PLANS } from "@/lib/plans";
-import { requireWorkspace } from "@/lib/session";
+import { listCompanies } from "@/lib/companies";
+import { getActiveCompany, requireWorkspace } from "@/lib/session";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, workspace } = await requireWorkspace();
+  const [companies, active] = await Promise.all([listCompanies(workspace.id), getActiveCompany(workspace.id)]);
   return (
     <>
       <header className="border-b border-black/10 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-8">
             <Logo />
-            {/* TODO (thread de empresas): seletor de empresa aqui */}
+            <CompanySwitcher companies={companies.map((c) => ({ id: c.id, name: c.name }))} activeId={active?.id ?? null} />
             <nav className="flex gap-5 text-sm">
               <Link href="/app" className="hover:text-brand">Painel</Link>
+              <Link href="/app/contas" className="hover:text-brand">Contas</Link>
+              <Link href="/app/empresas" className="hover:text-brand">Empresas</Link>
               <Link href="/app/plano" className="hover:text-brand">Plano</Link>
             </nav>
           </div>

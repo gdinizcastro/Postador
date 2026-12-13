@@ -41,6 +41,18 @@ npm run dev                      # http://localhost:3000
 npm run worker                   # em outro terminal
 ```
 
+## Testes
+
+Os testes usam o `node --test` e um PostgreSQL de verdade (o CI sobe um).
+Localmente: `npx prisma migrate deploy` num banco de teste e depois `npm test`
+(padrão: `postgresql://postador:postador@localhost:5432/postador_test`, ou defina `DATABASE_URL`).
+
+## Importar contas do protótipo antigo
+
+Para trazer as contas do `data/accounts.json` do social-publisher para uma empresa:
+`npm run import:legacy -- caminho/para/accounts.json <id-da-empresa>`.
+Os tokens são criptografados ao salvar. Depois de conferir no painel, apague o arquivo antigo.
+
 ## Deploy no VPS (1 core / 2 GB)
 
 1. A cada push na `main`, o GitHub Actions constrói a imagem e publica em `ghcr.io/gdinizcastro/postador` (o VPS não precisa compilar).
