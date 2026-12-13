@@ -18,6 +18,9 @@ export type ConnectedAccount = {
   expiresAt: Date | null;
 };
 
+// Resultado de uma publicação: mensagem para o painel e, quando a rede informa, o link do post.
+export type PublishResult = { message: string; url?: string };
+
 export type PublishOptions = { tiktokPrivacy?: string };
 
 // Contas descobertas no callback OAuth, antes de salvar.

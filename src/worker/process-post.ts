@@ -1,0 +1,70 @@
+// Publicação de um post agendado. Separado do index.ts para poder ser testado sem Redis.
+import { db } from "../lib/db";
+import { releaseMedia } from "../lib/media";
+import { enqueuePost, publishQueue } from "../lib/queue";
+import { loadAccount, mediaFile, publishTo } from "../lib/social";
+import type { PublishOptions } from "../lib/social/types";
+
+export class RetryableError extends Error {}
+
+// Publica os destinos pendentes do post, cada um de forma independente.
+// - Destino que dá certo: PUBLISHED (com link quando a rede informa).
+// - Destino que falha: guarda o motivo; se ainda houver tentativas automáticas, continua PENDING
+//   e o BullMQ tenta de novo (só os pendentes são refeitos). Na última tentativa vira FAILED.
+// Quando tudo foi publicado, a mídia é apagada do disco.
+export async function processPost(postId: string, opts: { lastAttempt: boolean }) {
+  const post = await db.post.findUnique({
+    where: { id: postId },
+    include: { media: true, targets: { include: { socialAccount: true } } },
+  });
+  if (!post || post.status === "DONE") return; // cancelado ou já publicado
+  const pending = post.targets.filter((t) => t.status === "PENDING");
+  if (pending.length === 0) return;
+  await db.post.update({ where: { id: postId }, data: { status: "PUBLISHING" } });
+
+  const media = mediaFile(post.media);
+  await Promise.all(pending.map(async (t) => {
+    try {
+      const acc = await loadAccount(t.socialAccount);
+      const r = await publishTo(acc, media, t.captionOverride ?? post.caption, (t.options ?? {}) as PublishOptions);
+      await db.postTarget.update({ where: { id: t.id }, data: {
+        status: "PUBLISHED", result: r.message, url: r.url ?? null, error: null,
+        publishedAt: new Date(), attempts: { increment: 1 } } });
+    } catch (e) {
+      await db.postTarget.update({ where: { id: t.id }, data: {
+        status: opts.lastAttempt ? "FAILED" : "PENDING",
+        error: (e as Error).message || "Erro desconhecido", attempts: { increment: 1 } } });
+    }
+  }));
+
+  const targets = await db.postTarget.findMany({ where: { postId } });
+  const count = (s: string) => targets.filter((t) => t.status === s).length;
+  const published = count("PUBLISHED"), stillPending = count("PENDING");
+  const status = published === targets.length ? "DONE"
+    : stillPending > 0 ? "SCHEDULED" // aguardando nova tentativa automática
+    : published > 0 ? "PARTIAL" : "FAILED";
+  await db.post.update({ where: { id: postId }, data: { status } });
+
+  if (status === "DONE") await releaseMedia(post.mediaId);
+  if (stillPending > 0) throw new RetryableError(`${stillPending} de ${targets.length} destino(s) falharam; nova tentativa em breve`);
+  if (status !== "DONE") throw new Error(`${targets.length - published} de ${targets.length} destino(s) falharam`);
+}
+
+// Na partida do worker: garante que todo post agendado está na fila (ex.: se o Redis foi limpo)
+// e apaga uploads abandonados (arquivo enviado mas post nunca criado).
+export async function reconcile() {
+  const posts = await db.post.findMany({ where: { status: { in: ["SCHEDULED", "PUBLISHING"] } } });
+  let requeued = 0;
+  for (const p of posts) {
+    if (await publishQueue().getJob(p.id)) continue;
+    if (p.status === "PUBLISHING") await db.post.update({ where: { id: p.id }, data: { status: "SCHEDULED" } });
+    await enqueuePost(p.id, p.scheduledAt);
+    requeued++;
+  }
+  const orphans = await db.media.findMany({
+    where: { posts: { none: {} }, createdAt: { lt: new Date(Date.now() - 24 * 3600_000) } },
+    select: { id: true },
+  });
+  for (const m of orphans) await releaseMedia(m.id);
+  return { requeued, orphans: orphans.length };
+}

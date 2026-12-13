@@ -1,0 +1,118 @@
+// Regras das publicações agendadas: criar, cancelar, reagendar e tentar de novo.
+// Toda função recebe o workspace para garantir que um cliente nunca mexe no post de outro.
+import { db } from "./db";
+import { assertCanSchedule, LimitError } from "./limits";
+import { releaseMedia } from "./media";
+import { enqueuePost, removePostJob } from "./queue";
+import type { PublishOptions } from "./social/types";
+
+export class PostError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "PostError";
+  }
+}
+
+export type CreatePostInput = {
+  companyId: string;
+  createdById: string;
+  caption: string;
+  mediaId: string;
+  scheduledAt: Date; // no passado ou agora = publicar já
+  accountIds: string[];
+  captionOverrides?: Record<string, string>;
+  options?: PublishOptions;
+};
+
+export async function createPost(workspaceId: string, input: CreatePostInput) {
+  await assertCanSchedule(workspaceId);
+  const caption = input.caption.trim();
+  if (!caption) throw new PostError("Escreva a legenda.");
+  if (input.accountIds.length === 0) throw new PostError("Escolha pelo menos uma conta.");
+  if (Number.isNaN(input.scheduledAt.getTime())) throw new PostError("Data inválida.");
+
+  const company = await db.company.findFirst({ where: { id: input.companyId, workspaceId } });
+  if (!company) throw new PostError("Empresa não encontrada.");
+  const media = await db.media.findFirst({ where: { id: input.mediaId, workspaceId } });
+  if (!media) throw new PostError("Arquivo não encontrado. Envie de novo.");
+  const accounts = await db.socialAccount.findMany({
+    where: { id: { in: input.accountIds }, companyId: company.id },
+  });
+  if (accounts.length !== new Set(input.accountIds).size) throw new PostError("Conta inválida para esta empresa.");
+
+  // Validações por rede antes de agendar (melhor avisar agora do que falhar na hora marcada).
+  for (const a of accounts) {
+    const text = input.captionOverrides?.[a.id]?.trim() || caption;
+    if (a.platform === "X" && text.length > 280) throw new PostError(`O X aceita até 280 caracteres (${a.name}).`);
+    if (a.platform === "INSTAGRAM" && media.kind === "IMAGE" && media.mime !== "image/jpeg")
+      throw new PostError("O Instagram só aceita fotos em JPEG.");
+    if (a.platform === "TIKTOK" && media.kind === "IMAGE" && media.mime !== "image/jpeg")
+      throw new PostError("O TikTok só aceita fotos em JPEG.");
+  }
+
+  const post = await db.post.create({
+    data: {
+      companyId: company.id,
+      createdById: input.createdById,
+      caption,
+      mediaId: media.id,
+      scheduledAt: input.scheduledAt,
+      targets: {
+        create: accounts.map((a) => ({
+          socialAccountId: a.id,
+          captionOverride: input.captionOverrides?.[a.id]?.trim() || null,
+          options: a.platform === "TIKTOK" && input.options?.tiktokPrivacy ? { tiktokPrivacy: input.options.tiktokPrivacy } : undefined,
+        })),
+      },
+    },
+  });
+  await enqueuePost(post.id, post.scheduledAt);
+  return post;
+}
+
+async function findPost(workspaceId: string, postId: string) {
+  const post = await db.post.findFirst({ where: { id: postId, company: { workspaceId } }, include: { targets: true } });
+  if (!post) throw new PostError("Publicação não encontrada.");
+  return post;
+}
+
+// Cancela uma publicação que ainda não saiu (nenhuma rede publicou). Apaga a mídia se ninguém mais usa.
+export async function cancelPost(workspaceId: string, postId: string) {
+  const post = await findPost(workspaceId, postId);
+  if (post.status === "PUBLISHING") throw new PostError("Esta publicação está sendo enviada agora.");
+  if (post.targets.some((t) => t.status === "PUBLISHED"))
+    throw new PostError("Já saiu em alguma rede; não dá para cancelar.");
+  await removePostJob(post.id);
+  await db.post.delete({ where: { id: post.id } });
+  await releaseMedia(post.mediaId);
+}
+
+// Muda a data de uma publicação agendada.
+export async function reschedulePost(workspaceId: string, postId: string, scheduledAt: Date) {
+  if (Number.isNaN(scheduledAt.getTime())) throw new PostError("Data inválida.");
+  const post = await findPost(workspaceId, postId);
+  if (post.status !== "SCHEDULED") throw new PostError("Só dá para reagendar publicações que ainda não saíram.");
+  await db.post.update({ where: { id: post.id }, data: { scheduledAt } });
+  await enqueuePost(post.id, scheduledAt);
+}
+
+// Tenta publicar de novo os destinos com erro (todos, ou só um). Os já publicados não são refeitos.
+export async function retryPost(workspaceId: string, postId: string, targetId?: string) {
+  const post = await findPost(workspaceId, postId);
+  if (post.status === "PUBLISHING") throw new PostError("Esta publicação está sendo enviada agora.");
+  const failed = post.targets.filter((t) => t.status === "FAILED" && (!targetId || t.id === targetId));
+  if (failed.length === 0) throw new PostError("Não há nada com erro para tentar de novo.");
+  try {
+    await removePostJob(post.id);
+  } catch (e) {
+    throw new PostError((e as Error).message);
+  }
+  // Destinos que não serão refeitos agora continuam como estão (publicado ou com erro).
+  await db.$transaction([
+    db.postTarget.updateMany({ where: { id: { in: failed.map((t) => t.id) } }, data: { status: "PENDING", error: null } }),
+    db.post.update({ where: { id: post.id }, data: { status: "SCHEDULED", scheduledAt: new Date() } }),
+  ]);
+  await enqueuePost(post.id, new Date());
+}
+
+export { LimitError };

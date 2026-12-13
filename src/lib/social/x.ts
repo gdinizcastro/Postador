@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import { BASE_URL, env } from "../env";
 import { form, jfetch, sleep } from "./http";
-import type { ConnectedAccount, DiscoveredAccount, MediaFile } from "./types";
+import type { ConnectedAccount, DiscoveredAccount, MediaFile, PublishResult } from "./types";
 
 const API = "https://api.x.com";
 const redirectUri = () => `${BASE_URL}/api/connect/x/callback`;
@@ -38,7 +38,7 @@ export async function xRefresh(refreshToken: string) {
     expiresAt: new Date(Date.now() + t.expires_in * 1000) };
 }
 
-export async function publishX(acc: ConnectedAccount, media: MediaFile, caption: string) {
+export async function publishX(acc: ConnectedAccount, media: MediaFile, caption: string): Promise<PublishResult> {
   const A = { Authorization: `Bearer ${acc.accessToken}` };
   let mediaId: string;
   if (media.kind === "image") {
@@ -70,5 +70,5 @@ export async function publishX(acc: ConnectedAccount, media: MediaFile, caption:
   }
   const tw = await jfetch(`${API}/2/tweets`, { method: "POST", headers: { ...A, "Content-Type": "application/json" },
     body: JSON.stringify({ text: caption, media: { media_ids: [String(mediaId)] } }) });
-  return `Post publicado no X (id ${tw.data.id})`;
+  return { message: `Post publicado no X (id ${tw.data.id})`, url: `https://x.com/i/web/status/${tw.data.id}` };
 }
