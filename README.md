@@ -26,8 +26,12 @@ src/app/media/[file]       mídia pública (Instagram/TikTok baixam daqui)
 src/lib/plans.ts           limites de cada plano (Grátis / Pro)
 src/lib/limits.ts          checagens de limite (empresas, contas, publicações/mês)
 src/lib/social/            publicação por rede (portada do protótipo) + OAuth
-src/lib/queue.ts           fila BullMQ
+src/lib/queue.ts           fila BullMQ (agendar, reagendar, tirar da fila)
+src/lib/posts.ts           criar, cancelar, reagendar e tentar de novo uma publicação
+src/lib/media.ts           upload em streaming e limpeza da mídia depois de publicar
 src/worker/index.ts        worker que publica na hora marcada
+src/worker/process-post.ts publicação de um post (cada rede independente) e conferência na partida
+src/app/app/publicacoes/   painel (agendadas / publicadas / com erro) e nova publicação
 ```
 
 ## Rodar localmente
@@ -40,6 +44,29 @@ npm run db:migrate
 npm run dev                      # http://localhost:3000
 npm run worker                   # em outro terminal
 ```
+
+## Testes
+
+Os testes usam o `node --test`, um PostgreSQL de verdade e, nos testes da fila, um Redis (o CI sobe os dois).
+As APIs das redes são sempre mockadas (fetch falso): nenhum teste publica de verdade.
+Localmente: `npx prisma migrate deploy` num banco de teste e depois `npm test`
+(padrão: `postgresql://postador:postador@localhost:5432/postador_test`, ou defina `DATABASE_URL`).
+
+## Como funciona o agendamento
+
+1. O arquivo é enviado para `/api/media` (gravado em disco aos poucos, respeitando o limite do plano).
+2. Ao agendar, o post e um destino por conta vão para o banco e um job entra na fila com atraso até a hora marcada.
+3. Na hora, o worker publica cada destino de forma independente. Se uma rede falhar, as outras seguem;
+   a que falhou é tentada de novo automaticamente (3 tentativas, com espera de 1 e 2 min) e, se ainda falhar,
+   aparece em "Com erro" com o motivo e o botão "Tentar de novo".
+4. Quando todas as redes publicam, o arquivo é apagado do disco. Com erro, ele fica guardado para o retry.
+5. Ao subir, o worker recoloca na fila posts agendados que tenham sumido do Redis e apaga uploads abandonados (+24 h).
+
+## Importar contas do protótipo antigo
+
+Para trazer as contas do `data/accounts.json` do social-publisher para uma empresa:
+`npm run import:legacy -- caminho/para/accounts.json <id-da-empresa>`.
+Os tokens são criptografados ao salvar. Depois de conferir no painel, apague o arquivo antigo.
 
 ## Deploy no VPS (1 core / 2 GB)
 

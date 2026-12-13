@@ -1,0 +1,153 @@
+"use client";
+
+import { useState } from "react";
+import { createPostAction } from "@/app/app/publicacoes/actions";
+import type { Platform } from "@/generated/prisma/enums";
+import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/format";
+import { LocalDateTimeInput } from "./LocalDateTimeInput";
+
+type Company = { id: string; name: string; accounts: { id: string; platform: Platform; name: string; subtitle: string | null }[] };
+
+const input = "w-full rounded-lg border border-black/15 px-3 py-2 outline-none focus:border-brand";
+const ACCEPT = "image/jpeg,image/png,video/mp4,video/quicktime,video/webm";
+const TIKTOK_PRIVACY = [
+  { value: "SELF_ONLY", label: "Só eu (exigido até o app ser auditado pelo TikTok)" },
+  { value: "MUTUAL_FOLLOW_FRIENDS", label: "Amigos" },
+  { value: "FOLLOWER_OF_CREATOR", label: "Seguidores" },
+  { value: "PUBLIC_TO_EVERYONE", label: "Público" },
+];
+
+export function NewPostForm({ companies, initialCompanyId, maxUploadMB }: {
+  companies: Company[]; initialCompanyId?: string; maxUploadMB: number;
+}) {
+  const [companyId, setCompanyId] = useState(companies.find((c) => c.id === initialCompanyId)?.id ?? companies[0].id);
+  const company = companies.find((c) => c.id === companyId)!;
+  const [selected, setSelected] = useState<string[]>([]);
+  const [caption, setCaption] = useState("");
+  const [overrides, setOverrides] = useState<Record<string, string>>({});
+  const [showOverrides, setShowOverrides] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [when, setWhen] = useState<"now" | "later">("later");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const chosen = company.accounts.filter((a) => selected.includes(a.id));
+  const hasX = chosen.some((a) => a.platform === "X");
+  const hasTikTok = chosen.some((a) => a.platform === "TIKTOK");
+
+  function toggle(id: string) {
+    setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  }
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+    const f = new FormData(e.currentTarget);
+    const scheduledAt = when === "now" ? null : String(f.get("scheduledAt") || "");
+    if (when === "later" && !scheduledAt) return setError("Escolha a data e a hora.");
+    if (!file) return setError("Escolha a foto ou o vídeo.");
+    if (file.size > maxUploadMB * 1024 * 1024) return setError(`O arquivo passa do limite do seu plano (${maxUploadMB} MB).`);
+    if (chosen.length === 0) return setError("Escolha pelo menos uma conta.");
+
+    try {
+      setBusy("Enviando arquivo…");
+      const up = await fetch("/api/media", { method: "POST", headers: { "Content-Type": file.type }, body: file });
+      const media = await up.json().catch(() => ({ error: "Falha no envio do arquivo." }));
+      if (!up.ok) throw new Error(media.error || "Falha no envio do arquivo.");
+      setBusy("Agendando…");
+      const res = await createPostAction({
+        companyId, mediaId: media.id, caption, scheduledAt,
+        accountIds: chosen.map((a) => a.id),
+        captionOverrides: Object.fromEntries(Object.entries(overrides).filter(([id, v]) => selected.includes(id) && v.trim())),
+        tiktokPrivacy: hasTikTok ? String(f.get("tiktokPrivacy") || "SELF_ONLY") : undefined,
+      });
+      if (res?.error) throw new Error(res.error);
+    } catch (err) {
+      // redirect() do Next também passa por aqui; ele precisa seguir adiante.
+      if ((err as { digest?: string })?.digest?.startsWith("NEXT_REDIRECT")) throw err;
+      setError((err as Error).message);
+      setBusy(null);
+    }
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-6 rounded-2xl border border-black/10 bg-white p-6">
+      {companies.length > 1 && (
+        <label className="text-sm font-medium">Empresa
+          <select value={companyId} onChange={(e) => { setCompanyId(e.target.value); setSelected([]); }} className={`${input} mt-1`}>
+            {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </label>
+      )}
+
+      <fieldset>
+        <legend className="text-sm font-medium">Onde publicar</legend>
+        {company.accounts.length === 0
+          ? <p className="mt-2 text-sm text-black/60">Esta empresa ainda não tem contas conectadas. <a href="/app/contas" className="text-brand">Conectar contas</a></p>
+          : (
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              {company.accounts.map((a) => (
+                <label key={a.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm ${selected.includes(a.id) ? "border-brand bg-brand/5" : "border-black/10"}`}>
+                  <input type="checkbox" checked={selected.includes(a.id)} onChange={() => toggle(a.id)} className="accent-brand" />
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${PLATFORM_COLOR[a.platform]}`}>{PLATFORM_LABEL[a.platform]}</span>
+                  <span className="min-w-0 truncate">{a.name}</span>
+                </label>
+              ))}
+            </div>
+          )}
+      </fieldset>
+
+      <label className="text-sm font-medium">Foto ou vídeo
+        <input type="file" accept={ACCEPT} onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="mt-1 block w-full text-sm" />
+        <span className="mt-1 block text-xs font-normal text-black/50">JPEG, PNG, MP4, MOV ou WEBM, até {maxUploadMB} MB. Instagram e TikTok só aceitam fotos em JPEG.</span>
+      </label>
+
+      <label className="text-sm font-medium">Legenda
+        <textarea value={caption} onChange={(e) => setCaption(e.target.value)} rows={5} required className={`${input} mt-1`} />
+        <span className={`mt-1 block text-xs font-normal ${hasX && caption.length > 280 ? "text-red-600" : "text-black/50"}`}>
+          {caption.length} caracteres{hasX ? " (o X aceita até 280)" : ""}
+        </span>
+      </label>
+
+      {chosen.length > 1 && (
+        <div>
+          <button type="button" onClick={() => setShowOverrides((v) => !v)} className="text-sm text-brand">
+            {showOverrides ? "Usar a mesma legenda em todas" : "Legenda diferente por rede"}
+          </button>
+          {showOverrides && (
+            <div className="mt-3 flex flex-col gap-3">
+              {chosen.map((a) => (
+                <label key={a.id} className="text-sm">{PLATFORM_LABEL[a.platform]} · {a.name}
+                  <textarea rows={3} placeholder="Vazio = usa a legenda principal" value={overrides[a.id] ?? ""}
+                    onChange={(e) => setOverrides((o) => ({ ...o, [a.id]: e.target.value }))} className={`${input} mt-1`} />
+                </label>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {hasTikTok && (
+        <label className="text-sm font-medium">Privacidade no TikTok
+          <select name="tiktokPrivacy" defaultValue="SELF_ONLY" className={`${input} mt-1`}>
+            {TIKTOK_PRIVACY.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+          </select>
+        </label>
+      )}
+
+      <fieldset className="text-sm">
+        <legend className="font-medium">Quando</legend>
+        <div className="mt-2 flex flex-wrap items-center gap-4">
+          <label className="flex items-center gap-2"><input type="radio" checked={when === "later"} onChange={() => setWhen("later")} className="accent-brand" /> Agendar para</label>
+          {when === "later" && <LocalDateTimeInput name="scheduledAt" className="rounded-lg border border-black/15 px-3 py-1.5 outline-none focus:border-brand" />}
+          <label className="flex items-center gap-2"><input type="radio" checked={when === "now"} onChange={() => setWhen("now")} className="accent-brand" /> Publicar agora</label>
+        </div>
+      </fieldset>
+
+      {error && <p className="text-sm text-red-600">{error}</p>}
+      <button disabled={!!busy} className="rounded-full bg-brand py-2.5 font-medium text-white hover:bg-brand-dark disabled:opacity-60">
+        {busy ?? (when === "now" ? "Publicar agora" : "Agendar publicação")}
+      </button>
+    </form>
+  );
+}

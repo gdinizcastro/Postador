@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { normalizeCompanyName, selectAccountsWithinPlan } from "@/lib/companies";
+import { LimitError } from "@/lib/limits";
+import { PLANS } from "@/lib/plans";
+import type { DiscoveredAccount } from "@/lib/social/types";
+
+const acc = (platform: DiscoveredAccount["platform"], externalId: string): DiscoveredAccount =>
+  ({ platform, externalId, name: `${platform} ${externalId}`, accessToken: "t" });
+
+test("plano grátis recusa X e para no limite de contas", () => {
+  const r = selectAccountsWithinPlan(PLANS.FREE, 1, new Set(), [
+    acc("FACEBOOK", "1"), acc("INSTAGRAM", "2"), acc("FACEBOOK", "3"), acc("X", "4"),
+  ]);
+  assert.deepEqual(r.accepted.map((a) => a.externalId), ["1", "2"]);
+  assert.deepEqual(r.skipped.map((s) => s.account.externalId), ["3", "4"]);
+  assert.match(r.skipped[1].reason, /não está disponível/);
+});
+
+test("reconectar conta existente não conta no limite", () => {
+  const r = selectAccountsWithinPlan(PLANS.FREE, 3, new Set(["FACEBOOK:1"]), [acc("FACEBOOK", "1"), acc("FACEBOOK", "9")]);
+  assert.deepEqual(r.accepted.map((a) => a.externalId), ["1"]);
+  assert.equal(r.skipped.length, 1);
+});
+
+test("ignora contas repetidas na mesma resposta", () => {
+  const r = selectAccountsWithinPlan(PLANS.PRO, 0, new Set(), [acc("X", "1"), acc("X", "1")]);
+  assert.equal(r.accepted.length, 1);
+});
+
+test("valida o nome da empresa", () => {
+  assert.equal(normalizeCompanyName("  Padaria   da  Ana "), "Padaria da Ana");
+  assert.throws(() => normalizeCompanyName(" a "), LimitError);
+  assert.throws(() => normalizeCompanyName("x".repeat(81)), LimitError);
+});

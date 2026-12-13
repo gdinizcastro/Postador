@@ -11,7 +11,9 @@
     "worker": "tsx --env-file-if-exists=.env src/worker/index.ts",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "test": "node --import tsx --import ./tests/setup-env.ts --test --test-concurrency=1 'tests/**/*.test.ts'",
+    "import:legacy": "tsx --env-file-if-exists=.env scripts/import-legacy-accounts.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

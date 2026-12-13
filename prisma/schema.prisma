@@ -160,6 +160,9 @@ model SocialAccount {
   company        Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
   platform       Platform
   externalId     String // page id, ig user id, open_id do TikTok, user id do X
+  // Quem autorizou na rede (na Meta, o id do usuário com escopo do app). Usado pelos
+  // callbacks de desautorização e exclusão de dados.
+  providerUserId String?
   name           String
   subtitle       String?
   // Tokens sempre criptografados (AES-256-GCM, ver src/lib/crypto.ts).
@@ -171,6 +174,25 @@ model SocialAccount {
   targets        PostTarget[]
 
   @@unique([companyId, platform, externalId])
+  @@index([platform, providerUserId])
+}
+
+enum DeletionStatus {
+  RECEIVED
+  COMPLETED
+}
+
+// Pedidos de exclusão de dados feitos pela rede (ex.: "Remover app" no Facebook).
+// O código é público: a pessoa acompanha em /exclusao-de-dados/<code>.
+model DataDeletionRequest {
+  id             String         @id @default(cuid())
+  code           String         @unique
+  provider       String // "meta"
+  providerUserId String
+  status         DeletionStatus @default(RECEIVED)
+  deletedCount   Int            @default(0)
+  createdAt      DateTime       @default(now())
+  completedAt    DateTime?
 }
 
 enum MediaKind {
@@ -213,6 +235,7 @@ model Post {
   updatedAt   DateTime     @updatedAt
 
   @@index([companyId, scheduledAt])
+  @@index([status, scheduledAt])
 }
 
 enum TargetStatus {
@@ -233,8 +256,10 @@ model PostTarget {
   status          TargetStatus  @default(PENDING)
   attempts        Int           @default(0)
   result          String?
+  url             String? // link da publicação na rede, quando a API devolve
   error           String?
   publishedAt     DateTime?
 
   @@unique([postId, socialAccountId])
+  @@index([socialAccountId, status])
 }

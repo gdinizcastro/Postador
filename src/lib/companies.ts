@@ -1,0 +1,129 @@
+// Regras de negócio de empresas e contas de rede.
+// Tudo recebe o workspaceId do usuário logado e filtra por ele: uma empresa ou conta
+// de outro workspace nunca é lida nem alterada (isolamento entre clientes).
+import { db } from "./db";
+import { assertCanCreateCompany, LimitError } from "./limits";
+import { PLANS, type PlanLimits } from "./plans";
+import { saveDiscoveredAccounts } from "./social";
+import type { DiscoveredAccount } from "./social/types";
+
+export class NotFoundError extends Error {
+  constructor(message = "Não encontrado.") {
+    super(message);
+    this.name = "NotFoundError";
+  }
+}
+
+export function normalizeCompanyName(raw: unknown): string {
+  const name = String(raw ?? "").replace(/\s+/g, " ").trim();
+  if (name.length < 2) throw new LimitError("O nome da empresa precisa ter pelo menos 2 caracteres.");
+  if (name.length > 80) throw new LimitError("O nome da empresa pode ter até 80 caracteres.");
+  return name;
+}
+
+export function listCompanies(workspaceId: string) {
+  return db.company.findMany({
+    where: { workspaceId },
+    orderBy: { createdAt: "asc" },
+    include: { _count: { select: { accounts: true } } },
+  });
+}
+
+export async function findCompany(workspaceId: string, companyId: string | null | undefined) {
+  if (!companyId) return null;
+  return db.company.findFirst({ where: { id: companyId, workspaceId } });
+}
+
+async function getCompanyOrThrow(workspaceId: string, companyId: string) {
+  const c = await findCompany(workspaceId, companyId);
+  if (!c) throw new NotFoundError("Empresa não encontrada.");
+  return c;
+}
+
+export async function createCompany(workspaceId: string, rawName: unknown) {
+  const name = normalizeCompanyName(rawName);
+  await assertCanCreateCompany(workspaceId);
+  return db.company.create({ data: { workspaceId, name } });
+}
+
+export async function renameCompany(workspaceId: string, companyId: string, rawName: unknown) {
+  const name = normalizeCompanyName(rawName);
+  await getCompanyOrThrow(workspaceId, companyId);
+  return db.company.update({ where: { id: companyId }, data: { name } });
+}
+
+// Apaga a empresa com suas contas e publicações (cascade no banco).
+export async function deleteCompany(workspaceId: string, companyId: string) {
+  await getCompanyOrThrow(workspaceId, companyId);
+  await db.company.delete({ where: { id: companyId } });
+}
+
+export async function listAccounts(workspaceId: string, companyId: string) {
+  await getCompanyOrThrow(workspaceId, companyId);
+  return db.socialAccount.findMany({
+    where: { companyId },
+    orderBy: [{ platform: "asc" }, { name: "asc" }],
+    // Nunca devolve os tokens para a interface.
+    select: { id: true, platform: true, name: true, subtitle: true, externalId: true, expiresAt: true, createdAt: true },
+  });
+}
+
+export async function disconnectAccount(workspaceId: string, accountId: string) {
+  const acc = await db.socialAccount.findFirst({ where: { id: accountId, company: { workspaceId } } });
+  if (!acc) throw new NotFoundError("Conta não encontrada.");
+  await db.socialAccount.delete({ where: { id: acc.id } });
+}
+
+const key = (a: { platform: string; externalId: string }) => `${a.platform}:${a.externalId}`;
+
+export type AccountSelection = {
+  accepted: DiscoveredAccount[];
+  skipped: { account: DiscoveredAccount; reason: string }[];
+};
+
+// Decide quais contas encontradas no OAuth cabem no plano. Reconectar uma conta que
+// já está na empresa só renova o token e não conta no limite.
+export function selectAccountsWithinPlan(
+  plan: PlanLimits,
+  workspaceAccountCount: number,
+  alreadyInCompany: Set<string>,
+  found: DiscoveredAccount[],
+): AccountSelection {
+  const accepted: DiscoveredAccount[] = [];
+  const skipped: AccountSelection["skipped"] = [];
+  const seen = new Set<string>();
+  let total = workspaceAccountCount;
+  for (const a of found) {
+    const k = key(a);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    if (!plan.platforms.includes(a.platform)) {
+      skipped.push({ account: a, reason: `A rede ${a.platform} não está disponível no plano ${plan.label}.` });
+      continue;
+    }
+    if (alreadyInCompany.has(k)) {
+      accepted.push(a);
+      continue;
+    }
+    if (total >= plan.maxSocialAccounts) {
+      skipped.push({ account: a, reason: `O plano ${plan.label} permite até ${plan.maxSocialAccounts} contas conectadas.` });
+      continue;
+    }
+    total++;
+    accepted.push(a);
+  }
+  return { accepted, skipped };
+}
+
+// Salva na empresa as contas que o usuário autorizou, respeitando o plano.
+export async function connectDiscoveredAccounts(workspaceId: string, companyId: string, found: DiscoveredAccount[]) {
+  await getCompanyOrThrow(workspaceId, companyId);
+  const ws = await db.workspace.findUniqueOrThrow({ where: { id: workspaceId }, select: { plan: true } });
+  const [count, existing] = await Promise.all([
+    db.socialAccount.count({ where: { company: { workspaceId } } }),
+    db.socialAccount.findMany({ where: { companyId }, select: { platform: true, externalId: true } }),
+  ]);
+  const selection = selectAccountsWithinPlan(PLANS[ws.plan], count, new Set(existing.map(key)), found);
+  await saveDiscoveredAccounts(companyId, selection.accepted);
+  return selection;
+}

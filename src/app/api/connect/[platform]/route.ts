@@ -1,0 +1,28 @@
+import { redirect } from "next/navigation";
+import type { NextRequest } from "next/server";
+import { withQuery } from "@/lib/action-result";
+import { PLANS } from "@/lib/plans";
+import { createOAuthState } from "@/lib/oauth-state";
+import { getProvider, newPkceVerifier } from "@/lib/social/providers";
+import { getActiveCompany, requireWorkspace } from "@/lib/session";
+
+// Inicia a conexão de uma rede na empresa ativa: /api/connect/meta | tiktok | x
+export async function GET(_req: NextRequest, ctx: RouteContext<"/api/connect/[platform]">) {
+  const { platform } = await ctx.params;
+  const provider = getProvider(platform);
+  if (!provider) redirect(withQuery("/app/contas", { erro: "Rede desconhecida." }));
+
+  const { workspace } = await requireWorkspace();
+  const company = await getActiveCompany(workspace.id);
+  if (!company) redirect("/app/empresas?primeira=1");
+
+  const plan = PLANS[workspace.plan];
+  if (!provider.platforms.some((p) => plan.platforms.includes(p)))
+    redirect(withQuery("/app/contas", { erro: `${provider.label} não está disponível no plano ${plan.label}.` }));
+  if (!provider.configured())
+    redirect(withQuery("/app/contas", { erro: `${provider.label} ainda não foi configurado no servidor (faltam as chaves do app no .env).` }));
+
+  const verifier = provider.needsVerifier ? newPkceVerifier() : undefined;
+  const state = await createOAuthState(company.id, verifier);
+  redirect(provider.start(state, verifier));
+}
