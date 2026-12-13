@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { after, afterEach, test } from "node:test";
 import Anthropic from "@anthropic-ai/sdk";
-import { AiError, fitX, generateCaption, setClaudeClientForTests, X_MAX_CHARS } from "@/lib/ai-captions";
+import { AiError, fitX, generateCaption, setClaudeClientForTests, supportsServerFallback, X_MAX_CHARS } from "@/lib/ai-captions";
 import { db } from "@/lib/db";
 import { LimitError } from "@/lib/limits";
 import { PLANS } from "@/lib/plans";
@@ -40,7 +40,7 @@ after(async () => {
 
 const usageOf = (workspaceId: string) => db.aiUsage.findMany({ where: { workspaceId } });
 
-test("gera legenda geral e por rede, com o modelo atual, fallback e saída estruturada", async () => {
+test("gera legenda geral e por rede, com o Haiku, esforço baixo e saída estruturada", async () => {
   const { workspace, user } = await seedWorkspace({ plan: "PRO" });
   const calls = fakeClaude({
     main: "Bolo de pote de morango fresquinho!",
@@ -61,9 +61,9 @@ test("gera legenda geral e por rede, com o modelo atual, fallback e saída estru
   assert.deepEqual([r.used, r.limit], [1, PLANS.PRO.aiCaptionsPerMonth]);
 
   const req = calls[0] as { model: string; fallbacks: unknown; betas: string[]; output_config: { effort: string; format: { type: string } }; messages: { content: string }[] };
-  assert.equal(req.model, "claude-opus-5-5");
-  assert.equal(req.fallbacks, "default");
-  assert.deepEqual(req.betas, ["server-side-fallback-2026-07-01"]);
+  assert.equal(req.model, "claude-haiku-5-5");
+  assert.equal(req.fallbacks, undefined, "Haiku 5.5 não aceita fallback do servidor");
+  assert.equal(req.betas, undefined);
   assert.equal(req.output_config.effort, "low");
   assert.equal(req.output_config.format.type, "json_schema");
   assert.match(req.messages[0].content, /bolo de pote de morango/);
@@ -153,4 +153,10 @@ test("sem ANTHROPIC_API_KEY o assistente fica desativado", async () => {
     generateCaption(workspace.id, user.id, { mode: "FIX", caption: "oi", platforms: [] }),
     (e) => e instanceof AiError && /não está configurado/.test(e.message),
   );
+});
+
+test("fallback do servidor só vai para modelos que aceitam", () => {
+  assert.equal(supportsServerFallback("claude-haiku-5-5"), false);
+  assert.equal(supportsServerFallback("claude-sonnet-5-5"), true);
+  assert.equal(supportsServerFallback("claude-opus-5-5"), true);
 });

@@ -25,7 +25,8 @@ const schema = z.object({
   MERCADOPAGO_WEBHOOK_SECRET: z.string().optional(),
   // Legendas com IA (API da Claude). Sem a chave, o assistente aparece desativado.
   ANTHROPIC_API_KEY: z.string().optional(),
-  AI_MODEL: z.string().default("claude-opus-5-5"),
+  // Haiku é o mais econômico; para mais qualidade use claude-sonnet-5-5 ou claude-opus-5-5.
+  AI_MODEL: z.preprocess((v) => (v === "" ? undefined : v), z.string().default("claude-haiku-5-5")),
   // Teto de usos por mês somando todos os clientes (trava de custo). Vazio = sem teto.
   AI_GLOBAL_MONTHLY_LIMIT: z.preprocess((v) => (v === "" ? undefined : v), z.coerce.number().int().positive().optional()),
   PRO_PRICE_BRL: z.coerce.number().default(39.9),

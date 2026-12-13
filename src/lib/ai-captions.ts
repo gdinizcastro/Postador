@@ -106,6 +106,10 @@ function validate(req: CaptionRequest) {
   if (req.tone && !(req.tone in TONES)) throw new AiError("Tom inválido.");
 }
 
+// Fallback do servidor em caso de recusa: só alguns modelos aceitam (o Haiku 5.5 não).
+const FALLBACK_MODELS = ["claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5", "claude-fable-5-2", "claude-fable-5-1"];
+export const supportsServerFallback = (model: string) => FALLBACK_MODELS.includes(model);
+
 // ---------- cliente (trocável nos testes) ----------
 
 type ClaudeClient = Pick<Anthropic, "beta">;
@@ -174,14 +178,16 @@ export async function generateCaption(
   const usage = await reserve(workspaceId, userId, req.mode);
   let response;
   try {
+    const fallback = supportsServerFallback(env.AI_MODEL)
+      ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }
+      : {};
     response = await client.beta.messages.parse({
       model: env.AI_MODEL,
       max_tokens: 8000,
       // Tarefa simples: esforço baixo deixa a resposta rápida e barata.
       output_config: { effort: "low", format: betaZodOutputFormat(OutputSchema) },
-      // Se o modelo recusar por engano, a API tenta outro modelo na mesma chamada.
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
+      // Se o modelo recusar por engano, a API tenta outro modelo na mesma chamada (quando o modelo aceita).
+      ...fallback,
       system: SYSTEM,
       messages: [{ role: "user", content: buildPrompt(req) }],
     });
