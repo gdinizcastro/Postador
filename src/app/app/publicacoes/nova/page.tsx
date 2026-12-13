@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { NewPostForm } from "@/components/posts/NewPostForm";
+import { suggestedTimeForDay } from "@/lib/calendar";
 import { db } from "@/lib/db";
 import { aiConfigured, aiUsageThisMonth } from "@/lib/ai-captions";
 import { PLANS } from "@/lib/plans";
@@ -9,7 +10,10 @@ export const metadata = { title: "Nova publicação" };
 
 export default async function NovaPublicacaoPage({ searchParams }: PageProps<"/app/publicacoes/nova">) {
   const { workspace } = await requireWorkspace();
-  const empresa = (await searchParams).empresa;
+  const sp = await searchParams;
+  const empresa = sp.empresa;
+  // Vindo do calendário (?data=2026-12-20): já sugere um horário naquele dia.
+  const initialScheduledAt = suggestedTimeForDay(sp.data)?.toISOString();
   const active = await getActiveCompany(workspace.id);
   const companies = await db.company.findMany({
     where: { workspaceId: workspace.id },
@@ -29,6 +33,7 @@ export default async function NovaPublicacaoPage({ searchParams }: PageProps<"/a
         <NewPostForm
           companies={companies}
           initialCompanyId={typeof empresa === "string" ? empresa : active?.id}
+          initialScheduledAt={initialScheduledAt}
           maxUploadMB={PLANS[workspace.plan].maxUploadMB}
           ai={{ enabled: aiConfigured(), used: aiUsage.used, limit: aiUsage.limit, plan: aiUsage.plan }}
         />
