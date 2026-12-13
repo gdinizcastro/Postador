@@ -22,7 +22,11 @@ export default function ExclusaoDeDados() {
         <li><strong>Facebook e Instagram:</strong> Configurações › Integrações comerciais (ou Apps e sites) › remova o {LEGAL.product}.</li>
         <li><strong>X:</strong> Configurações › Segurança e acesso à conta › Apps e sessões › Apps conectados › revogue o acesso.</li>
       </ul>
-      <p>Quando a rede nos avisa da remoção, apagamos os dados daquela conta.</p>
+      <p>
+        Na Meta (Facebook e Instagram), a rede nos avisa da remoção e apagamos os dados daquela conta
+        automaticamente. No TikTok e no X, o acesso deixa de funcionar na hora e nada mais é publicado; para apagar
+        também os dados guardados, desconecte a conta no painel (opção 1) ou peça a exclusão (opção 3).
+      </p>
 
       <h2>3. Excluir sua conta inteira</h2>
       <p>
