@@ -1,0 +1,213 @@
+// Assistente de legendas com IA (API da Claude): gerar a partir de uma descrição, adaptar por rede
+// e corrigir ortografia. Cada uso conta no limite mensal do plano (src/lib/plans.ts).
+import Anthropic from "@anthropic-ai/sdk";
+import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { z } from "zod";
+import { db } from "./db";
+import { env } from "./env";
+import { LimitError } from "./limits";
+import { PLANS } from "./plans";
+import type { AiCaptionMode, Platform } from "@/generated/prisma/enums";
+
+export class AiError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "AiError";
+  }
+}
+
+export const X_MAX_CHARS = 280;
+const MAX_INPUT_CHARS = 3000;
+
+export const TONES = {
+  descontraido: "descontraído e próximo",
+  profissional: "profissional e confiável",
+  divertido: "divertido, com bom humor",
+  inspirador: "inspirador e positivo",
+  promocional: "promocional, com senso de urgência e chamada para ação",
+} as const;
+export type Tone = keyof typeof TONES;
+
+export type CaptionRequest = {
+  mode: AiCaptionMode;
+  brief?: string; // GENERATE: sobre o que é o post
+  tone?: Tone;
+  caption?: string; // ADAPT e FIX: legenda atual
+  platforms: Platform[]; // redes escolhidas (para GENERATE e ADAPT)
+};
+
+export type CaptionResult = {
+  main: string;
+  perPlatform: Partial<Record<Platform, string>>;
+};
+
+const PLATFORM_RULES: Record<Platform, string> = {
+  FACEBOOK: "Facebook: pode ser um pouco mais longo e conversado; no máximo 2 hashtags.",
+  INSTAGRAM: "Instagram: primeira linha forte (aparece antes do \"mais\"), emojis com moderação, chamada para ação e de 3 a 5 hashtags relevantes no final.",
+  TIKTOK: "TikTok: curto e direto, linguagem jovem, de 3 a 5 hashtags relevantes no final.",
+  X: `X: no máximo ${X_MAX_CHARS} caracteres CONTANDO hashtags e emojis; no máximo 1 ou 2 hashtags.`,
+};
+
+const SYSTEM = `Você escreve legendas para redes sociais de pequenas empresas brasileiras.
+Escreva sempre em português do Brasil, com ortografia e acentuação corretas.
+Não invente fatos que não estejam no pedido (preços, datas, endereços, promoções). Se faltar informação, escreva sem ela.
+Responda apenas com o JSON pedido, sem comentários.`;
+
+const OutputSchema = z.object({
+  main: z.string(),
+  perPlatform: z.array(z.object({ platform: z.enum(["FACEBOOK", "INSTAGRAM", "TIKTOK", "X"]), text: z.string() })),
+});
+
+function buildPrompt(req: CaptionRequest): string {
+  const platforms = [...new Set(req.platforms)];
+  const rules = platforms.map((p) => `- ${PLATFORM_RULES[p]}`).join("\n");
+  const tone = req.tone ? TONES[req.tone] : TONES.descontraido;
+  switch (req.mode) {
+    case "GENERATE":
+      return [
+        `Escreva uma legenda para um post. Tom: ${tone}.`,
+        `Sobre o post:\n<descricao>\n${req.brief}\n</descricao>`,
+        `Em "main", coloque uma legenda geral que funcione em qualquer rede.`,
+        platforms.length
+          ? `Em "perPlatform", coloque uma versão adaptada para cada uma destas redes, seguindo as regras:\n${rules}`
+          : `Deixe "perPlatform" vazio.`,
+      ].join("\n\n");
+    case "ADAPT":
+      return [
+        `Adapte a legenda abaixo para cada rede, mantendo a mensagem, as informações e o tom originais.`,
+        `<legenda>\n${req.caption}\n</legenda>`,
+        `Em "main", repita a legenda original com a ortografia corrigida.`,
+        `Em "perPlatform", coloque uma versão para cada uma destas redes, seguindo as regras:\n${rules}`,
+      ].join("\n\n");
+    case "FIX":
+      return [
+        `Corrija ortografia, acentuação, pontuação e concordância da legenda abaixo.`,
+        `Não mude o sentido, o tom, os emojis, as hashtags nem a ordem das frases; só corrija os erros.`,
+        `<legenda>\n${req.caption}\n</legenda>`,
+        `Coloque a legenda corrigida em "main" e deixe "perPlatform" vazio.`,
+      ].join("\n\n");
+  }
+}
+
+// Garante o limite do X mesmo se o modelo passar: corta na última palavra inteira.
+export function fitX(text: string): string {
+  const chars = [...text.trim()];
+  if (chars.length <= X_MAX_CHARS) return text.trim();
+  const cut = chars.slice(0, X_MAX_CHARS - 1).join("");
+  const lastSpace = cut.lastIndexOf(" ");
+  return `${(lastSpace > X_MAX_CHARS * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
+}
+
+function validate(req: CaptionRequest) {
+  const text = req.mode === "GENERATE" ? req.brief : req.caption;
+  if (!text?.trim()) throw new AiError(req.mode === "GENERATE" ? "Conte em poucas palavras sobre o que é o post." : "Escreva a legenda primeiro.");
+  if (text.length > MAX_INPUT_CHARS) throw new AiError(`O texto passa de ${MAX_INPUT_CHARS} caracteres.`);
+  if (req.mode === "ADAPT" && req.platforms.length === 0) throw new AiError("Escolha pelo menos uma conta para adaptar.");
+  if (req.tone && !(req.tone in TONES)) throw new AiError("Tom inválido.");
+}
+
+// ---------- cliente (trocável nos testes) ----------
+
+type ClaudeClient = Pick<Anthropic, "beta">;
+let clientOverride: ClaudeClient | null = null;
+let cachedClient: Anthropic | null = null;
+
+export function setClaudeClientForTests(client: ClaudeClient | null) {
+  clientOverride = client;
+}
+
+function claude(): ClaudeClient {
+  if (clientOverride) return clientOverride;
+  if (!env.ANTHROPIC_API_KEY) throw new AiError("O assistente de legendas ainda não está configurado.");
+  cachedClient ??= new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, timeout: 60_000, maxRetries: 2 });
+  return cachedClient;
+}
+
+export const aiConfigured = () => !!clientOverride || !!env.ANTHROPIC_API_KEY;
+
+// ---------- limite mensal ----------
+
+function monthStart() {
+  const d = new Date();
+  d.setDate(1);
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
+export async function aiUsageThisMonth(workspaceId: string) {
+  const ws = await db.workspace.findUniqueOrThrow({ where: { id: workspaceId }, select: { plan: true } });
+  const used = await db.aiUsage.count({ where: { workspaceId, createdAt: { gte: monthStart() } } });
+  return { used, limit: PLANS[ws.plan].aiCaptionsPerMonth, plan: ws.plan };
+}
+
+// Reserva um uso antes de chamar a API (evita estourar o limite com cliques em paralelo).
+async function reserve(workspaceId: string, userId: string | null, mode: AiCaptionMode) {
+  const row = await db.aiUsage.create({ data: { workspaceId, userId, mode } });
+  const { used, limit, plan } = await aiUsageThisMonth(workspaceId);
+  if (used > limit) {
+    await db.aiUsage.delete({ where: { id: row.id } });
+    throw new LimitError(
+      plan === "FREE"
+        ? `Você usou as ${limit} legendas com IA do mês no plano Grátis. Assine o Pro para ter ${PLANS.PRO.aiCaptionsPerMonth} por mês.`
+        : `Você usou as ${limit} legendas com IA do mês. O limite renova no dia 1º.`,
+    );
+  }
+  if (env.AI_GLOBAL_MONTHLY_LIMIT) {
+    const total = await db.aiUsage.count({ where: { createdAt: { gte: monthStart() } } });
+    if (total > env.AI_GLOBAL_MONTHLY_LIMIT) {
+      await db.aiUsage.delete({ where: { id: row.id } });
+      throw new AiError("O assistente de legendas está temporariamente indisponível. Tente novamente mais tarde.");
+    }
+  }
+  return row;
+}
+
+// ---------- chamada ----------
+
+export async function generateCaption(
+  workspaceId: string,
+  userId: string | null,
+  req: CaptionRequest,
+): Promise<CaptionResult & { used: number; limit: number }> {
+  validate(req);
+  const client = claude();
+  const usage = await reserve(workspaceId, userId, req.mode);
+  let response;
+  try {
+    response = await client.beta.messages.parse({
+      model: env.AI_MODEL,
+      max_tokens: 8000,
+      // Tarefa simples: esforço baixo deixa a resposta rápida e barata.
+      output_config: { effort: "low", format: betaZodOutputFormat(OutputSchema) },
+      // Se o modelo recusar por engano, a API tenta outro modelo na mesma chamada.
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      system: SYSTEM,
+      messages: [{ role: "user", content: buildPrompt(req) }],
+    });
+  } catch (e) {
+    await db.aiUsage.delete({ where: { id: usage.id } }); // falha nossa/da API não conta no limite
+    if (e instanceof Anthropic.RateLimitError) throw new AiError("Muitos pedidos agora. Tente de novo em instantes.");
+    if (e instanceof Anthropic.AuthenticationError) throw new AiError("O assistente de legendas está com a chave inválida. Avise o suporte.");
+    if (e instanceof Anthropic.APIError) throw new AiError("Não foi possível gerar a legenda agora. Tente de novo.");
+    throw e;
+  }
+
+  await db.aiUsage.update({
+    where: { id: usage.id },
+    data: { inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens },
+  });
+
+  if (response.stop_reason === "refusal") throw new AiError("A IA não conseguiu escrever essa legenda. Tente descrever de outro jeito.");
+  const out = response.parsed_output;
+  if (!out || response.stop_reason === "max_tokens") throw new AiError("A resposta da IA veio incompleta. Tente de novo.");
+
+  const allowed = new Set(req.mode === "FIX" ? [] : req.platforms);
+  const perPlatform: Partial<Record<Platform, string>> = {};
+  for (const { platform, text } of out.perPlatform) {
+    if (!allowed.has(platform) || !text.trim()) continue;
+    perPlatform[platform] = platform === "X" ? fitX(text) : text.trim();
+  }
+  const { used, limit } = await aiUsageThisMonth(workspaceId);
+  return { main: out.main.trim(), perPlatform, used, limit };
+}

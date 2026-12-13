@@ -81,3 +81,4 @@ Os tokens são criptografados ao salvar. Depois de conferir no painel, apague o 
 - **TikTok:** auditoria do app (sem ela os posts saem privados) e verificação do domínio para fotos.
 - **X:** a API cobra por uso; por isso o X fica só no plano Pro.
 - **Mercado Pago:** configurar o webhook `https://postador.site/api/webhooks/mercadopago` (evento de assinaturas) e o `MERCADOPAGO_WEBHOOK_SECRET`.
+- **Legendas com IA (Claude):** criar a chave em https://platform.claude.com/settings/keys e colocar em `ANTHROPIC_API_KEY`. Limite de usos por mês em `src/lib/plans.ts` (`aiCaptionsPerMonth`); teto geral opcional em `AI_GLOBAL_MONTHLY_LIMIT`. Defina também um limite de gasto mensal no Console da Claude.

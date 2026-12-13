@@ -1,0 +1,106 @@
+"use client";
+
+import { useState } from "react";
+import { captionAiAction } from "@/app/app/publicacoes/ia-actions";
+import type { Platform } from "@/generated/prisma/enums";
+
+export type AiInfo = { enabled: boolean; used: number; limit: number; plan: "FREE" | "PRO" };
+type Result = { main: string; perPlatform: Partial<Record<Platform, string>> };
+
+const TONE_OPTIONS = [
+  { value: "descontraido", label: "Descontraído" },
+  { value: "profissional", label: "Profissional" },
+  { value: "divertido", label: "Divertido" },
+  { value: "inspirador", label: "Inspirador" },
+  { value: "promocional", label: "Promocional" },
+];
+
+const input = "w-full rounded-lg border border-black/15 px-3 py-2 outline-none focus:border-brand";
+const btn = "rounded-full border border-brand/40 px-3 py-1.5 text-sm text-brand hover:bg-brand/5 disabled:opacity-50";
+
+// Painel "Escrever com IA": gera a legenda a partir de uma descrição, adapta por rede e corrige a ortografia.
+export function CaptionAssistant({ ai, caption, platforms, onResult }: {
+  ai: AiInfo;
+  caption: string;
+  platforms: Platform[];
+  onResult: (mode: "GENERATE" | "ADAPT" | "FIX", r: Result) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [brief, setBrief] = useState("");
+  const [tone, setTone] = useState("descontraido");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [usage, setUsage] = useState({ used: ai.used, limit: ai.limit });
+
+  const left = Math.max(0, usage.limit - usage.used);
+  const disabled = !ai.enabled || !!busy || left === 0;
+
+  async function run(mode: "GENERATE" | "ADAPT" | "FIX") {
+    setError(null);
+    setBusy(mode === "GENERATE" ? "Escrevendo…" : mode === "ADAPT" ? "Adaptando…" : "Corrigindo…");
+    try {
+      const res = await captionAiAction({ mode, brief, tone, caption, platforms });
+      if (!res.ok) return setError(res.error);
+      setUsage({ used: res.used, limit: res.limit });
+      onResult(mode, res.result);
+    } catch {
+      setError("Não foi possível falar com a IA agora. Tente de novo.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const usageLine = !ai.enabled
+    ? "O assistente de legendas ainda não está disponível."
+    : left === 0
+      ? ai.plan === "FREE"
+        ? <>Você usou as {usage.limit} legendas com IA do mês. <a href="/app/plano" className="text-brand">Assine o Pro</a> para ter mais.</>
+        : <>Você usou as {usage.limit} legendas com IA do mês. O limite renova no dia 1º.</>
+      : `${left} de ${usage.limit} usos da IA restantes este mês.`;
+
+  return (
+    <div className="rounded-xl border border-brand/20 bg-brand/5 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onClick={() => setOpen((v) => !v)} className="text-sm font-medium text-brand">
+          ✨ {open ? "Fechar assistente" : "Escrever com IA"}
+        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" disabled={disabled || !caption.trim()} onClick={() => run("FIX")} className={btn}
+            title="Corrige ortografia, acentuação e pontuação sem mudar o texto">
+            Corrigir ortografia
+          </button>
+          <button type="button" disabled={disabled || !caption.trim() || platforms.length === 0} onClick={() => run("ADAPT")} className={btn}
+            title={platforms.length === 0 ? "Escolha as contas primeiro" : "Cria uma versão da legenda para cada rede escolhida"}>
+            Adaptar para cada rede
+          </button>
+        </div>
+      </div>
+
+      {open && (
+        <div className="mt-3 flex flex-col gap-3">
+          <label className="text-sm">Sobre o que é o post?
+            <textarea value={brief} onChange={(e) => setBrief(e.target.value)} rows={3} maxLength={3000}
+              placeholder="Ex.: bolo de pote de morango, R$ 12, entrega no bairro até sábado"
+              className={`${input} mt-1 bg-white`} />
+          </label>
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="text-sm">Tom
+              <select value={tone} onChange={(e) => setTone(e.target.value)} className={`${input} mt-1 bg-white`}>
+                {TONE_OPTIONS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+              </select>
+            </label>
+            <button type="button" disabled={disabled || !brief.trim()} onClick={() => run("GENERATE")}
+              className="rounded-full bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-50">
+              Gerar legenda
+            </button>
+          </div>
+          <p className="text-xs text-black/50">A IA cria uma legenda geral e uma versão para cada rede escolhida (até 280 caracteres no X, hashtags no Instagram e TikTok). Revise antes de publicar.</p>
+        </div>
+      )}
+
+      {busy && <p className="mt-2 text-sm text-black/60">{busy}</p>}
+      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      <p className="mt-2 text-xs text-black/50">{usageLine}</p>
+    </div>
+  );
+}

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { createPostAction } from "@/app/app/publicacoes/actions";
 import type { Platform } from "@/generated/prisma/enums";
 import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/format";
+import { CaptionAssistant, type AiInfo } from "./CaptionAssistant";
 import { LocalDateTimeInput } from "./LocalDateTimeInput";
 
 type Company = { id: string; name: string; accounts: { id: string; platform: Platform; name: string; subtitle: string | null }[] };
@@ -17,8 +18,8 @@ const TIKTOK_PRIVACY = [
   { value: "PUBLIC_TO_EVERYONE", label: "Público" },
 ];
 
-export function NewPostForm({ companies, initialCompanyId, maxUploadMB }: {
-  companies: Company[]; initialCompanyId?: string; maxUploadMB: number;
+export function NewPostForm({ companies, initialCompanyId, maxUploadMB, ai }: {
+  companies: Company[]; initialCompanyId?: string; maxUploadMB: number; ai: AiInfo;
 }) {
   const [companyId, setCompanyId] = useState(companies.find((c) => c.id === initialCompanyId)?.id ?? companies[0].id);
   const company = companies.find((c) => c.id === companyId)!;
@@ -34,6 +35,17 @@ export function NewPostForm({ companies, initialCompanyId, maxUploadMB }: {
   const chosen = company.accounts.filter((a) => selected.includes(a.id));
   const hasX = chosen.some((a) => a.platform === "X");
   const hasTikTok = chosen.some((a) => a.platform === "TIKTOK");
+
+  const chosenPlatforms = [...new Set(chosen.map((a) => a.platform))];
+
+  // Aplica o que a IA devolveu: legenda principal e, com mais de uma rede, uma versão por conta.
+  function applyAi(mode: "GENERATE" | "ADAPT" | "FIX", r: { main: string; perPlatform: Partial<Record<Platform, string>> }) {
+    if (mode === "FIX" || chosenPlatforms.length === 0) return setCaption(r.main);
+    if (chosenPlatforms.length === 1) return setCaption(r.perPlatform[chosenPlatforms[0]] ?? r.main);
+    setCaption(r.main);
+    setOverrides((o) => ({ ...o, ...Object.fromEntries(chosen.map((a) => [a.id, r.perPlatform[a.platform] ?? ""])) }));
+    setShowOverrides(true);
+  }
 
   function toggle(id: string) {
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
@@ -108,6 +120,8 @@ export function NewPostForm({ companies, initialCompanyId, maxUploadMB }: {
           {caption.length} caracteres{hasX ? " (o X aceita até 280)" : ""}
         </span>
       </label>
+
+      <CaptionAssistant ai={ai} caption={caption} platforms={chosenPlatforms} onResult={applyAi} />
 
       {chosen.length > 1 && (
         <div>

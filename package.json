@@ -16,6 +16,7 @@
     "import:legacy": "tsx --env-file-if-exists=.env scripts/import-legacy-accounts.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "better-auth": "^1.7.30",

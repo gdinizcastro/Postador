@@ -8,6 +8,7 @@ export type PlanLimits = {
   maxSocialAccounts: number;
   maxScheduledPerMonth: number; // Infinity = sem limite (uso justo)
   maxUploadMB: number;
+  aiCaptionsPerMonth: number; // usos do assistente de legendas com IA por mês
   platforms: Platform[];
 };
 
@@ -19,6 +20,7 @@ export const PLANS: Record<Plan, PlanLimits> = {
     maxSocialAccounts: 3,
     maxScheduledPerMonth: 15,
     maxUploadMB: 50,
+    aiCaptionsPerMonth: 10,
     // X cobra por uso da API, por isso fica só no plano pago.
     platforms: ["FACEBOOK", "INSTAGRAM", "TIKTOK"],
   },
@@ -29,6 +31,7 @@ export const PLANS: Record<Plan, PlanLimits> = {
     maxSocialAccounts: 30,
     maxScheduledPerMonth: Infinity,
     maxUploadMB: 500,
+    aiCaptionsPerMonth: 300,
     platforms: ["FACEBOOK", "INSTAGRAM", "TIKTOK", "X"],
   },
 };
