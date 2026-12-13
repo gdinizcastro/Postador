@@ -1,0 +1,37 @@
+import Link from "next/link";
+import { LegalPage } from "@/components/LegalPage";
+import { LEGAL } from "@/lib/legal";
+
+export const metadata = { title: "Exclusão de dados" };
+
+export default function ExclusaoDeDados() {
+  const mail = <a href={`mailto:${LEGAL.contactEmail}?subject=Exclus%C3%A3o%20de%20dados`}>{LEGAL.contactEmail}</a>;
+  return (
+    <LegalPage title="Exclusão de dados">
+      <p>Você pode apagar seus dados do {LEGAL.product} a qualquer momento, de três formas:</p>
+
+      <h2>1. Desconectar uma rede social</h2>
+      <p>
+        No painel, em <strong>Contas</strong>, clique em desconectar na conta desejada. Os tokens de acesso daquela
+        rede são apagados na hora e nada mais será publicado nela.
+      </p>
+
+      <h2>2. Revogar o acesso pela própria rede</h2>
+      <ul>
+        <li><strong>TikTok:</strong> Configurações e privacidade › Segurança e permissões › Apps e serviços › remova o {LEGAL.product}.</li>
+        <li><strong>Facebook e Instagram:</strong> Configurações › Integrações comerciais (ou Apps e sites) › remova o {LEGAL.product}.</li>
+        <li><strong>X:</strong> Configurações › Segurança e acesso à conta › Apps e sessões › Apps conectados › revogue o acesso.</li>
+      </ul>
+      <p>Quando a rede nos avisa da remoção, apagamos os dados daquela conta.</p>
+
+      <h2>3. Excluir sua conta inteira</h2>
+      <p>
+        Envie um e-mail para {mail} a partir do e-mail cadastrado, com o assunto “Exclusão de dados”. Apagamos sua
+        conta, as contas de redes conectadas, os tokens, as mídias e o histórico de publicações em até 30 dias e
+        confirmamos por e-mail. Só mantemos o que a lei exigir (por exemplo, registros fiscais de pagamentos).
+      </p>
+
+      <p>Mais detalhes na <Link href="/privacidade">Política de Privacidade</Link>.</p>
+    </LegalPage>
+  );
+}
