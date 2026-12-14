@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { after, afterEach, test } from "node:test";
-import { applyPreapproval, expireEndedSubscriptions, handleWebhook, planFor, refreshPendingSubscription } from "@/lib/billing";
+import { applyPreapproval, expireEndedSubscriptions, handleWebhook, planFor, refreshPendingSubscription, resyncSubscriptions } from "@/lib/billing";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { verifyWebhookSignature, type Preapproval } from "@/lib/mercadopago";
@@ -102,4 +102,15 @@ test("ao abrir a tela Plano, um checkout pendente é conferido na API (webhook a
   assert.equal(await refreshPendingSubscription(workspace.id), "PRO");
   assert.equal(await planOf(workspace.id), "PRO");
   assert.equal(await refreshPendingSubscription(workspace.id), null); // já autorizada: nada a fazer
+});
+
+test("conferência de hora em hora pega cancelamento feito pelo lado do Mercado Pago", async () => {
+  const { workspace } = await seedWorkspace({ plan: "PRO" });
+  const paidUntil = new Date(Date.now() + 5 * DAY);
+  await db.subscription.create({ data: { workspaceId: workspace.id, externalId: pid(workspace.id), status: "AUTHORIZED", currentPeriodEnd: paidUntil } });
+  mockFetch([[/\/preapproval\/[^/]+$/, (url) => url.endsWith(pid(workspace.id)) ? pre(workspace.id, { status: "cancelled" }) : new Response("{}", { status: 404 })]]);
+  await resyncSubscriptions();
+  const sub = await db.subscription.findUniqueOrThrow({ where: { workspaceId: workspace.id } });
+  assert.equal(sub.status, "CANCELLED");
+  assert.equal(await planOf(workspace.id), "PRO"); // ainda dentro do período pago
 });

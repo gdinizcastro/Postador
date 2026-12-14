@@ -69,6 +69,26 @@ export async function refreshPendingSubscription(workspaceId: string) {
   }
 }
 
+// Reserva geral do webhook: confere na API todas as assinaturas em andamento (pendentes ou
+// ativas). Pega renovações, falhas de pagamento e cancelamentos feitos pelo lado do Mercado Pago
+// mesmo se o aviso não chegar. O worker roda junto com a expiração, de hora em hora.
+export async function resyncSubscriptions() {
+  const subs = await db.subscription.findMany({
+    where: { status: { in: ["PENDING", "AUTHORIZED"] } },
+    select: { externalId: true },
+  });
+  let changed = 0;
+  for (const s of subs) {
+    try {
+      await applyPreapproval(await getPreapproval(s.externalId));
+      changed++;
+    } catch (e) {
+      console.error("[mercadopago] falha ao conferir assinatura", s.externalId, e);
+    }
+  }
+  return changed;
+}
+
 // Rebaixa para Grátis quem cancelou e já passou do período pago. O worker roda isso de hora em hora.
 export async function expireEndedSubscriptions(now = new Date()) {
   const ended = await db.subscription.findMany({
