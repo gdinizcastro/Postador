@@ -5,7 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, test } from "node:test";
 import { publishFacebook, publishInstagram } from "@/lib/social/meta";
-import { publishTikTok, tiktokChunkPlan, tiktokCreatorInfo } from "@/lib/social/tiktok";
+import { publishTikTok, tiktokChunkPlan, tiktokCreatorInfo, tiktokRevoke } from "@/lib/social/tiktok";
+import { env } from "@/lib/env";
 import { publishX } from "@/lib/social/x";
 import type { ConnectedAccount, MediaFile } from "@/lib/social/types";
 import { apiError, happyRoutes, mockFetch, restoreFetch } from "./helpers";
@@ -129,4 +130,17 @@ test("TikTok: creator_info vira dados da conta para a tela", async () => {
   assert.deepEqual(info.privacyOptions, ["SELF_ONLY"]);
   assert.equal(info.commentDisabled, true);
   assert.equal(info.maxVideoSec, 600);
+});
+
+test("TikTok: desconectar revoga a autorização (para o consentimento aparecer de novo)", async () => {
+  const calls = mockFetch([[/oauth\/revoke/, () => ({})]]);
+  const old = [env.TIKTOK_CLIENT_KEY, env.TIKTOK_CLIENT_SECRET];
+  Object.assign(env, { TIKTOK_CLIENT_KEY: "k", TIKTOK_CLIENT_SECRET: "s" });
+  try {
+    await tiktokRevoke("tok");
+  } finally {
+    Object.assign(env, { TIKTOK_CLIENT_KEY: old[0], TIKTOK_CLIENT_SECRET: old[1] });
+  }
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].url, /open\.tiktokapis\.com\/v2\/oauth\/revoke/);
 });

@@ -4,7 +4,9 @@
 import { db } from "./db";
 import { assertCanCreateCompany, LimitError } from "./limits";
 import { PLANS, type PlanLimits } from "./plans";
+import { decrypt } from "./crypto";
 import { saveDiscoveredAccounts } from "./social";
+import { tiktokRevoke } from "./social/tiktok";
 import type { DiscoveredAccount } from "./social/types";
 
 export class NotFoundError extends Error {
@@ -72,6 +74,12 @@ export async function disconnectAccount(workspaceId: string, accountId: string) 
   const acc = await db.socialAccount.findFirst({ where: { id: accountId, company: { workspaceId } } });
   if (!acc) throw new NotFoundError("Conta não encontrada.");
   await db.socialAccount.delete({ where: { id: acc.id } });
+  // No TikTok, revoga a autorização se nenhuma outra empresa usa a mesma conta
+  // (revogar derruba todos os tokens daquele usuário no app). Falha aqui não impede desconectar.
+  if (acc.platform === "TIKTOK") {
+    const stillUsed = await db.socialAccount.count({ where: { platform: "TIKTOK", externalId: acc.externalId } });
+    if (!stillUsed) await tiktokRevoke(decrypt(acc.accessTokenEnc)).catch(() => {});
+  }
 }
 
 const key = (a: { platform: string; externalId: string }) => `${a.platform}:${a.externalId}`;
