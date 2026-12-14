@@ -11,3 +11,5 @@ process.env.UPLOAD_DIR ??= path.join(os.tmpdir(), "postador-test-uploads");
 process.env.PUBLIC_BASE_URL ??= "https://postador.test";
 // Legendas com IA: os testes nunca chamam a API real da Claude (o cliente é mockado).
 process.env.ANTHROPIC_API_KEY = "";
+// O X fica escondido no site (X_ENABLED desligado), mas a integração continua testada.
+process.env.X_ENABLED ??= "true";
