@@ -9,7 +9,7 @@ import { env } from "./env";
 import { LimitError } from "./limits";
 
 // Formatos aceitos. O Instagram só publica foto em JPEG; PNG serve para Facebook, Threads, Bluesky, X e TikTok.
-// O YouTube só recebe vídeo.
+// O YouTube só recebe vídeo; o Pinterest não aceita WEBM.
 export const MEDIA_TYPES: Record<string, { ext: string; kind: "IMAGE" | "VIDEO" }> = {
   "image/jpeg": { ext: ".jpg", kind: "IMAGE" },
   "image/png": { ext: ".png", kind: "IMAGE" },

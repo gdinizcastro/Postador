@@ -8,6 +8,7 @@ import { publishX, xRefresh } from "./x";
 import { blueskyRefresh, publishBluesky } from "./bluesky";
 import { publishThreads, threadsRefresh } from "./threads";
 import { publishYouTube, youtubeRefresh } from "./youtube";
+import { pinterestRefresh, publishPinterest } from "./pinterest";
 import type { ConnectedAccount, DiscoveredAccount, MediaFile, PublishOptions, PublishResult } from "./types";
 import type { Media, SocialAccount } from "@/generated/prisma/client";
 
@@ -32,6 +33,8 @@ const REFRESHERS: Partial<Record<SocialAccount["platform"], { ahead: number; run
   YOUTUBE: { ahead: 60_000, run: (a) => a.refreshToken ? youtubeRefresh(a.refreshToken) : null },
   BLUESKY: { ahead: 5 * 60_000, run: (a) => a.refreshToken ? blueskyRefresh(a.serviceUrl || "https://bsky.social", a.refreshToken) : null },
   THREADS: { ahead: 7 * DAY, run: (a) => threadsRefresh(a.accessToken) },
+  // Pinterest: token de 30 dias; o refresh token vence em 60, então renova com folga.
+  PINTEREST: { ahead: 10 * DAY, run: (a) => a.refreshToken ? pinterestRefresh(a.refreshToken) : null },
 };
 
 // Descriptografa os tokens e renova os que estão para expirar.
@@ -44,6 +47,7 @@ export async function loadAccount(sa: SocialAccount): Promise<ConnectedAccount> 
     refreshToken: sa.refreshTokenEnc ? decrypt(sa.refreshTokenEnc) : null,
     expiresAt: sa.expiresAt,
     serviceUrl: sa.serviceUrl,
+    destinationId: sa.destinationId,
   };
   const r = REFRESHERS[acc.platform];
   const expiring = r && acc.expiresAt && acc.expiresAt.getTime() < Date.now() + r.ahead;
@@ -76,6 +80,7 @@ export async function publishTo(acc: ConnectedAccount, media: MediaFile, caption
     case "BLUESKY": return publishBluesky(acc, media, caption);
     case "THREADS": return publishThreads(acc, media, caption);
     case "YOUTUBE": return publishYouTube(acc, media, caption);
+    case "PINTEREST": return publishPinterest(acc, media, caption);
   }
 }
 
@@ -91,9 +96,11 @@ export async function saveDiscoveredAccounts(companyId: string, found: Discovere
       expiresAt: a.expiresAt ?? null,
       serviceUrl: a.serviceUrl ?? null,
     };
+    // A pasta do Pinterest só é definida na primeira conexão; reconectar mantém a escolhida.
+    const destination = a.destinationId ? { destinationId: a.destinationId, destinationName: a.destinationName ?? null } : {};
     await db.socialAccount.upsert({
       where: { companyId_platform_externalId: { companyId, platform: a.platform, externalId: a.externalId } },
-      create: { companyId, platform: a.platform, externalId: a.externalId, ...data },
+      create: { companyId, platform: a.platform, externalId: a.externalId, ...data, ...destination },
       update: data,
     });
   }

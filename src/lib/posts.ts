@@ -8,6 +8,7 @@ import type { PublishOptions } from "./social/types";
 import { ACTIVE_PLATFORMS } from "./features";
 import { BLUESKY_MAX_CHARS, graphemeLength } from "./social/bluesky";
 import { THREADS_MAX_CHARS } from "./social/threads";
+import { PINTEREST_DESCRIPTION_MAX, pinterestSandbox } from "./social/pinterest";
 
 export class PostError extends Error {
   constructor(message: string) {
@@ -51,6 +52,14 @@ export async function createPost(workspaceId: string, input: CreatePostInput) {
       throw new PostError(`O Bluesky aceita até ${BLUESKY_MAX_CHARS} caracteres (${a.name}).`);
     if (a.platform === "THREADS" && [...text].length > THREADS_MAX_CHARS)
       throw new PostError(`O Threads aceita até ${THREADS_MAX_CHARS} caracteres (${a.name}).`);
+    if (a.platform === "PINTEREST") {
+      if ([...text].length > PINTEREST_DESCRIPTION_MAX)
+        throw new PostError(`O Pinterest aceita até ${PINTEREST_DESCRIPTION_MAX} caracteres (${a.name}).`);
+      if (media.kind === "VIDEO" && pinterestSandbox())
+        throw new PostError(`O Pinterest ainda está em modo de teste e não aceita vídeo (${a.name}).`);
+      if (media.mime === "video/webm") throw new PostError(`O Pinterest não aceita vídeo WEBM; use MP4 ou MOV (${a.name}).`);
+      if (!a.destinationId) throw new PostError(`Escolha a pasta do Pinterest na tela Contas (${a.name}).`);
+    }
     if (a.platform === "YOUTUBE" && media.kind !== "VIDEO") throw new PostError(`O YouTube só aceita vídeo (${a.name}).`);
     if (a.platform === "INSTAGRAM" && media.kind === "IMAGE" && media.mime !== "image/jpeg")
       throw new PostError("O Instagram só aceita fotos em JPEG.");

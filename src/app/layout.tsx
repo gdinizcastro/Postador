@@ -7,7 +7,7 @@ const sans = Geist({ variable: "--font-sans", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: { default: "Postador.site · Publique em todas as redes de um lugar só", template: "%s · Postador.site" },
-  description: `Agende e publique fotos e vídeos no ${networksText(["INSTAGRAM", "FACEBOOK", "TIKTOK", "YOUTUBE", "THREADS", "BLUESKY", "X"])}, de forma independente em cada rede.`,
+  description: `Agende e publique fotos e vídeos no ${networksText(["INSTAGRAM", "FACEBOOK", "TIKTOK", "YOUTUBE", "PINTEREST", "THREADS", "BLUESKY", "X"])}, de forma independente em cada rede.`,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

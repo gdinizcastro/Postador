@@ -50,6 +50,7 @@ const PLATFORM_RULES: Record<Platform, string> = {
   X: `X: no máximo ${X_MAX_CHARS} caracteres CONTANDO hashtags e emojis; no máximo 1 ou 2 hashtags.`,
   BLUESKY: `Bluesky: no máximo ${BLUESKY_MAX_CHARS} caracteres CONTANDO hashtags e emojis; tom de conversa, no máximo 2 hashtags.`,
   THREADS: `Threads: no máximo ${THREADS_MAX_CHARS} caracteres; tom de conversa, que puxe respostas; no máximo 1 hashtag (o Threads só usa uma).`,
+  PINTEREST: "Pinterest: a PRIMEIRA LINHA vira o título do pin (até 100 caracteres, descritiva e com palavras que as pessoas buscam); depois uma descrição de 2 a 3 frases com palavras-chave, no máximo 800 caracteres no total e de 2 a 4 hashtags no final.",
   YOUTUBE: "YouTube: a PRIMEIRA LINHA vira o título do vídeo (até 100 caracteres, chamativa e com a palavra-chave); depois uma descrição de 2 a 4 frases e de 3 a 5 hashtags no final.",
 };
 
@@ -60,7 +61,7 @@ Responda apenas com o JSON pedido, sem comentários.`;
 
 const OutputSchema = z.object({
   main: z.string(),
-  perPlatform: z.array(z.object({ platform: z.enum(["FACEBOOK", "INSTAGRAM", "TIKTOK", "X", "BLUESKY", "THREADS", "YOUTUBE"]), text: z.string() })),
+  perPlatform: z.array(z.object({ platform: z.enum(["FACEBOOK", "INSTAGRAM", "TIKTOK", "X", "BLUESKY", "THREADS", "YOUTUBE", "PINTEREST"]), text: z.string() })),
 });
 
 function buildPrompt(req: CaptionRequest): string {

@@ -20,7 +20,7 @@ export const STATUS_STYLE: Record<CalendarStatus, { label: string; bar: string; 
   erro: { label: "Com erro", bar: "border-l-red-500", badge: "bg-red-50 text-red-800" },
 };
 
-const PLATFORM_SHORT = { FACEBOOK: "FB", INSTAGRAM: "IG", TIKTOK: "TT", X: "X", BLUESKY: "BS", THREADS: "TH", YOUTUBE: "YT" } as const;
+const PLATFORM_SHORT = { FACEBOOK: "FB", INSTAGRAM: "IG", TIKTOK: "TT", X: "X", BLUESKY: "BS", THREADS: "TH", YOUTUBE: "YT", PINTEREST: "PI" } as const;
 const TARGET_STATUS = {
   PENDING: { label: "Aguardando", cls: "text-sky-700" },
   PUBLISHED: { label: "Publicado", cls: "text-emerald-700" },

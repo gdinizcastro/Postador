@@ -17,6 +17,7 @@ export type ConnectedAccount = {
   refreshToken: string | null;
   expiresAt: Date | null;
   serviceUrl?: string | null; // Bluesky: servidor (PDS) da conta
+  destinationId?: string | null; // Pinterest: pasta (board) onde os pins são criados
 };
 
 // Resultado de uma publicação: mensagem para o painel e, quando a rede informa, o link do post.
@@ -44,4 +45,6 @@ export type DiscoveredAccount = {
   refreshToken?: string;
   expiresAt?: Date;
   serviceUrl?: string;
+  destinationId?: string;
+  destinationName?: string;
 };

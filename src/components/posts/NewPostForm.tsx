@@ -40,7 +40,7 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, m
 
   const chosen = company.accounts.filter((a) => selected.includes(a.id));
   // Menor limite de caracteres entre as redes escolhidas (o Bluesky conta emojis como 1, igual ao contador).
-  const LIMITS: Partial<Record<Platform, number>> = { BLUESKY: 300, X: 280, THREADS: 500 };
+  const LIMITS: Partial<Record<Platform, number>> = { BLUESKY: 300, X: 280, THREADS: 500, PINTEREST: 800 };
   const limit = chosen.reduce<{ n: number; p: Platform } | null>((m, a) => {
     const n = LIMITS[a.platform];
     return n && (!m || n < m.n) ? { n, p: a.platform } : m;
@@ -131,7 +131,7 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, m
 
       <label className="text-sm font-medium">Foto ou vídeo
         <input type="file" accept={ACCEPT} onChange={(e) => pickFile(e.target.files?.[0] ?? null)} className="mt-1 block w-full text-sm" />
-        <span className="mt-1 block text-xs font-normal text-black/50">JPEG, PNG, MP4, MOV ou WEBM, até {maxUploadMB} MB. Instagram e TikTok só aceitam fotos em JPEG; o YouTube só aceita vídeo.</span>
+        <span className="mt-1 block text-xs font-normal text-black/50">JPEG, PNG, MP4, MOV ou WEBM, até {maxUploadMB} MB. Instagram e TikTok só aceitam fotos em JPEG; o YouTube só aceita vídeo; o Pinterest não aceita WEBM.</span>
       </label>
 
       {preview && (

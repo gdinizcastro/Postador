@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { Flash } from "@/components/Flash";
-import { listAccounts } from "@/lib/companies";
+import { listAccounts, pinterestBoards } from "@/lib/companies";
 import { db } from "@/lib/db";
 import { PLANS } from "@/lib/plans";
 import { enabledProviders } from "@/lib/social/providers";
 import { requireActiveCompany } from "@/lib/session";
 import { PLATFORM_LABEL } from "@/lib/format";
-import { connectBlueskyAction, disconnectAccountAction } from "./actions";
+import { connectBlueskyAction, disconnectAccountAction, setPinterestBoardAction } from "./actions";
 
 export const metadata = { title: "Contas conectadas" };
 
@@ -18,6 +18,10 @@ export default async function ContasPage({ searchParams }: PageProps<"/app/conta
     listAccounts(workspace.id, company.id),
     db.socialAccount.count({ where: { company: { workspaceId: workspace.id } } }),
   ]);
+
+  // Pinterest: pastas de cada conta, buscadas na hora (se a rede falhar, mostra só a pasta salva).
+  const boards = new Map(await Promise.all(accounts.filter((a) => a.platform === "PINTEREST").map(async (a) =>
+    [a.id, await pinterestBoards(workspace.id, a.id).catch(() => null)] as const)));
 
   return (
     <div className="max-w-3xl">
@@ -78,6 +82,26 @@ export default async function ContasPage({ searchParams }: PageProps<"/app/conta
               <div>
                 <p className="font-medium">{a.name}</p>
                 <p className="text-sm text-black/60">{PLATFORM_LABEL[a.platform]}{a.subtitle ? ` · ${a.subtitle}` : ""}</p>
+                {a.platform === "PINTEREST" && (
+                  <form action={setPinterestBoardAction} className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                    <input type="hidden" name="id" value={a.id} />
+                    <label htmlFor={`board-${a.id}`} className="text-black/60">Pasta:</label>
+                    {boards.get(a.id)?.length ? (
+                      <>
+                        <select id={`board-${a.id}`} name="boardId" defaultValue={a.destinationId ?? ""}
+                          className="rounded-lg border border-black/15 px-2 py-1 outline-none focus:border-brand">
+                          {!a.destinationId && <option value="" disabled>Escolha a pasta</option>}
+                          {boards.get(a.id)!.map((b) => (
+                            <option key={b.id} value={b.id}>{b.name}{b.privacy === "SECRET" ? " (secreta)" : ""}</option>
+                          ))}
+                        </select>
+                        <button className="rounded-full border border-black/15 px-3 py-1 hover:border-brand hover:text-brand">Salvar</button>
+                      </>
+                    ) : (
+                      <span id={`board-${a.id}`}>{a.destinationName ?? "nenhuma"}{boards.get(a.id) === null ? " (não foi possível listar as pastas agora)" : ""}</span>
+                    )}
+                  </form>
+                )}
               </div>
               <form action={disconnectAccountAction}>
                 <input type="hidden" name="id" value={a.id} />
