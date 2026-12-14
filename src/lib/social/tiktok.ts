@@ -44,7 +44,23 @@ export async function tiktokCreatorInfo(acc: ConnectedAccount) {
 }
 
 // Sem auditoria do app pelo TikTok, só SELF_ONLY (privado) é aceito.
+// Mensagens mais claras para erros comuns do TikTok antes da auditoria do app.
+const TIKTOK_HINTS: Record<string, string> = {
+  unaudited_client_can_only_post_to_private_accounts:
+    "O app do TikTok ainda não foi auditado: só publica em contas PRIVADAS. Deixe a conta do TikTok como privada (Configurações e privacidade › Privacidade › Conta privada) e tente de novo.",
+};
+
 export async function publishTikTok(acc: ConnectedAccount, media: MediaFile, caption: string, privacy = "SELF_ONLY"): Promise<PublishResult> {
+  try {
+    return await publishTikTokRaw(acc, media, caption, privacy);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    const hint = Object.entries(TIKTOK_HINTS).find(([code]) => msg.includes(code));
+    throw hint ? new Error(hint[1]) : e;
+  }
+}
+
+async function publishTikTokRaw(acc: ConnectedAccount, media: MediaFile, caption: string, privacy: string): Promise<PublishResult> {
   const H = { Authorization: `Bearer ${acc.accessToken}`, "Content-Type": "application/json; charset=UTF-8" };
   let publishId: string;
   if (media.kind === "video") {

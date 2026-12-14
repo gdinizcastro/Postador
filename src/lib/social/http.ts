@@ -17,8 +17,11 @@ export async function jfetch<T = any>(url: string, opts?: RequestInit): Promise<
   // TikTok devolve error.code = "ok" em respostas de sucesso.
   const apiError = j.error && !(typeof j.error === "object" && j.error.code === "ok") ? j.error : null;
   if (!r.ok || apiError) {
-    const msg = (apiError && (apiError.message || apiError.code)) || j.error_description || j.detail || j.raw || `HTTP ${r.status}`;
-    throw new Error(typeof msg === "string" ? msg : JSON.stringify(msg));
+    let msg = (apiError && (apiError.message || apiError.code)) || j.error_description || j.detail || j.raw || `HTTP ${r.status}`;
+    if (typeof msg !== "string") msg = JSON.stringify(msg);
+    // Inclui o código do erro (ex.: unaudited_client_can_only_post_to_private_accounts) quando a mensagem é genérica.
+    if (apiError && typeof apiError.code === "string" && apiError.message && !msg.includes(apiError.code)) msg = `${apiError.code}: ${msg}`;
+    throw new Error(msg);
   }
   return j as T;
 }
