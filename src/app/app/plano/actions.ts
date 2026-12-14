@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { withQuery } from "@/lib/action-result";
 import { applyPreapproval } from "@/lib/billing";
 import { db } from "@/lib/db";
-import { cancelPreapproval, createProSubscription } from "@/lib/mercadopago";
+import { cancelPreapproval, createProSubscription, MercadoPagoError } from "@/lib/mercadopago";
 import { requireWorkspace } from "@/lib/session";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -34,7 +34,11 @@ export async function subscribePro(form: FormData) {
     });
     initPoint = pre.init_point;
   } catch (e) {
-    console.error("[mercadopago] falha ao criar assinatura", e);
+    console.error("[mercadopago] falha ao criar assinatura", e, e instanceof MercadoPagoError ? JSON.stringify(e.body) : "");
+    // 400 "User bad request": o Mercado Pago não reconhece o e-mail como uma conta dele
+    // (ou é o e-mail da própria conta que recebe). Ele não diz o motivo exato.
+    if (e instanceof MercadoPagoError && e.status === 400)
+      return fail(`O Mercado Pago não aceitou o e-mail ${payerEmail}. Use o e-mail de uma conta Mercado Pago (diferente da conta do Postador que recebe os pagamentos).`);
     return fail("Não foi possível abrir o pagamento no Mercado Pago agora. Tente de novo em alguns minutos.");
   }
   redirect(initPoint);

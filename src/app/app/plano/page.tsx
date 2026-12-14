@@ -1,5 +1,5 @@
 import { PlanCard } from "@/components/PlanCard";
-import { overFreeLimits } from "@/lib/billing";
+import { overFreeLimits, refreshPendingSubscription } from "@/lib/billing";
 import { db } from "@/lib/db";
 import { PLANS } from "@/lib/plans";
 import { requireWorkspace } from "@/lib/session";
@@ -10,7 +10,11 @@ export const metadata = { title: "Plano" };
 const fmt = (d: Date) => d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 
 export default async function PlanoPage({ searchParams }: PageProps<"/app/plano">) {
-  const { user, workspace, role } = await requireWorkspace();
+  const ctx = await requireWorkspace();
+  const { user, role } = ctx;
+  // Se o aviso do Mercado Pago ainda não chegou, confere direto na API ao abrir esta tela.
+  const refreshed = await refreshPendingSubscription(ctx.workspace.id);
+  const workspace = refreshed ? { ...ctx.workspace, plan: refreshed } : ctx.workspace;
   const sub = await db.subscription.findUnique({ where: { workspaceId: workspace.id } });
   const q = await searchParams;
   const erro = typeof q.erro === "string" ? q.erro : null;

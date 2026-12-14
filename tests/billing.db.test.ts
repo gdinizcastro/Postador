@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { after, afterEach, test } from "node:test";
-import { applyPreapproval, expireEndedSubscriptions, handleWebhook, planFor } from "@/lib/billing";
+import { applyPreapproval, expireEndedSubscriptions, handleWebhook, planFor, refreshPendingSubscription } from "@/lib/billing";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { verifyWebhookSignature, type Preapproval } from "@/lib/mercadopago";
@@ -93,4 +93,13 @@ test("assinatura do webhook (x-signature)", () => {
   } finally {
     env.MERCADOPAGO_WEBHOOK_SECRET = old;
   }
+});
+
+test("ao abrir a tela Plano, um checkout pendente é conferido na API (webhook atrasado)", async () => {
+  const { workspace } = await seedWorkspace({ plan: "FREE" });
+  await db.subscription.create({ data: { workspaceId: workspace.id, externalId: pid(workspace.id), status: "PENDING" } });
+  mockFetch([[/\/preapproval\/[^/]+-pre-1$/, () => pre(workspace.id)]]);
+  assert.equal(await refreshPendingSubscription(workspace.id), "PRO");
+  assert.equal(await planOf(workspace.id), "PRO");
+  assert.equal(await refreshPendingSubscription(workspace.id), null); // já autorizada: nada a fazer
 });
