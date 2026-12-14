@@ -44,7 +44,7 @@ export async function publishTo(acc: ConnectedAccount, media: MediaFile, caption
   switch (acc.platform) {
     case "FACEBOOK": return publishFacebook(acc, media, caption);
     case "INSTAGRAM": return publishInstagram(acc, media, caption);
-    case "TIKTOK": return publishTikTok(acc, media, caption, opts.tiktokPrivacy);
+    case "TIKTOK": return publishTikTok(acc, media, caption, opts.tiktokPrivacy, opts.tiktok);
     case "X":
       if (caption.length > 280) throw new Error("O X aceita até 280 caracteres.");
       return publishX(acc, media, caption);

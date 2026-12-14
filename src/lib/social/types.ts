@@ -21,7 +21,16 @@ export type ConnectedAccount = {
 // Resultado de uma publicação: mensagem para o painel e, quando a rede informa, o link do post.
 export type PublishResult = { message: string; url?: string };
 
-export type PublishOptions = { tiktokPrivacy?: string };
+// Opções do TikTok escolhidas pelo usuário na tela de publicação (exigidas pelas diretrizes do TikTok).
+export type TikTokOptions = {
+  allowComment?: boolean;
+  allowDuet?: boolean;
+  allowStitch?: boolean;
+  brandOrganic?: boolean; // "Sua marca" (conteúdo promocional)
+  brandedContent?: boolean; // "Conteúdo de marca" (parceria paga)
+};
+
+export type PublishOptions = { tiktokPrivacy?: string; tiktok?: TikTokOptions };
 
 // Contas descobertas no callback OAuth, antes de salvar.
 export type DiscoveredAccount = {

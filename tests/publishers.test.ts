@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, test } from "node:test";
 import { publishFacebook, publishInstagram } from "@/lib/social/meta";
-import { publishTikTok, tiktokChunkPlan } from "@/lib/social/tiktok";
+import { publishTikTok, tiktokChunkPlan, tiktokCreatorInfo } from "@/lib/social/tiktok";
 import { publishX } from "@/lib/social/x";
 import type { ConnectedAccount, MediaFile } from "@/lib/social/types";
 import { apiError, happyRoutes, mockFetch, restoreFetch } from "./helpers";
@@ -102,4 +102,31 @@ test("TikTok: plano de blocos respeita os limites (5–64 MB por bloco)", () => 
   assert.equal(big.chunk, 10 * MB);
   assert.equal(big.total, 9);
   assert.ok(95 * MB - (big.total - 1) * big.chunk <= 128 * MB);
+});
+
+test("TikTok: envia privacidade, interações e divulgação comercial escolhidas (nada ligado por padrão)", async () => {
+  let body: Record<string, Record<string, unknown>> = {};
+  mockFetch([
+    [/video\/init/, (_u, init) => { body = JSON.parse(String(init?.body)); return { data: { publish_id: "p3", upload_url: "https://upload.tiktok.test/u" }, error: { code: "ok" } }; }],
+    [/upload\.tiktok\.test/, () => new Response("", { status: 201 })],
+    ...happyRoutes(),
+  ]);
+  await publishTikTok(acc("TIKTOK"), media("video"), "Olá", "SELF_ONLY");
+  assert.deepEqual(
+    [body.post_info.privacy_level, body.post_info.disable_comment, body.post_info.disable_duet, body.post_info.disable_stitch, body.post_info.brand_organic_toggle, body.post_info.brand_content_toggle],
+    ["SELF_ONLY", true, true, true, false, false]);
+  await publishTikTok(acc("TIKTOK"), media("video"), "Olá", "PUBLIC_TO_EVERYONE", { allowComment: true, allowDuet: true, brandOrganic: true });
+  assert.deepEqual(
+    [body.post_info.privacy_level, body.post_info.disable_comment, body.post_info.disable_duet, body.post_info.disable_stitch, body.post_info.brand_organic_toggle],
+    ["PUBLIC_TO_EVERYONE", false, false, true, true]);
+});
+
+test("TikTok: creator_info vira dados da conta para a tela", async () => {
+  mockFetch([[/creator_info/, () => ({ data: { creator_nickname: "Loja", creator_username: "loja", creator_avatar_url: "https://a/x.jpg",
+    privacy_level_options: ["SELF_ONLY"], comment_disabled: true, duet_disabled: false, stitch_disabled: false, max_video_post_duration_sec: 600 }, error: { code: "ok" } })]]);
+  const info = await tiktokCreatorInfo(acc("TIKTOK"));
+  assert.equal(info.nickname, "Loja");
+  assert.deepEqual(info.privacyOptions, ["SELF_ONLY"]);
+  assert.equal(info.commentDisabled, true);
+  assert.equal(info.maxVideoSec, 600);
 });
