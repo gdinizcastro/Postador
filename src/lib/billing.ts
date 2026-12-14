@@ -56,6 +56,19 @@ export async function handleWebhook(type: string | null | undefined, dataId: str
   return null;
 }
 
+// Reserva para quando o webhook atrasa ou falha: se há um checkout pendente, pergunta à API.
+// Devolve o plano atualizado, ou null se não havia nada pendente (ou a API falhou).
+export async function refreshPendingSubscription(workspaceId: string) {
+  const sub = await db.subscription.findUnique({ where: { workspaceId } });
+  if (sub?.status !== "PENDING") return null;
+  try {
+    return await applyPreapproval(await getPreapproval(sub.externalId));
+  } catch (e) {
+    console.error("[mercadopago] falha ao conferir assinatura pendente", e);
+    return null;
+  }
+}
+
 // Rebaixa para Grátis quem cancelou e já passou do período pago. O worker roda isso de hora em hora.
 export async function expireEndedSubscriptions(now = new Date()) {
   const ended = await db.subscription.findMany({
