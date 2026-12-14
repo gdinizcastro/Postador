@@ -6,6 +6,13 @@ import { PLANS } from "./plans";
 
 const API = "https://api.mercadopago.com";
 
+export class MercadoPagoError extends Error {
+  constructor(public status: number, message: string, public body: unknown) {
+    super(message);
+    this.name = "MercadoPagoError";
+  }
+}
+
 async function mp<T>(path: string, init?: RequestInit): Promise<T> {
   if (!env.MERCADOPAGO_ACCESS_TOKEN) throw new Error("MERCADOPAGO_ACCESS_TOKEN não configurado");
   const r = await fetch(`${API}${path}`, {
@@ -13,7 +20,7 @@ async function mp<T>(path: string, init?: RequestInit): Promise<T> {
     headers: { Authorization: `Bearer ${env.MERCADOPAGO_ACCESS_TOKEN}`, "Content-Type": "application/json", ...init?.headers },
   });
   const j = await r.json();
-  if (!r.ok) throw new Error(j.message || `Mercado Pago HTTP ${r.status}`);
+  if (!r.ok) throw new MercadoPagoError(r.status, j.message || `Mercado Pago HTTP ${r.status}`, j);
   return j as T;
 }
 
