@@ -153,6 +153,9 @@ enum Platform {
   INSTAGRAM
   TIKTOK
   X
+  BLUESKY
+  THREADS
+  YOUTUBE
 }
 
 model SocialAccount {
@@ -160,7 +163,7 @@ model SocialAccount {
   companyId      String
   company        Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
   platform       Platform
-  externalId     String // page id, ig user id, open_id do TikTok, user id do X
+  externalId     String // page id, ig user id, open_id do TikTok, user id do X, DID do Bluesky, id do Threads, id do canal do YouTube
   // Quem autorizou na rede (na Meta, o id do usuário com escopo do app). Usado pelos
   // callbacks de desautorização e exclusão de dados.
   providerUserId String?
@@ -170,6 +173,8 @@ model SocialAccount {
   accessTokenEnc String
   refreshTokenEnc String?
   expiresAt      DateTime?
+  // Servidor da conta quando a rede é descentralizada (Bluesky: endereço do PDS).
+  serviceUrl     String?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   targets        PostTarget[]

@@ -1,7 +1,6 @@
 import type { PlanLimits } from "@/lib/plans";
 import { formatBRL } from "@/lib/plans";
-
-const PLATFORM_LABEL = { FACEBOOK: "Facebook", INSTAGRAM: "Instagram", TIKTOK: "TikTok", X: "X" } as const;
+import { PLATFORM_LABEL } from "@/lib/format";
 
 export function PlanCard({ plan, highlight, children }: { plan: PlanLimits; highlight?: boolean; children?: React.ReactNode }) {
   const posts = Number.isFinite(plan.maxScheduledPerMonth) ? `${plan.maxScheduledPerMonth} publicações por mês` : "Publicações ilimitadas (uso justo)";

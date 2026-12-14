@@ -94,7 +94,7 @@ export function CaptionAssistant({ ai, caption, platforms, onResult }: {
               Gerar legenda
             </button>
           </div>
-          <p className="text-xs text-black/50">A IA cria uma legenda geral e uma versão para cada rede escolhida ({platforms.includes("X") ? "até 280 caracteres no X, " : ""}hashtags no Instagram e TikTok). Revise antes de publicar.</p>
+          <p className="text-xs text-black/50">A IA cria uma legenda geral e uma versão para cada rede escolhida ({platforms.includes("X") ? "até 280 caracteres no X, " : ""}{platforms.includes("BLUESKY") ? "até 300 no Bluesky, " : ""}{platforms.includes("YOUTUBE") ? "título na primeira linha no YouTube, " : ""}hashtags no Instagram e TikTok). Revise antes de publicar.</p>
         </div>
       )}
 

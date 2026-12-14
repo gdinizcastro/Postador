@@ -25,7 +25,7 @@ export default function Privacidade() {
       <h2>2. Dados que coletamos</h2>
       <ul>
         <li><strong>Cadastro:</strong> nome, e-mail e senha (guardada apenas como hash). Se você entrar com o Google, recebemos nome, e-mail e foto de perfil.</li>
-        <li><strong>Contas de redes sociais conectadas:</strong> ao autorizar uma rede, recebemos dela o identificador da conta, o nome de exibição ou usuário e os tokens de acesso necessários para publicar. Exemplos: no TikTok, o identificador (open_id) e o nome de exibição (escopo <code>user.info.basic</code>) e a permissão de publicar (<code>video.publish</code>); na Meta, as Páginas do Facebook e as contas profissionais do Instagram que você administra{X_ENABLED ? "; no X, seu identificador e nome de usuário" : ""}.</li>
+        <li><strong>Contas de redes sociais conectadas:</strong> ao autorizar uma rede, recebemos dela o identificador da conta, o nome de exibição ou usuário e os tokens de acesso necessários para publicar. Exemplos: no TikTok, o identificador (open_id) e o nome de exibição (escopo <code>user.info.basic</code>) e a permissão de publicar (<code>video.publish</code>); na Meta, as Páginas do Facebook e as contas profissionais do Instagram que você administra; no Threads, o identificador e o nome de usuário (<code>threads_basic</code>) e a permissão de publicar (<code>threads_content_publish</code>); no YouTube, o identificador e o nome do canal (<code>youtube.readonly</code>) e a permissão de enviar vídeos (<code>youtube.upload</code>); no Bluesky, o identificador (DID), o usuário e o servidor da conta. A senha de app do Bluesky é usada só para abrir a sessão e <strong>não é guardada</strong>{X_ENABLED ? "; no X, seu identificador e nome de usuário" : ""}.</li>
         <li><strong>Conteúdo:</strong> as fotos, vídeos e legendas que você envia e a data de agendamento.</li>
         <li><strong>Resultado das publicações:</strong> situação (agendada, publicada, com erro), identificador do post criado na rede e mensagens de erro.</li>
         <li><strong>Pagamento:</strong> se você assinar um plano pago, o pagamento é feito no Mercado Pago. Recebemos apenas o status da assinatura e as datas de cobrança. <strong>Não recebemos nem guardamos dados de cartão.</strong></li>
@@ -45,14 +45,23 @@ export default function Privacidade() {
       <h2>4. Como os dados das redes sociais são tratados</h2>
       <ul>
         <li>Os tokens de acesso das redes ficam guardados <strong>criptografados</strong> (AES-256) no nosso servidor e só são usados para publicar o que você agendou.</li>
-        <li>Fotos e vídeos são guardados só até serem publicados e <strong>apagados do nosso servidor depois da publicação</strong> em todas as redes escolhidas. Enquanto aguardam, ficam num endereço com nome aleatório, necessário para que Instagram e TikTok baixem a mídia.</li>
-        <li>O uso de dados recebidos das APIs {X_ENABLED ? "do TikTok, da Meta e do X" : "do TikTok e da Meta"} segue também os termos e políticas dessas plataformas.</li>
+        <li>Fotos e vídeos são guardados só até serem publicados e <strong>apagados do nosso servidor depois da publicação</strong> em todas as redes escolhidas. Enquanto aguardam, ficam num endereço com nome aleatório, necessário para que Instagram, Threads e TikTok baixem a mídia.</li>
+        <li>O uso de dados recebidos das APIs das redes ({networksText()}) segue também os termos e políticas dessas plataformas.</li>
+        <li>
+          <strong>YouTube e Google:</strong> o {LEGAL.product} usa os Serviços de API do YouTube. Ao conectar um canal, você concorda com os{" "}
+          <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">Termos de Serviço do YouTube</a>, e os dados são tratados também conforme a{" "}
+          <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Política de Privacidade do Google</a>. O uso e a transferência de
+          informações recebidas das APIs do Google seguem a{" "}
+          <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer">Política de Dados do Usuário dos Serviços de API do Google</a>,
+          incluindo os requisitos de Uso Limitado. Você pode revogar o acesso em{" "}
+          <a href="https://myaccount.google.com/permissions" target="_blank" rel="noreferrer">myaccount.google.com/permissions</a>.
+        </li>
         <li>Você pode desconectar uma rede a qualquer momento no painel; os tokens dela são apagados. Também pode revogar o acesso nas configurações da própria rede.</li>
       </ul>
 
       <h2>5. Com quem compartilhamos</h2>
       <ul>
-        <li><strong>Redes sociais</strong> ({X_ENABLED ? "TikTok, Meta, X" : "TikTok, Meta"}): recebem o conteúdo que você mandou publicar nelas.</li>
+        <li><strong>Redes sociais</strong> ({networksText()}): recebem o conteúdo que você mandou publicar nelas.</li>
         <li><strong>Mercado Pago:</strong> processa os pagamentos das assinaturas.</li>
         <li><strong>Anthropic (Claude):</strong> quando você usa o assistente de legendas com IA, o texto que você escreve (descrição ou legenda) é enviado à API da Claude só para gerar a resposta. Não enviamos fotos, vídeos nem dados das suas contas.</li>
         <li><strong>Provedor de hospedagem</strong> (servidor onde o sistema roda) e <strong>Google</strong>, se você usar o login com Google.</li>

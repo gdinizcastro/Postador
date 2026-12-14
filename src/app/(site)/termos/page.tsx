@@ -38,7 +38,9 @@ export default function Termos() {
 
       <h2>4. Redes sociais de terceiros</h2>
       <p>
-        O {LEGAL.product} não é afiliado, patrocinado nem endossado pelo TikTok{X_ENABLED ? ", Meta (Facebook e Instagram) ou X" : " ou Meta (Facebook e Instagram)"}.
+        O {LEGAL.product} não é afiliado, patrocinado nem endossado pelo TikTok, Meta (Facebook, Instagram e Threads), Google (YouTube), Bluesky{X_ENABLED ? " ou X" : ""}.
+        Ao conectar um canal do YouTube, você também concorda com os{" "}
+        <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">Termos de Serviço do YouTube</a>.
         As redes podem mudar suas APIs, limitar ou recusar publicações, e não temos controle sobre isso. Ao conectar
         uma conta, você também está sujeito aos termos de cada rede. Você pode revogar o acesso a qualquer momento.
       </p>

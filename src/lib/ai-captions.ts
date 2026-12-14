@@ -17,6 +17,8 @@ export class AiError extends Error {
 }
 
 export const X_MAX_CHARS = 280;
+export const BLUESKY_MAX_CHARS = 300;
+export const THREADS_MAX_CHARS = 500;
 const MAX_INPUT_CHARS = 3000;
 
 export const TONES = {
@@ -46,6 +48,9 @@ const PLATFORM_RULES: Record<Platform, string> = {
   INSTAGRAM: "Instagram: primeira linha forte (aparece antes do \"mais\"), emojis com moderação, chamada para ação e de 3 a 5 hashtags relevantes no final.",
   TIKTOK: "TikTok: curto e direto, linguagem jovem, de 3 a 5 hashtags relevantes no final.",
   X: `X: no máximo ${X_MAX_CHARS} caracteres CONTANDO hashtags e emojis; no máximo 1 ou 2 hashtags.`,
+  BLUESKY: `Bluesky: no máximo ${BLUESKY_MAX_CHARS} caracteres CONTANDO hashtags e emojis; tom de conversa, no máximo 2 hashtags.`,
+  THREADS: `Threads: no máximo ${THREADS_MAX_CHARS} caracteres; tom de conversa, que puxe respostas; no máximo 1 hashtag (o Threads só usa uma).`,
+  YOUTUBE: "YouTube: a PRIMEIRA LINHA vira o título do vídeo (até 100 caracteres, chamativa e com a palavra-chave); depois uma descrição de 2 a 4 frases e de 3 a 5 hashtags no final.",
 };
 
 const SYSTEM = `Você escreve legendas para redes sociais de pequenas empresas brasileiras.
@@ -55,7 +60,7 @@ Responda apenas com o JSON pedido, sem comentários.`;
 
 const OutputSchema = z.object({
   main: z.string(),
-  perPlatform: z.array(z.object({ platform: z.enum(["FACEBOOK", "INSTAGRAM", "TIKTOK", "X"]), text: z.string() })),
+  perPlatform: z.array(z.object({ platform: z.enum(["FACEBOOK", "INSTAGRAM", "TIKTOK", "X", "BLUESKY", "THREADS", "YOUTUBE"]), text: z.string() })),
 });
 
 function buildPrompt(req: CaptionRequest): string {
@@ -89,14 +94,17 @@ function buildPrompt(req: CaptionRequest): string {
   }
 }
 
-// Garante o limite do X mesmo se o modelo passar: corta na última palavra inteira.
-export function fitX(text: string): string {
+// Garante o limite da rede mesmo se o modelo passar: corta na última palavra inteira.
+export function fitChars(text: string, max: number): string {
   const chars = [...text.trim()];
-  if (chars.length <= X_MAX_CHARS) return text.trim();
-  const cut = chars.slice(0, X_MAX_CHARS - 1).join("");
+  if (chars.length <= max) return text.trim();
+  const cut = chars.slice(0, max - 1).join("");
   const lastSpace = cut.lastIndexOf(" ");
-  return `${(lastSpace > X_MAX_CHARS * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
+  return `${(lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
 }
+export const fitX = (text: string) => fitChars(text, X_MAX_CHARS);
+
+const MAX_CHARS: Partial<Record<Platform, number>> = { X: X_MAX_CHARS, BLUESKY: BLUESKY_MAX_CHARS, THREADS: THREADS_MAX_CHARS };
 
 function validate(req: CaptionRequest) {
   const text = req.mode === "GENERATE" ? req.brief : req.caption;
@@ -218,7 +226,8 @@ export async function generateCaption(
   const perPlatform: Partial<Record<Platform, string>> = {};
   for (const { platform, text } of out.perPlatform) {
     if (!allowed.has(platform) || !text.trim()) continue;
-    perPlatform[platform] = platform === "X" ? fitX(text) : text.trim();
+    const max = MAX_CHARS[platform];
+    perPlatform[platform] = max ? fitChars(text, max) : text.trim();
   }
   const { used, limit } = await aiUsageThisMonth(workspaceId);
   return { main: out.main.trim(), perPlatform, used, limit };

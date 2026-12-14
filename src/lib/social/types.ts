@@ -16,6 +16,7 @@ export type ConnectedAccount = {
   accessToken: string;
   refreshToken: string | null;
   expiresAt: Date | null;
+  serviceUrl?: string | null; // Bluesky: servidor (PDS) da conta
 };
 
 // Resultado de uma publicação: mensagem para o painel e, quando a rede informa, o link do post.
@@ -42,4 +43,5 @@ export type DiscoveredAccount = {
   accessToken: string;
   refreshToken?: string;
   expiresAt?: Date;
+  serviceUrl?: string;
 };
