@@ -1,6 +1,7 @@
 // Worker de publicação: roda em processo separado (`npm run worker`).
 // Pega os posts da fila na hora marcada e publica em cada rede de forma independente.
 import { Worker } from "bullmq";
+import { expireEndedSubscriptions } from "../lib/billing";
 import { db } from "../lib/db";
 import { JOB_ATTEMPTS, PUBLISH_QUEUE, redis, type PublishJob } from "../lib/queue";
 import { processPost, reconcile } from "./process-post";
@@ -22,5 +23,13 @@ reconcile()
   .then((r) => console.log(`[worker] aguardando publicações… (${r.requeued} recolocada(s) na fila, ${r.orphans} upload(s) abandonado(s) apagado(s))`))
   .catch((e) => console.error("[worker] falha ao conferir a fila:", e));
 
+// Assinaturas canceladas: volta para o Grátis quando acaba o período já pago.
+const expire = () =>
+  expireEndedSubscriptions()
+    .then((n) => n && console.log(`[worker] ${n} assinatura(s) encerrada(s): plano Grátis`))
+    .catch((e) => console.error("[worker] falha ao encerrar assinaturas:", e));
+expire();
+const expireTimer = setInterval(expire, 60 * 60_000);
+
 for (const sig of ["SIGINT", "SIGTERM"] as const)
-  process.on(sig, async () => { await worker.close(); await db.$disconnect(); process.exit(0); });
+  process.on(sig, async () => { clearInterval(expireTimer); await worker.close(); await db.$disconnect(); process.exit(0); });

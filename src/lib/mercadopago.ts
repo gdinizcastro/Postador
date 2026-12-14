@@ -26,7 +26,10 @@ export type Preapproval = {
 };
 
 // Cria a assinatura Pro e devolve o link de checkout para o cliente.
-export function createProSubscription(workspaceId: string, payerEmail: string) {
+// payerEmail precisa ser o e-mail da conta Mercado Pago de quem vai pagar: sem plano associado,
+// o Mercado Pago recusa o pagamento se o e-mail não bater.
+// startDate: para quem ainda tem dias pagos de uma assinatura cancelada, a 1ª cobrança fica para depois.
+export function createProSubscription(workspaceId: string, payerEmail: string, startDate?: Date) {
   return mp<Preapproval>("/preapproval", {
     method: "POST",
     body: JSON.stringify({
@@ -40,12 +43,16 @@ export function createProSubscription(workspaceId: string, payerEmail: string) {
         frequency_type: "months",
         transaction_amount: PLANS.PRO.priceBRL,
         currency_id: "BRL",
+        ...(startDate ? { start_date: startDate.toISOString() } : {}),
       },
     }),
   });
 }
 
 export const getPreapproval = (id: string) => mp<Preapproval>(`/preapproval/${id}`);
+
+export type AuthorizedPayment = { id: number | string; preapproval_id?: string; status?: string };
+export const getAuthorizedPayment = (id: string) => mp<AuthorizedPayment>(`/authorized_payments/${id}`);
 
 export const cancelPreapproval = (id: string) =>
   mp<Preapproval>(`/preapproval/${id}`, { method: "PUT", body: JSON.stringify({ status: "cancelled" }) });
