@@ -37,6 +37,15 @@ export async function tiktokRefresh(refreshToken: string) {
     expiresAt: new Date(Date.now() + t.expires_in * 1000) };
 }
 
+// Revoga a autorização do usuário no TikTok (ao desconectar). Na próxima conexão o TikTok
+// volta a mostrar a tela de consentimento.
+export async function tiktokRevoke(accessToken: string) {
+  if (!env.TIKTOK_CLIENT_KEY || !env.TIKTOK_CLIENT_SECRET) return;
+  await jfetch(`${API}/v2/oauth/revoke/`, {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: form({ client_key: env.TIKTOK_CLIENT_KEY!, client_secret: env.TIKTOK_CLIENT_SECRET!, token: accessToken }) });
+}
+
 export type TikTokCreatorInfo = {
   nickname: string;
   username: string;
