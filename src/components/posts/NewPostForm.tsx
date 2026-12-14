@@ -6,17 +6,12 @@ import type { Platform } from "@/generated/prisma/enums";
 import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/format";
 import { CaptionAssistant, type AiInfo } from "./CaptionAssistant";
 import { LocalDateTimeInput } from "./LocalDateTimeInput";
+import { EMPTY_TIKTOK, TikTokDeclaration, TikTokSettings, tiktokBlockReason, useTikTokInfos, type TikTokChoice } from "./TikTokSettings";
 
 type Company = { id: string; name: string; accounts: { id: string; platform: Platform; name: string; subtitle: string | null }[] };
 
 const input = "w-full rounded-lg border border-black/15 px-3 py-2 outline-none focus:border-brand";
 const ACCEPT = "image/jpeg,image/png,video/mp4,video/quicktime,video/webm";
-const TIKTOK_PRIVACY = [
-  { value: "SELF_ONLY", label: "Só eu (exigido até o app ser auditado pelo TikTok)" },
-  { value: "MUTUAL_FOLLOW_FRIENDS", label: "Amigos" },
-  { value: "FOLLOWER_OF_CREATOR", label: "Seguidores" },
-  { value: "PUBLIC_TO_EVERYONE", label: "Público" },
-];
 
 export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, maxUploadMB, ai }: {
   companies: Company[]; initialCompanyId?: string; initialScheduledAt?: string; maxUploadMB: number; ai: AiInfo;
@@ -31,10 +26,25 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, m
   const [when, setWhen] = useState<"now" | "later">("later");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [tiktok, setTiktok] = useState<TikTokChoice>(EMPTY_TIKTOK);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [videoSec, setVideoSec] = useState<number | null>(null);
+
+  // Prévia do arquivo escolhido (e duração do vídeo, para conferir o limite do TikTok).
+  function pickFile(f: File | null) {
+    if (preview) URL.revokeObjectURL(preview);
+    setFile(f);
+    setVideoSec(null);
+    setPreview(f ? URL.createObjectURL(f) : null);
+  }
 
   const chosen = company.accounts.filter((a) => selected.includes(a.id));
   const hasX = chosen.some((a) => a.platform === "X");
-  const hasTikTok = chosen.some((a) => a.platform === "TIKTOK");
+  const tiktokAccounts = chosen.filter((a) => a.platform === "TIKTOK");
+  const hasTikTok = tiktokAccounts.length > 0;
+  const tiktokInfos = useTikTokInfos(tiktokAccounts);
+  const isVideo = !!file?.type.startsWith("video/");
+  const tiktokBlock = hasTikTok ? tiktokBlockReason(tiktok, tiktokInfos, tiktokAccounts, isVideo ? videoSec : null) : null;
 
   const chosenPlatforms = [...new Set(chosen.map((a) => a.platform))];
 
@@ -60,6 +70,7 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, m
     if (!file) return setError("Escolha a foto ou o vídeo.");
     if (file.size > maxUploadMB * 1024 * 1024) return setError(`O arquivo passa do limite do seu plano (${maxUploadMB} MB).`);
     if (chosen.length === 0) return setError("Escolha pelo menos uma conta.");
+    if (tiktokBlock) return setError(tiktokBlock);
 
     try {
       setBusy("Enviando arquivo…");
@@ -71,7 +82,11 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, m
         companyId, mediaId: media.id, caption, scheduledAt,
         accountIds: chosen.map((a) => a.id),
         captionOverrides: Object.fromEntries(Object.entries(overrides).filter(([id, v]) => selected.includes(id) && v.trim())),
-        tiktokPrivacy: hasTikTok ? String(f.get("tiktokPrivacy") || "SELF_ONLY") : undefined,
+        tiktokPrivacy: hasTikTok ? tiktok.privacy : undefined,
+        tiktok: hasTikTok ? {
+          allowComment: tiktok.allowComment, allowDuet: isVideo && tiktok.allowDuet, allowStitch: isVideo && tiktok.allowStitch,
+          brandOrganic: tiktok.commercial && tiktok.brandOrganic, brandedContent: tiktok.commercial && tiktok.brandedContent,
+        } : undefined,
       });
       if (res?.error) throw new Error(res.error);
     } catch (err) {
@@ -110,9 +125,19 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, m
       </fieldset>
 
       <label className="text-sm font-medium">Foto ou vídeo
-        <input type="file" accept={ACCEPT} onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="mt-1 block w-full text-sm" />
+        <input type="file" accept={ACCEPT} onChange={(e) => pickFile(e.target.files?.[0] ?? null)} className="mt-1 block w-full text-sm" />
         <span className="mt-1 block text-xs font-normal text-black/50">JPEG, PNG, MP4, MOV ou WEBM, até {maxUploadMB} MB. Instagram e TikTok só aceitam fotos em JPEG.</span>
       </label>
+
+      {preview && (
+        <div>
+          <span className="text-sm font-medium">Prévia</span>
+          {isVideo
+            ? <video src={preview} controls muted onLoadedMetadata={(e) => setVideoSec(e.currentTarget.duration || null)} className="mt-1 max-h-80 rounded-lg bg-black" />
+            // eslint-disable-next-line @next/next/no-img-element
+            : <img src={preview} alt="Prévia da foto" className="mt-1 max-h-80 rounded-lg" />}
+        </div>
+      )}
 
       <label className="text-sm font-medium">Legenda
         <textarea value={caption} onChange={(e) => setCaption(e.target.value)} rows={5} required className={`${input} mt-1`} />
@@ -142,11 +167,7 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, m
       )}
 
       {hasTikTok && (
-        <label className="text-sm font-medium">Privacidade no TikTok
-          <select name="tiktokPrivacy" defaultValue="SELF_ONLY" className={`${input} mt-1`}>
-            {TIKTOK_PRIVACY.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-          </select>
-        </label>
+        <TikTokSettings accounts={tiktokAccounts} infos={tiktokInfos} isVideo={isVideo} choice={tiktok} onChange={setTiktok} />
       )}
 
       <fieldset className="text-sm">
@@ -159,7 +180,8 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, m
       </fieldset>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
-      <button disabled={!!busy} className="rounded-full bg-brand py-2.5 font-medium text-white hover:bg-brand-dark disabled:opacity-60">
+      {hasTikTok && <TikTokDeclaration brandedContent={tiktok.commercial && tiktok.brandedContent} />}
+      <button disabled={!!busy || !!tiktokBlock} title={tiktokBlock ?? undefined} className="rounded-full bg-brand py-2.5 font-medium text-white hover:bg-brand-dark disabled:opacity-60">
         {busy ?? (when === "now" ? "Publicar agora" : "Agendar publicação")}
       </button>
     </form>

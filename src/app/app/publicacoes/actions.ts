@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { LimitError } from "@/lib/limits";
 import { cancelPost, createPost, PostError, reschedulePost, retryPost } from "@/lib/posts";
 import { requireWorkspace } from "@/lib/session";
+import type { TikTokOptions } from "@/lib/social/types";
 
 const friendly = (e: unknown) => (e instanceof PostError || e instanceof LimitError ? e.message : null);
 
@@ -19,6 +20,7 @@ export async function createPostAction(input: {
   accountIds: string[];
   captionOverrides: Record<string, string>;
   tiktokPrivacy?: string;
+  tiktok?: TikTokOptions;
 }): Promise<CreateState> {
   const { user, workspace } = await requireWorkspace();
   try {
@@ -30,7 +32,7 @@ export async function createPostAction(input: {
       scheduledAt: input.scheduledAt ? new Date(input.scheduledAt) : new Date(),
       accountIds: input.accountIds,
       captionOverrides: input.captionOverrides,
-      options: { tiktokPrivacy: input.tiktokPrivacy },
+      options: { tiktokPrivacy: input.tiktokPrivacy, tiktok: input.tiktok },
     });
   } catch (e) {
     const msg = friendly(e);
@@ -38,7 +40,9 @@ export async function createPostAction(input: {
     throw e;
   }
   revalidatePath("/app/publicacoes");
-  redirect(`/app/publicacoes?empresa=${input.companyId}&ok=${encodeURIComponent(input.scheduledAt ? "Publicação agendada." : "Publicação enviada para a fila; sai em instantes.")}`);
+    const tiktokNote = input.tiktokPrivacy ? " No TikTok, o post pode levar alguns minutos para processar e aparecer no perfil." : "";
+  const ok = (input.scheduledAt ? "Publicação agendada." : "Publicação enviada para a fila; sai em instantes.") + tiktokNote;
+  redirect(`/app/publicacoes?empresa=${input.companyId}&ok=${encodeURIComponent(ok)}`);
 }
 
 // Ações dos botões do painel. Voltam para a mesma tela, com a mensagem de erro se houver.

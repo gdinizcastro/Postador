@@ -49,6 +49,13 @@ export async function createPost(workspaceId: string, input: CreatePostInput) {
     if (a.platform === "TIKTOK" && media.kind === "IMAGE" && media.mime !== "image/jpeg")
       throw new PostError("O TikTok só aceita fotos em JPEG.");
   }
+  // A tela obriga a escolher a privacidade do TikTok; sem ela (ex.: chamadas internas), o publicador usa SELF_ONLY.
+  if (input.options?.tiktok?.brandedContent && (input.options.tiktokPrivacy ?? "SELF_ONLY") === "SELF_ONLY"
+    && accounts.some((a) => a.platform === "TIKTOK"))
+    throw new PostError("Conteúdo de marca no TikTok não pode ser privado (Só eu).");
+  const tiktokOptions = input.options?.tiktokPrivacy
+    ? { tiktokPrivacy: input.options.tiktokPrivacy, ...(input.options.tiktok ? { tiktok: input.options.tiktok } : {}) }
+    : undefined;
 
   const post = await db.post.create({
     data: {
@@ -61,7 +68,7 @@ export async function createPost(workspaceId: string, input: CreatePostInput) {
         create: accounts.map((a) => ({
           socialAccountId: a.id,
           captionOverride: input.captionOverrides?.[a.id]?.trim() || null,
-          options: a.platform === "TIKTOK" && input.options?.tiktokPrivacy ? { tiktokPrivacy: input.options.tiktokPrivacy } : undefined,
+          options: a.platform === "TIKTOK" ? tiktokOptions : undefined,
         })),
       },
     },

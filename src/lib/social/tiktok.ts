@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { BASE_URL, env } from "../env";
 import { form, jfetch, sleep } from "./http";
-import type { ConnectedAccount, DiscoveredAccount, MediaFile, PublishResult } from "./types";
+import type { ConnectedAccount, DiscoveredAccount, MediaFile, PublishResult, TikTokOptions } from "./types";
 
 const API = "https://open.tiktokapis.com";
 const redirectUri = () => `${BASE_URL}/api/connect/tiktok/callback`;
@@ -37,13 +37,35 @@ export async function tiktokRefresh(refreshToken: string) {
     expiresAt: new Date(Date.now() + t.expires_in * 1000) };
 }
 
-export async function tiktokCreatorInfo(acc: ConnectedAccount) {
+export type TikTokCreatorInfo = {
+  nickname: string;
+  username: string;
+  avatarUrl: string | null;
+  privacyOptions: string[];
+  commentDisabled: boolean;
+  duetDisabled: boolean;
+  stitchDisabled: boolean;
+  maxVideoSec: number | null;
+};
+
+// Dados atuais do criador (nome, privacidades permitidas, interações desligadas, duração máxima).
+// As diretrizes do TikTok pedem que a tela de publicação consulte isso sempre que abrir.
+export async function tiktokCreatorInfo(acc: ConnectedAccount): Promise<TikTokCreatorInfo> {
   const r = await jfetch(`${API}/v2/post/publish/creator_info/query/`, {
     method: "POST", headers: { Authorization: `Bearer ${acc.accessToken}`, "Content-Type": "application/json; charset=UTF-8" }, body: "{}" });
-  return r.data as { privacy_level_options?: string[] };
+  const d = r.data ?? {};
+  return {
+    nickname: d.creator_nickname || d.creator_username || "Conta TikTok",
+    username: d.creator_username || "",
+    avatarUrl: d.creator_avatar_url || null,
+    privacyOptions: Array.isArray(d.privacy_level_options) ? d.privacy_level_options : [],
+    commentDisabled: !!d.comment_disabled,
+    duetDisabled: !!d.duet_disabled,
+    stitchDisabled: !!d.stitch_disabled,
+    maxVideoSec: typeof d.max_video_post_duration_sec === "number" ? d.max_video_post_duration_sec : null,
+  };
 }
 
-// Sem auditoria do app pelo TikTok, só SELF_ONLY (privado) é aceito.
 // Regras do TikTok (Media Transfer Guide): bloco entre 5 MB e 64 MB; vídeo até 64 MB pode ir num bloco só
 // (chunk_size = video_size); total = floor(tamanho / bloco) e o último bloco absorve o resto (até 128 MB).
 const MB = 1024 * 1024;
@@ -59,9 +81,9 @@ const TIKTOK_HINTS: Record<string, string> = {
     "O app do TikTok ainda não foi auditado: só publica em contas PRIVADAS. Deixe a conta do TikTok como privada (Configurações e privacidade › Privacidade › Conta privada) e tente de novo.",
 };
 
-export async function publishTikTok(acc: ConnectedAccount, media: MediaFile, caption: string, privacy = "SELF_ONLY"): Promise<PublishResult> {
+export async function publishTikTok(acc: ConnectedAccount, media: MediaFile, caption: string, privacy = "SELF_ONLY", opts: TikTokOptions = {}): Promise<PublishResult> {
   try {
-    return await publishTikTokRaw(acc, media, caption, privacy);
+    return await publishTikTokRaw(acc, media, caption, privacy, opts);
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     const hint = Object.entries(TIKTOK_HINTS).find(([code]) => msg.includes(code));
@@ -69,14 +91,21 @@ export async function publishTikTok(acc: ConnectedAccount, media: MediaFile, cap
   }
 }
 
-async function publishTikTokRaw(acc: ConnectedAccount, media: MediaFile, caption: string, privacy: string): Promise<PublishResult> {
+async function publishTikTokRaw(acc: ConnectedAccount, media: MediaFile, caption: string, privacy: string, opts: TikTokOptions): Promise<PublishResult> {
+  // Interações e divulgação comercial escolhidas na tela (nada vem ligado por padrão).
+  const common = {
+    privacy_level: privacy,
+    disable_comment: !opts.allowComment,
+    brand_organic_toggle: !!opts.brandOrganic,
+    brand_content_toggle: !!opts.brandedContent,
+  };
   const H = { Authorization: `Bearer ${acc.accessToken}`, "Content-Type": "application/json; charset=UTF-8" };
   let publishId: string;
   if (media.kind === "video") {
     const size = fs.statSync(media.path).size;
     const { chunk, total } = tiktokChunkPlan(size);
     const init = await jfetch(`${API}/v2/post/publish/video/init/`, { method: "POST", headers: H, body: JSON.stringify({
-      post_info: { title: caption.slice(0, 2200), privacy_level: privacy },
+      post_info: { title: caption.slice(0, 2200), ...common, disable_duet: !opts.allowDuet, disable_stitch: !opts.allowStitch },
       source_info: { source: "FILE_UPLOAD", video_size: size, chunk_size: chunk, total_chunk_count: total } }) });
     publishId = init.data.publish_id;
     const fh = fs.openSync(media.path, "r");
@@ -93,7 +122,7 @@ async function publishTikTokRaw(acc: ConnectedAccount, media: MediaFile, caption
   } else {
     // Foto por URL exige o domínio verificado no painel do TikTok.
     const init = await jfetch(`${API}/v2/post/publish/content/init/`, { method: "POST", headers: H, body: JSON.stringify({
-      post_info: { title: caption.slice(0, 90), description: caption.slice(0, 4000), privacy_level: privacy },
+      post_info: { title: caption.slice(0, 90), description: caption.slice(0, 4000), ...common },
       source_info: { source: "PULL_FROM_URL", photo_cover_index: 0, photo_images: [media.url] },
       post_mode: "DIRECT_POST", media_type: "PHOTO" }) });
     publishId = init.data.publish_id;
