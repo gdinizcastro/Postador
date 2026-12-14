@@ -12,8 +12,15 @@ export async function POST(req: Request) {
   const dataId = raw == null ? undefined : String(raw);
   if (!dataId) return new Response("ok");
 
-  if (!verifyWebhookSignature(req.headers.get("x-signature"), req.headers.get("x-request-id"), dataId))
+  if (!verifyWebhookSignature(req.headers.get("x-signature"), req.headers.get("x-request-id"), dataId)) {
+    // Diagnóstico (sem segredos): o que veio para montar a assinatura.
+    console.warn("[mercadopago] webhook com assinatura inválida", JSON.stringify({
+      type, dataId, query: url.search, requestId: req.headers.get("x-request-id"),
+      ts: req.headers.get("x-signature")?.match(/ts=([^,]+)/)?.[1] ?? null,
+      hasSignature: !!req.headers.get("x-signature"),
+    }));
     return new Response("assinatura inválida", { status: 401 });
+  }
 
   try {
     await handleWebhook(type, dataId);
