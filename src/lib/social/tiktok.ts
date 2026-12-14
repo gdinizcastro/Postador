@@ -44,14 +44,37 @@ export async function tiktokCreatorInfo(acc: ConnectedAccount) {
 }
 
 // Sem auditoria do app pelo TikTok, só SELF_ONLY (privado) é aceito.
+// Regras do TikTok (Media Transfer Guide): bloco entre 5 MB e 64 MB; vídeo até 64 MB pode ir num bloco só
+// (chunk_size = video_size); total = floor(tamanho / bloco) e o último bloco absorve o resto (até 128 MB).
+const MB = 1024 * 1024;
+export function tiktokChunkPlan(size: number) {
+  if (size <= 64 * MB) return { chunk: size, total: 1 };
+  const chunk = 10 * MB;
+  return { chunk, total: Math.floor(size / chunk) };
+}
+
+// Mensagens mais claras para erros comuns do TikTok antes da auditoria do app.
+const TIKTOK_HINTS: Record<string, string> = {
+  unaudited_client_can_only_post_to_private_accounts:
+    "O app do TikTok ainda não foi auditado: só publica em contas PRIVADAS. Deixe a conta do TikTok como privada (Configurações e privacidade › Privacidade › Conta privada) e tente de novo.",
+};
+
 export async function publishTikTok(acc: ConnectedAccount, media: MediaFile, caption: string, privacy = "SELF_ONLY"): Promise<PublishResult> {
+  try {
+    return await publishTikTokRaw(acc, media, caption, privacy);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    const hint = Object.entries(TIKTOK_HINTS).find(([code]) => msg.includes(code));
+    throw hint ? new Error(hint[1]) : e;
+  }
+}
+
+async function publishTikTokRaw(acc: ConnectedAccount, media: MediaFile, caption: string, privacy: string): Promise<PublishResult> {
   const H = { Authorization: `Bearer ${acc.accessToken}`, "Content-Type": "application/json; charset=UTF-8" };
   let publishId: string;
   if (media.kind === "video") {
     const size = fs.statSync(media.path).size;
-    const MIN = 5 * 1024 * 1024, CH = 10 * 1024 * 1024;
-    const chunk = size < MIN ? size : CH;
-    const total = Math.max(1, Math.floor(size / chunk)); // o último bloco absorve o resto
+    const { chunk, total } = tiktokChunkPlan(size);
     const init = await jfetch(`${API}/v2/post/publish/video/init/`, { method: "POST", headers: H, body: JSON.stringify({
       post_info: { title: caption.slice(0, 2200), privacy_level: privacy },
       source_info: { source: "FILE_UPLOAD", video_size: size, chunk_size: chunk, total_chunk_count: total } }) });

@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, test } from "node:test";
 import { publishFacebook, publishInstagram } from "@/lib/social/meta";
-import { publishTikTok } from "@/lib/social/tiktok";
+import { publishTikTok, tiktokChunkPlan } from "@/lib/social/tiktok";
 import { publishX } from "@/lib/social/x";
 import type { ConnectedAccount, MediaFile } from "@/lib/social/types";
 import { apiError, happyRoutes, mockFetch, restoreFetch } from "./helpers";
@@ -91,4 +91,15 @@ test("X: sobe a imagem, cria o post e devolve o link", async () => {
 test("X: erro da API vira mensagem legível", async () => {
   mockFetch([[/tweets/, () => new Response(JSON.stringify({ detail: "You are not permitted" }), { status: 403 })], ...happyRoutes()]);
   await assert.rejects(publishX(acc("X"), media("image"), "Olá"), /not permitted/);
+});
+
+test("TikTok: plano de blocos respeita os limites (5–64 MB por bloco)", () => {
+  const MB = 1024 * 1024;
+  assert.deepEqual(tiktokChunkPlan(3 * MB), { chunk: 3 * MB, total: 1 });
+  assert.deepEqual(tiktokChunkPlan(7 * MB), { chunk: 7 * MB, total: 1 }); // antes: bloco de 10 MB > vídeo (inválido)
+  assert.deepEqual(tiktokChunkPlan(64 * MB), { chunk: 64 * MB, total: 1 });
+  const big = tiktokChunkPlan(95 * MB);
+  assert.equal(big.chunk, 10 * MB);
+  assert.equal(big.total, 9);
+  assert.ok(95 * MB - (big.total - 1) * big.chunk <= 128 * MB);
 });
