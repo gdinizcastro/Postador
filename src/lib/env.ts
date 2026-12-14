@@ -20,6 +20,8 @@ const schema = z.object({
   TIKTOK_CLIENT_SECRET: z.string().optional(),
   X_CLIENT_ID: z.string().optional(),
   X_CLIENT_SECRET: z.string().optional(),
+  // X desligado por padrão (API paga). "true" mostra o X no site de novo. Ver src/lib/features.ts.
+  X_ENABLED: z.string().optional(),
 
   MERCADOPAGO_ACCESS_TOKEN: z.string().optional(),
   MERCADOPAGO_WEBHOOK_SECRET: z.string().optional(),

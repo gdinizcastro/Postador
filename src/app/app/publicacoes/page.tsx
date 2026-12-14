@@ -6,6 +6,7 @@ import { formatDateTime, PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/format";
 import { Flash } from "@/components/Flash";
 import { getActiveCompany, requireWorkspace } from "@/lib/session";
 import { cancelAction, rescheduleAction, retryAction } from "./actions";
+import { ACTIVE_PLATFORMS } from "@/lib/features";
 
 export const metadata = { title: "Publicações" };
 
@@ -15,7 +16,7 @@ const TABS = [
   { id: "erros", label: "Com erro" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
-const PLATFORMS: Platform[] = ["FACEBOOK", "INSTAGRAM", "TIKTOK", "X"];
+const PLATFORMS: Platform[] = ACTIVE_PLATFORMS;
 
 const btn = "rounded-full border border-black/15 px-3 py-1 text-xs font-medium hover:border-brand hover:text-brand";
 const field = "rounded-lg border border-black/15 px-2 py-1 text-xs outline-none focus:border-brand";

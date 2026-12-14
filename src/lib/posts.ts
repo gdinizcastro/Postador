@@ -5,6 +5,7 @@ import { assertCanSchedule, LimitError } from "./limits";
 import { releaseMedia } from "./media";
 import { enqueuePost, removePostJob } from "./queue";
 import type { PublishOptions } from "./social/types";
+import { ACTIVE_PLATFORMS } from "./features";
 
 export class PostError extends Error {
   constructor(message: string) {
@@ -36,7 +37,7 @@ export async function createPost(workspaceId: string, input: CreatePostInput) {
   const media = await db.media.findFirst({ where: { id: input.mediaId, workspaceId } });
   if (!media) throw new PostError("Arquivo não encontrado. Envie de novo.");
   const accounts = await db.socialAccount.findMany({
-    where: { id: { in: input.accountIds }, companyId: company.id },
+    where: { id: { in: input.accountIds }, companyId: company.id, platform: { in: ACTIVE_PLATFORMS } },
   });
   if (accounts.length !== new Set(input.accountIds).size) throw new PostError("Conta inválida para esta empresa.");
 

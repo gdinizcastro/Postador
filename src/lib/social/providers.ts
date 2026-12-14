@@ -5,6 +5,7 @@ import { metaAuthUrl, metaCallback } from "./meta";
 import { tiktokAuthUrl, tiktokCallback } from "./tiktok";
 import { newPkceVerifier, xAuthUrl, xCallback } from "./x";
 import type { DiscoveredAccount } from "./types";
+import { X_ENABLED } from "../features";
 import type { Platform } from "@/generated/prisma/enums";
 
 export type ProviderSlug = "meta" | "tiktok" | "x";
@@ -41,7 +42,12 @@ export const PROVIDERS: Record<ProviderSlug, Provider> = {
   },
 };
 
+const isEnabled = (p: Provider) => p.slug !== "x" || X_ENABLED;
+
+// Provedores que aparecem no site (o X fica escondido enquanto X_ENABLED não for "true").
+export const enabledProviders = (): Provider[] => Object.values(PROVIDERS).filter(isEnabled);
+
 export const getProvider = (slug: string): Provider | null =>
-  Object.hasOwn(PROVIDERS, slug) ? PROVIDERS[slug as ProviderSlug] : null;
+  Object.hasOwn(PROVIDERS, slug) && isEnabled(PROVIDERS[slug as ProviderSlug]) ? PROVIDERS[slug as ProviderSlug] : null;
 
 export { newPkceVerifier };

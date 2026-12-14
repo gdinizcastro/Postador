@@ -1,4 +1,5 @@
 import type { Platform, Plan } from "@/generated/prisma/enums";
+import { isPlatformActive } from "./features";
 
 // Limites por plano. Ajuste aqui: tudo no app lê desta tabela.
 export type PlanLimits = {
@@ -21,7 +22,7 @@ export const PLANS: Record<Plan, PlanLimits> = {
     maxScheduledPerMonth: 15,
     maxUploadMB: 50,
     aiCaptionsPerMonth: 10,
-    // X cobra por uso da API, por isso fica só no plano pago.
+    // X cobra por uso da API, por isso fica só no plano pago (e hoje está desligado: X_ENABLED).
     platforms: ["FACEBOOK", "INSTAGRAM", "TIKTOK"],
   },
   PRO: {
@@ -32,7 +33,7 @@ export const PLANS: Record<Plan, PlanLimits> = {
     maxScheduledPerMonth: Infinity,
     maxUploadMB: 500,
     aiCaptionsPerMonth: 300,
-    platforms: ["FACEBOOK", "INSTAGRAM", "TIKTOK", "X"],
+    platforms: (["FACEBOOK", "INSTAGRAM", "TIKTOK", "X"] as Platform[]).filter(isPlatformActive),
   },
 };
 

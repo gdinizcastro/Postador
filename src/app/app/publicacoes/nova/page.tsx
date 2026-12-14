@@ -3,6 +3,7 @@ import { NewPostForm } from "@/components/posts/NewPostForm";
 import { suggestedTimeForDay } from "@/lib/calendar";
 import { db } from "@/lib/db";
 import { aiConfigured, aiUsageThisMonth } from "@/lib/ai-captions";
+import { ACTIVE_PLATFORMS } from "@/lib/features";
 import { PLANS } from "@/lib/plans";
 import { getActiveCompany, requireWorkspace } from "@/lib/session";
 
@@ -18,7 +19,7 @@ export default async function NovaPublicacaoPage({ searchParams }: PageProps<"/a
   const companies = await db.company.findMany({
     where: { workspaceId: workspace.id },
     orderBy: { name: "asc" },
-    include: { accounts: { select: { id: true, platform: true, name: true, subtitle: true }, orderBy: { platform: "asc" } } },
+    include: { accounts: { where: { platform: { in: ACTIVE_PLATFORMS } }, select: { id: true, platform: true, name: true, subtitle: true }, orderBy: { platform: "asc" } } },
   });
   const aiUsage = await aiUsageThisMonth(workspace.id);
   return (
