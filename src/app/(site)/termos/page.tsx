@@ -2,6 +2,7 @@ import Link from "next/link";
 import { LegalPage } from "@/components/LegalPage";
 import { LEGAL } from "@/lib/legal";
 import { PLANS, formatBRL } from "@/lib/plans";
+import { X_ENABLED, networksText } from "@/lib/features";
 
 export const metadata = { title: "Termos de Serviço" };
 
@@ -17,7 +18,7 @@ export default function Termos() {
       <h2>1. O serviço</h2>
       <p>
         O {LEGAL.product} é uma ferramenta para publicar e agendar fotos e vídeos com legenda em contas de redes
-        sociais que você conecta (Facebook, Instagram, TikTok e X). Cada publicação é enviada de forma independente
+        sociais que você conecta ({networksText()}). Cada publicação é enviada de forma independente
         para cada rede escolhida, usando as APIs oficiais dessas plataformas.
       </p>
 
@@ -37,7 +38,7 @@ export default function Termos() {
 
       <h2>4. Redes sociais de terceiros</h2>
       <p>
-        O {LEGAL.product} não é afiliado, patrocinado nem endossado pelo TikTok, Meta (Facebook e Instagram) ou X.
+        O {LEGAL.product} não é afiliado, patrocinado nem endossado pelo TikTok{X_ENABLED ? ", Meta (Facebook e Instagram) ou X" : " ou Meta (Facebook e Instagram)"}.
         As redes podem mudar suas APIs, limitar ou recusar publicações, e não temos controle sobre isso. Ao conectar
         uma conta, você também está sujeito aos termos de cada rede. Você pode revogar o acesso a qualquer momento.
       </p>

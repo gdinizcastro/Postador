@@ -4,9 +4,10 @@ import { AiError, generateCaption, type CaptionRequest, type CaptionResult, TONE
 import { LimitError } from "@/lib/limits";
 import { requireWorkspace } from "@/lib/session";
 import type { AiCaptionMode, Platform } from "@/generated/prisma/enums";
+import { ACTIVE_PLATFORMS } from "@/lib/features";
 
 const MODES: AiCaptionMode[] = ["GENERATE", "ADAPT", "FIX"];
-const PLATFORMS: Platform[] = ["FACEBOOK", "INSTAGRAM", "TIKTOK", "X"];
+const PLATFORMS: Platform[] = ACTIVE_PLATFORMS;
 
 export type CaptionAiState =
   | { ok: true; result: CaptionResult; used: number; limit: number }

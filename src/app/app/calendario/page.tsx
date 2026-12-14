@@ -6,10 +6,11 @@ import { calendarRange, dayKeyOf, isDayKey, listCalendarEvents, rangeTitle, type
 import { db } from "@/lib/db";
 import { PLATFORM_LABEL } from "@/lib/format";
 import { getActiveCompany, requireWorkspace } from "@/lib/session";
+import { ACTIVE_PLATFORMS } from "@/lib/features";
 
 export const metadata = { title: "Calendário" };
 
-const PLATFORMS: Platform[] = ["FACEBOOK", "INSTAGRAM", "TIKTOK", "X"];
+const PLATFORMS: Platform[] = ACTIVE_PLATFORMS;
 const pill = (on: boolean) =>
   `rounded-full px-3 py-1 text-sm ${on ? "bg-ink text-white" : "border border-black/15 hover:border-brand hover:text-brand"}`;
 

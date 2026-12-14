@@ -3,7 +3,7 @@ import { Flash } from "@/components/Flash";
 import { listAccounts } from "@/lib/companies";
 import { db } from "@/lib/db";
 import { PLANS } from "@/lib/plans";
-import { PROVIDERS } from "@/lib/social/providers";
+import { enabledProviders } from "@/lib/social/providers";
 import { requireActiveCompany } from "@/lib/session";
 import { disconnectAccountAction } from "./actions";
 
@@ -29,7 +29,7 @@ export default async function ContasPage({ searchParams }: PageProps<"/app/conta
       <Flash ok={sp.ok} erro={sp.erro} />
 
       <section className="mt-6 grid gap-3 sm:grid-cols-3">
-        {Object.values(PROVIDERS).map((p) => {
+        {enabledProviders().map((p) => {
           const allowed = p.platforms.some((x) => plan.platforms.includes(x));
           return allowed ? (
             // Link normal (não prefetch): a rota redireciona para o login da rede.

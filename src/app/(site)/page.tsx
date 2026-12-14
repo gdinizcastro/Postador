@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ACTIVE_PLATFORMS } from "@/lib/features";
+import { PLATFORM_LABEL } from "@/lib/format";
 
 const FEATURES = [
   { t: "Cada rede do seu jeito", d: "Facebook e Instagram são publicados de forma independente, nada de “compartilhar” de uma rede para outra." },
@@ -11,7 +13,7 @@ export default function Home() {
   return (
     <div className="mx-auto max-w-5xl px-6">
       <section className="py-20 md:py-28">
-        <p className="text-sm font-medium uppercase tracking-widest text-brand">Instagram · Facebook · TikTok · X</p>
+        <p className="text-sm font-medium uppercase tracking-widest text-brand">{(["INSTAGRAM", "FACEBOOK", "TIKTOK", "X"] as const).filter((p) => ACTIVE_PLATFORMS.includes(p)).map((p) => PLATFORM_LABEL[p]).join(" · ")}</p>
         <h1 className="mt-4 max-w-3xl text-4xl font-bold leading-tight md:text-6xl">
           Publique em todas as suas redes de um lugar só.
         </h1>
