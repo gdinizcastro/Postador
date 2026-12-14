@@ -13,7 +13,7 @@ export default function Home() {
   return (
     <div className="mx-auto max-w-5xl px-6">
       <section className="py-20 md:py-28">
-        <p className="text-sm font-medium uppercase tracking-widest text-brand">{(["INSTAGRAM", "FACEBOOK", "TIKTOK", "X"] as const).filter((p) => ACTIVE_PLATFORMS.includes(p)).map((p) => PLATFORM_LABEL[p]).join(" · ")}</p>
+        <p className="text-sm font-medium uppercase tracking-widest text-brand">{(["INSTAGRAM", "FACEBOOK", "TIKTOK", "YOUTUBE", "THREADS", "BLUESKY", "X"] as const).filter((p) => ACTIVE_PLATFORMS.includes(p)).map((p) => PLATFORM_LABEL[p]).join(" · ")}</p>
         <h1 className="mt-4 max-w-3xl text-4xl font-bold leading-tight md:text-6xl">
           Publique em todas as suas redes de um lugar só.
         </h1>

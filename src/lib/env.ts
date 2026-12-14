@@ -18,6 +18,12 @@ const schema = z.object({
   META_APP_SECRET: z.string().optional(),
   TIKTOK_CLIENT_KEY: z.string().optional(),
   TIKTOK_CLIENT_SECRET: z.string().optional(),
+  // Threads: App ID e Secret do caso de uso "Threads" (são diferentes dos da Meta).
+  THREADS_APP_ID: z.string().optional(),
+  THREADS_APP_SECRET: z.string().optional(),
+  // YouTube: cliente OAuth do Google Cloud. Vazio = usa GOOGLE_CLIENT_ID/SECRET (login com Google).
+  YOUTUBE_CLIENT_ID: z.string().optional(),
+  YOUTUBE_CLIENT_SECRET: z.string().optional(),
   X_CLIENT_ID: z.string().optional(),
   X_CLIENT_SECRET: z.string().optional(),
   // X desligado por padrão (API paga). "true" mostra o X no site de novo. Ver src/lib/features.ts.

@@ -4,11 +4,14 @@ import { env } from "../env";
 import { metaAuthUrl, metaCallback } from "./meta";
 import { tiktokAuthUrl, tiktokCallback } from "./tiktok";
 import { newPkceVerifier, xAuthUrl, xCallback } from "./x";
+import { threadsAuthUrl, threadsCallback } from "./threads";
+import { youtubeAuthUrl, youtubeCallback, youtubeConfigured } from "./youtube";
 import type { DiscoveredAccount } from "./types";
 import { X_ENABLED } from "../features";
 import type { Platform } from "@/generated/prisma/enums";
 
-export type ProviderSlug = "meta" | "tiktok" | "x";
+// Redes com login OAuth. O Bluesky conecta com senha de app (formulário em /app/contas).
+export type ProviderSlug = "meta" | "threads" | "tiktok" | "youtube" | "x";
 
 export type Provider = {
   slug: ProviderSlug;
@@ -28,11 +31,23 @@ export const PROVIDERS: Record<ProviderSlug, Provider> = {
     start: (state) => metaAuthUrl(state),
     finish: (code) => metaCallback(code),
   },
+  threads: {
+    slug: "threads", label: "Threads", platforms: ["THREADS"],
+    configured: () => Boolean(env.THREADS_APP_ID && env.THREADS_APP_SECRET),
+    start: (state) => threadsAuthUrl(state),
+    finish: (code) => threadsCallback(code),
+  },
   tiktok: {
     slug: "tiktok", label: "TikTok", platforms: ["TIKTOK"],
     configured: () => Boolean(env.TIKTOK_CLIENT_KEY && env.TIKTOK_CLIENT_SECRET),
     start: (state) => tiktokAuthUrl(state),
     finish: (code) => tiktokCallback(code),
+  },
+  youtube: {
+    slug: "youtube", label: "YouTube", platforms: ["YOUTUBE"],
+    configured: youtubeConfigured,
+    start: (state) => youtubeAuthUrl(state),
+    finish: (code) => youtubeCallback(code),
   },
   x: {
     slug: "x", label: "X (Twitter)", platforms: ["X"], needsVerifier: true,

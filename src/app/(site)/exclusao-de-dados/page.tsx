@@ -21,11 +21,14 @@ export default function ExclusaoDeDados() {
       <ul>
         <li><strong>TikTok:</strong> Configurações e privacidade › Segurança e permissões › Apps e serviços › remova o {LEGAL.product}.</li>
         <li><strong>Facebook e Instagram:</strong> Configurações › Integrações comerciais (ou Apps e sites) › remova o {LEGAL.product}.</li>
+        <li><strong>Threads:</strong> Configurações › Conta › Permissões de sites › Ativos › remova o {LEGAL.product}.</li>
+        <li><strong>YouTube:</strong> em <a href="https://myaccount.google.com/permissions" target="_blank" rel="noreferrer">myaccount.google.com/permissions</a>, remova o acesso do {LEGAL.product}.</li>
+        <li><strong>Bluesky:</strong> Configurações › Privacidade e segurança › Senhas de app › apague a senha criada para o {LEGAL.product}.</li>
         {X_ENABLED && <li><strong>X:</strong> Configurações › Segurança e acesso à conta › Apps e sessões › Apps conectados › revogue o acesso.</li>}
       </ul>
       <p>
-        Na Meta (Facebook e Instagram), a rede nos avisa da remoção e apagamos os dados daquela conta
-        automaticamente. {X_ENABLED ? "No TikTok e no X" : "No TikTok"}, o acesso deixa de funcionar na hora e nada mais é publicado; para apagar
+        Na Meta (Facebook, Instagram e Threads), a rede nos avisa da remoção e apagamos os dados daquela conta
+        automaticamente. {X_ENABLED ? "No TikTok, YouTube, Bluesky e X" : "No TikTok, YouTube e Bluesky"}, o acesso deixa de funcionar na hora e nada mais é publicado; para apagar
         também os dados guardados, desconecte a conta no painel (opção 1) ou peça a exclusão (opção 3).
       </p>
 

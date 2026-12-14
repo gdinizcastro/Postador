@@ -8,6 +8,7 @@ export const formatDateTime = (d: Date) =>
 
 export const PLATFORM_LABEL: Record<Platform, string> = {
   FACEBOOK: "Facebook", INSTAGRAM: "Instagram", TIKTOK: "TikTok", X: "X",
+  BLUESKY: "Bluesky", THREADS: "Threads", YOUTUBE: "YouTube",
 };
 
 export const PLATFORM_COLOR: Record<Platform, string> = {
@@ -15,4 +16,7 @@ export const PLATFORM_COLOR: Record<Platform, string> = {
   INSTAGRAM: "bg-pink-50 text-pink-800",
   TIKTOK: "bg-neutral-100 text-neutral-800",
   X: "bg-neutral-900 text-white",
+  BLUESKY: "bg-sky-50 text-sky-800",
+  THREADS: "bg-neutral-800 text-white",
+  YOUTUBE: "bg-red-50 text-red-800",
 };

@@ -39,7 +39,12 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, m
   }
 
   const chosen = company.accounts.filter((a) => selected.includes(a.id));
-  const hasX = chosen.some((a) => a.platform === "X");
+  // Menor limite de caracteres entre as redes escolhidas (o Bluesky conta emojis como 1, igual ao contador).
+  const LIMITS: Partial<Record<Platform, number>> = { BLUESKY: 300, X: 280, THREADS: 500 };
+  const limit = chosen.reduce<{ n: number; p: Platform } | null>((m, a) => {
+    const n = LIMITS[a.platform];
+    return n && (!m || n < m.n) ? { n, p: a.platform } : m;
+  }, null);
   const tiktokAccounts = chosen.filter((a) => a.platform === "TIKTOK");
   const hasTikTok = tiktokAccounts.length > 0;
   const tiktokInfos = useTikTokInfos(tiktokAccounts);
@@ -126,7 +131,7 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, m
 
       <label className="text-sm font-medium">Foto ou vídeo
         <input type="file" accept={ACCEPT} onChange={(e) => pickFile(e.target.files?.[0] ?? null)} className="mt-1 block w-full text-sm" />
-        <span className="mt-1 block text-xs font-normal text-black/50">JPEG, PNG, MP4, MOV ou WEBM, até {maxUploadMB} MB. Instagram e TikTok só aceitam fotos em JPEG.</span>
+        <span className="mt-1 block text-xs font-normal text-black/50">JPEG, PNG, MP4, MOV ou WEBM, até {maxUploadMB} MB. Instagram e TikTok só aceitam fotos em JPEG; o YouTube só aceita vídeo.</span>
       </label>
 
       {preview && (
@@ -141,8 +146,8 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, m
 
       <label className="text-sm font-medium">Legenda
         <textarea value={caption} onChange={(e) => setCaption(e.target.value)} rows={5} required className={`${input} mt-1`} />
-        <span className={`mt-1 block text-xs font-normal ${hasX && caption.length > 280 ? "text-red-600" : "text-black/50"}`}>
-          {caption.length} caracteres{hasX ? " (o X aceita até 280)" : ""}
+        <span className={`mt-1 block text-xs font-normal ${limit && [...caption].length > limit.n ? "text-red-600" : "text-black/50"}`}>
+          {[...caption].length} caracteres{limit ? ` (o ${PLATFORM_LABEL[limit.p]} aceita até ${limit.n})` : ""}
         </span>
       </label>
 

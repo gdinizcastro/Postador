@@ -2,21 +2,25 @@
 import crypto from "node:crypto";
 import { db } from "./db";
 
-const META_PLATFORMS = ["FACEBOOK", "INSTAGRAM"] as const;
+import type { Platform } from "@/generated/prisma/enums";
 
-// Remove as Páginas e contas do Instagram conectadas por esse usuário da Meta,
+// O Threads tem App ID/Secret e ids de usuário próprios, por isso é tratado à parte.
+export type MetaProvider = "meta" | "threads";
+const PLATFORMS: Record<MetaProvider, Platform[]> = { meta: ["FACEBOOK", "INSTAGRAM"], threads: ["THREADS"] };
+
+// Remove as contas conectadas por esse usuário da Meta (Páginas e Instagram, ou Threads),
 // em todas as empresas (os destinos de publicação dessas contas vão junto).
-export async function removeMetaUserAccounts(providerUserId: string) {
+export async function removeMetaUserAccounts(providerUserId: string, provider: MetaProvider = "meta") {
   const r = await db.socialAccount.deleteMany({
-    where: { providerUserId, platform: { in: [...META_PLATFORMS] } },
+    where: { providerUserId, platform: { in: PLATFORMS[provider] } },
   });
   return r.count;
 }
 
-export async function handleMetaDataDeletion(providerUserId: string) {
+export async function handleMetaDataDeletion(providerUserId: string, provider: MetaProvider = "meta") {
   const code = crypto.randomBytes(9).toString("base64url");
-  const req = await db.dataDeletionRequest.create({ data: { code, provider: "meta", providerUserId } });
-  const deletedCount = await removeMetaUserAccounts(providerUserId);
+  const req = await db.dataDeletionRequest.create({ data: { code, provider, providerUserId } });
+  const deletedCount = await removeMetaUserAccounts(providerUserId, provider);
   await db.dataDeletionRequest.update({
     where: { id: req.id },
     data: { status: "COMPLETED", deletedCount, completedAt: new Date() },

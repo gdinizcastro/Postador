@@ -5,11 +5,10 @@ import { db } from "@/lib/db";
 import { PLANS } from "@/lib/plans";
 import { enabledProviders } from "@/lib/social/providers";
 import { requireActiveCompany } from "@/lib/session";
-import { disconnectAccountAction } from "./actions";
+import { PLATFORM_LABEL } from "@/lib/format";
+import { connectBlueskyAction, disconnectAccountAction } from "./actions";
 
 export const metadata = { title: "Contas conectadas" };
-
-const PLATFORM_LABEL = { FACEBOOK: "Facebook", INSTAGRAM: "Instagram", TIKTOK: "TikTok", X: "X" } as const;
 
 export default async function ContasPage({ searchParams }: PageProps<"/app/contas">) {
   const { workspace, company } = await requireActiveCompany();
@@ -28,7 +27,7 @@ export default async function ContasPage({ searchParams }: PageProps<"/app/conta
       </p>
       <Flash ok={sp.ok} erro={sp.erro} />
 
-      <section className="mt-6 grid gap-3 sm:grid-cols-3">
+      <section className="mt-6 grid gap-3 sm:grid-cols-2">
         {enabledProviders().map((p) => {
           const allowed = p.platforms.some((x) => plan.platforms.includes(x));
           return allowed ? (
@@ -44,6 +43,31 @@ export default async function ContasPage({ searchParams }: PageProps<"/app/conta
           );
         })}
       </section>
+
+      {plan.platforms.includes("BLUESKY") ? (
+        <details className="mt-3 rounded-2xl border border-black/10 bg-white p-4 text-sm">
+          <summary className="cursor-pointer text-center font-medium hover:text-brand">Conectar Bluesky</summary>
+          <form action={connectBlueskyAction} className="mt-4 flex flex-col gap-3">
+            <p className="text-black/60">
+              O Bluesky conecta com uma <strong>senha de app</strong>, não com a sua senha normal. Crie uma no Bluesky em
+              Configurações › Privacidade e segurança › Senhas de app (pode apagar quando quiser). Não guardamos essa senha.
+            </p>
+            <label className="font-medium">Usuário
+              <input name="handle" required placeholder="voce.bsky.social" autoComplete="off"
+                className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 font-normal outline-none focus:border-brand" />
+            </label>
+            <label className="font-medium">Senha de app
+              <input name="appPassword" type="password" required placeholder="xxxx-xxxx-xxxx-xxxx" autoComplete="off"
+                className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 font-normal outline-none focus:border-brand" />
+            </label>
+            <button className="self-start rounded-full bg-brand px-5 py-2 font-medium text-white hover:bg-brand-dark">Conectar</button>
+          </form>
+        </details>
+      ) : (
+        <Link href="/app/plano" className="mt-3 block rounded-2xl border border-dashed border-black/15 p-4 text-center text-sm text-black/50">
+          Bluesky no plano Pro
+        </Link>
+      )}
 
       {accounts.length === 0 ? (
         <p className="mt-8 text-sm text-black/60">Nenhuma conta conectada nesta empresa ainda.</p>

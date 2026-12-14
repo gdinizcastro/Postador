@@ -9,6 +9,8 @@ import { cancelPost, createPost, PostError, reschedulePost, retryPost } from "@/
 import { closeQueue, publishQueue } from "@/lib/queue";
 import { processPost, reconcile, RetryableError } from "@/worker/process-post";
 import { Readable } from "node:stream";
+import { decrypt } from "@/lib/crypto";
+import { loadAccount } from "@/lib/social";
 import { apiError, cleanup, fileExists, happyRoutes, mockFetch, restoreFetch, seedMedia, seedWorkspace } from "./helpers";
 
 const createdPosts: string[] = [];
@@ -157,6 +159,32 @@ test("validações ao agendar: X até 280 caracteres, conta de outra empresa, li
     createdPosts.push(p.id);
   }
   await assert.rejects(createPost(s.workspace.id, { ...base, caption: "16º", accountIds: [s.accounts.FACEBOOK.id] }), LimitError);
+});
+
+test("validações ao agendar: Bluesky até 300, Threads até 500, YouTube só vídeo", async () => {
+  const s = await seedWorkspace({ plan: "FREE", platforms: ["BLUESKY", "THREADS", "YOUTUBE"] });
+  const image = await seedMedia(s.workspace.id);
+  const video = await seedMedia(s.workspace.id, "VIDEO");
+  const base = { companyId: s.company.id, createdById: s.user.id, scheduledAt: new Date(Date.now() + 3600_000) };
+  await assert.rejects(createPost(s.workspace.id, { ...base, mediaId: image.id, caption: "a".repeat(301), accountIds: [s.accounts.BLUESKY.id] }), /300/);
+  await assert.rejects(createPost(s.workspace.id, { ...base, mediaId: image.id, caption: "a".repeat(501), accountIds: [s.accounts.THREADS.id] }), /500/);
+  await assert.rejects(createPost(s.workspace.id, { ...base, mediaId: image.id, caption: "oi", accountIds: [s.accounts.YOUTUBE.id] }), /só aceita vídeo/);
+  // Plano grátis aceita as redes gratuitas; emojis contam como 1 no Bluesky.
+  const p = await createPost(s.workspace.id, { ...base, mediaId: video.id, caption: "👍🏽".repeat(300),
+    accountIds: [s.accounts.BLUESKY.id, s.accounts.YOUTUBE.id] });
+  createdPosts.push(p.id);
+});
+
+test("Threads: token perto de vencer é renovado antes de publicar", async () => {
+  const s = await seedWorkspace({ platforms: ["THREADS"] });
+  await db.socialAccount.update({ where: { id: s.accounts.THREADS.id }, data: { expiresAt: new Date(Date.now() + 3 * 24 * 3600_000) } });
+  const calls = mockFetch([[/refresh_access_token\?grant_type=th_refresh_token/, () => ({ access_token: "novo", expires_in: 5184000 })]]);
+  const acc = await loadAccount(await db.socialAccount.findUniqueOrThrow({ where: { id: s.accounts.THREADS.id } }));
+  assert.equal(calls.length, 1);
+  assert.equal(acc.accessToken, "novo");
+  const saved = await db.socialAccount.findUniqueOrThrow({ where: { id: s.accounts.THREADS.id } });
+  assert.equal(decrypt(saved.accessTokenEnc), "novo");
+  assert.ok(saved.expiresAt!.getTime() > Date.now() + 59 * 24 * 3600_000);
 });
 
 test("upload: grava no disco, recusa formato estranho e arquivo acima do limite", async () => {

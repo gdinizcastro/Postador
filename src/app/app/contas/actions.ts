@@ -3,12 +3,38 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { userMessageOf, withQuery } from "@/lib/action-result";
-import { disconnectAccount } from "@/lib/companies";
-import { requireWorkspace } from "@/lib/session";
+import { connectDiscoveredAccounts, disconnectAccount } from "@/lib/companies";
+import { PLANS } from "@/lib/plans";
+import { blueskyLogin } from "@/lib/social/bluesky";
+import { getActiveCompany, requireWorkspace } from "@/lib/session";
 
 export async function disconnectAccountAction(formData: FormData) {
   const { workspace } = await requireWorkspace();
   const erro = await userMessageOf(() => disconnectAccount(workspace.id, String(formData.get("id"))));
   revalidatePath("/app", "layout");
   redirect(withQuery("/app/contas", { erro, ok: erro ? null : "Conta desconectada." }));
+}
+
+// Bluesky não usa OAuth aqui: a pessoa informa o usuário e uma senha de app.
+export async function connectBlueskyAction(formData: FormData) {
+  const { workspace } = await requireWorkspace();
+  const company = await getActiveCompany(workspace.id);
+  if (!company) redirect("/app/empresas?primeira=1");
+  const plan = PLANS[workspace.plan];
+  if (!plan.platforms.includes("BLUESKY"))
+    redirect(withQuery("/app/contas", { erro: `Bluesky não está disponível no plano ${plan.label}.` }));
+
+  let result: Awaited<ReturnType<typeof connectDiscoveredAccounts>>;
+  try {
+    const found = await blueskyLogin(String(formData.get("handle") ?? ""), String(formData.get("appPassword") ?? ""));
+    result = await connectDiscoveredAccounts(workspace.id, company.id, [found]);
+  } catch (e) {
+    console.error("[connect:bluesky]", e);
+    redirect(withQuery("/app/contas", { erro: `Não foi possível conectar o Bluesky: ${(e as Error).message}` }));
+  }
+  revalidatePath("/app", "layout");
+  const skipped = result.skipped.map((s) => `${s.account.name} (${s.reason})`).join(" ");
+  redirect(withQuery("/app/contas", skipped
+    ? { erro: `Não conectada: ${skipped}` }
+    : { ok: `1 conta conectada: ${result.accepted[0].name}.` }));
 }

@@ -7,6 +7,8 @@ import { PLANS, type PlanLimits } from "./plans";
 import { decrypt } from "./crypto";
 import { saveDiscoveredAccounts } from "./social";
 import { tiktokRevoke } from "./social/tiktok";
+import { blueskyLogout, BLUESKY_ENTRYWAY } from "./social/bluesky";
+import { youtubeRevoke } from "./social/youtube";
 import type { DiscoveredAccount } from "./social/types";
 
 export class NotFoundError extends Error {
@@ -74,12 +76,17 @@ export async function disconnectAccount(workspaceId: string, accountId: string) 
   const acc = await db.socialAccount.findFirst({ where: { id: accountId, company: { workspaceId } } });
   if (!acc) throw new NotFoundError("Conta não encontrada.");
   await db.socialAccount.delete({ where: { id: acc.id } });
-  // No TikTok, revoga a autorização se nenhuma outra empresa usa a mesma conta
+  // TikTok e YouTube: revoga a autorização se nenhuma outra empresa usa a mesma conta
   // (revogar derruba todos os tokens daquele usuário no app). Falha aqui não impede desconectar.
-  if (acc.platform === "TIKTOK") {
-    const stillUsed = await db.socialAccount.count({ where: { platform: "TIKTOK", externalId: acc.externalId } });
-    if (!stillUsed) await tiktokRevoke(decrypt(acc.accessTokenEnc)).catch(() => {});
+  if (acc.platform === "TIKTOK" || acc.platform === "YOUTUBE") {
+    const stillUsed = await db.socialAccount.count({ where: { platform: acc.platform, externalId: acc.externalId } });
+    if (stillUsed) return;
+    if (acc.platform === "TIKTOK") await tiktokRevoke(decrypt(acc.accessTokenEnc)).catch(() => {});
+    else await youtubeRevoke(decrypt(acc.refreshTokenEnc ?? acc.accessTokenEnc)).catch(() => {});
   }
+  // Bluesky: cada conexão tem sua própria sessão; encerra a desta.
+  if (acc.platform === "BLUESKY" && acc.refreshTokenEnc)
+    await blueskyLogout(acc.serviceUrl || BLUESKY_ENTRYWAY, decrypt(acc.refreshTokenEnc)).catch(() => {});
 }
 
 const key = (a: { platform: string; externalId: string }) => `${a.platform}:${a.externalId}`;

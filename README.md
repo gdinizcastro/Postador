@@ -1,6 +1,6 @@
 # Postador.site
 
-SaaS para agendar e publicar fotos e vídeos no **Instagram, Facebook (Páginas), TikTok e X** a partir de um painel único. Cada rede é publicada de forma independente (Facebook e Instagram usam chamadas separadas).
+SaaS para agendar e publicar fotos e vídeos no **Instagram, Facebook (Páginas), TikTok, YouTube, Threads e Bluesky** (o X tem integração pronta, mas fica escondido: `X_ENABLED`) a partir de um painel único. Cada rede é publicada de forma independente (Facebook e Instagram usam chamadas separadas).
 
 ## Stack
 
@@ -22,7 +22,7 @@ src/app/(auth)/            /entrar e /cadastrar
 src/app/app/               painel logado (/app, /app/plano)
 src/app/api/auth/          rotas do Better Auth
 src/app/api/webhooks/      webhook do Mercado Pago
-src/app/media/[file]       mídia pública (Instagram/TikTok baixam daqui)
+src/app/media/[file]       mídia pública (Instagram/Threads/TikTok baixam daqui)
 src/lib/plans.ts           limites de cada plano (Grátis / Pro)
 src/lib/limits.ts          checagens de limite (empresas, contas, publicações/mês)
 src/lib/social/            publicação por rede (portada do protótipo) + OAuth
@@ -79,6 +79,9 @@ Os tokens são criptografados ao salvar. Depois de conferir no painel, apague o 
 
 - **Meta:** App Review das permissões e verificação da empresa.
 - **TikTok:** auditoria do app (sem ela os posts saem privados) e verificação do domínio para fotos.
-- **X:** a API cobra por uso; por isso o X fica só no plano Pro.
+- **Threads:** no app da Meta, adicionar o caso de uso "Acessar a API do Threads" (permissões `threads_basic` e `threads_content_publish`). Redirect: `https://postador.site/api/connect/threads/callback`; desinstalar: `/api/connect/threads/deauthorize`; exclusão: `/api/connect/threads/data-deletion`. Sem App Review só conectam os testadores do Threads.
+- **YouTube:** no Google Cloud, ativar a "YouTube Data API v3", criar cliente OAuth (Aplicativo da Web) com redirect `https://postador.site/api/connect/youtube/callback` e escopos `youtube.upload` e `youtube.readonly` na tela de consentimento. Cota padrão: 100 envios de vídeo por dia somando todos os clientes (aumento pelo formulário de auditoria). Para passar de 100 usuários, verificar o app OAuth no Google. Só vídeo.
+- **Bluesky:** nada a configurar no servidor; o cliente conecta com usuário e senha de app. Texto até 300 caracteres; fotos acima de 1 MB são reduzidas automaticamente (sharp).
+- **X:** a API cobra por uso; por isso o X fica só no plano Pro e escondido (`X_ENABLED`).
 - **Mercado Pago:** configurar o webhook `https://postador.site/api/webhooks/mercadopago` (evento de assinaturas) e o `MERCADOPAGO_WEBHOOK_SECRET`.
 - **Legendas com IA (Claude):** criar a chave em https://platform.claude.com/settings/keys e colocar em `ANTHROPIC_API_KEY`. Limite de usos por mês em `src/lib/plans.ts` (`aiCaptionsPerMonth`); teto geral opcional em `AI_GLOBAL_MONTHLY_LIMIT`. Defina também um limite de gasto mensal no Console da Claude.

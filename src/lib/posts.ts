@@ -6,6 +6,8 @@ import { releaseMedia } from "./media";
 import { enqueuePost, removePostJob } from "./queue";
 import type { PublishOptions } from "./social/types";
 import { ACTIVE_PLATFORMS } from "./features";
+import { BLUESKY_MAX_CHARS, graphemeLength } from "./social/bluesky";
+import { THREADS_MAX_CHARS } from "./social/threads";
 
 export class PostError extends Error {
   constructor(message: string) {
@@ -45,6 +47,11 @@ export async function createPost(workspaceId: string, input: CreatePostInput) {
   for (const a of accounts) {
     const text = input.captionOverrides?.[a.id]?.trim() || caption;
     if (a.platform === "X" && text.length > 280) throw new PostError(`O X aceita até 280 caracteres (${a.name}).`);
+    if (a.platform === "BLUESKY" && graphemeLength(text) > BLUESKY_MAX_CHARS)
+      throw new PostError(`O Bluesky aceita até ${BLUESKY_MAX_CHARS} caracteres (${a.name}).`);
+    if (a.platform === "THREADS" && [...text].length > THREADS_MAX_CHARS)
+      throw new PostError(`O Threads aceita até ${THREADS_MAX_CHARS} caracteres (${a.name}).`);
+    if (a.platform === "YOUTUBE" && media.kind !== "VIDEO") throw new PostError(`O YouTube só aceita vídeo (${a.name}).`);
     if (a.platform === "INSTAGRAM" && media.kind === "IMAGE" && media.mime !== "image/jpeg")
       throw new PostError("O Instagram só aceita fotos em JPEG.");
     if (a.platform === "TIKTOK" && media.kind === "IMAGE" && media.mime !== "image/jpeg")

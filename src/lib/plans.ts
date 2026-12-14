@@ -23,7 +23,7 @@ export const PLANS: Record<Plan, PlanLimits> = {
     maxUploadMB: 50,
     aiCaptionsPerMonth: 10,
     // X cobra por uso da API, por isso fica só no plano pago (e hoje está desligado: X_ENABLED).
-    platforms: ["FACEBOOK", "INSTAGRAM", "TIKTOK"],
+    platforms: ["FACEBOOK", "INSTAGRAM", "TIKTOK", "YOUTUBE", "THREADS", "BLUESKY"],
   },
   PRO: {
     label: "Pro",
@@ -33,7 +33,7 @@ export const PLANS: Record<Plan, PlanLimits> = {
     maxScheduledPerMonth: Infinity,
     maxUploadMB: 500,
     aiCaptionsPerMonth: 300,
-    platforms: (["FACEBOOK", "INSTAGRAM", "TIKTOK", "X"] as Platform[]).filter(isPlatformActive),
+    platforms: (["FACEBOOK", "INSTAGRAM", "TIKTOK", "YOUTUBE", "THREADS", "BLUESKY", "X"] as Platform[]).filter(isPlatformActive),
   },
 };
 

@@ -17,7 +17,11 @@ export async function jfetch<T = any>(url: string, opts?: RequestInit): Promise<
   // TikTok devolve error.code = "ok" em respostas de sucesso.
   const apiError = j.error && !(typeof j.error === "object" && j.error.code === "ok") ? j.error : null;
   if (!r.ok || apiError) {
-    let msg = (apiError && (apiError.message || apiError.code)) || j.error_description || j.detail || j.raw || `HTTP ${r.status}`;
+    // Bluesky (XRPC) devolve { error: "ExpiredToken", message: "..." }; o Threads usa error_message.
+    if (typeof apiError === "string" && j.message) {
+      throw new Error(j.message.includes(apiError) ? j.message : `${apiError}: ${j.message}`);
+    }
+    let msg = (apiError && (apiError.message || apiError.code)) || j.error_description || j.error_message || j.detail || j.raw || `HTTP ${r.status}`;
     if (typeof msg !== "string") msg = JSON.stringify(msg);
     // Inclui o código do erro (ex.: unaudited_client_can_only_post_to_private_accounts) quando a mensagem é genérica.
     if (apiError && typeof apiError.code === "string" && apiError.message && !msg.includes(apiError.code)) msg = `${apiError.code}: ${msg}`;
