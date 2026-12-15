@@ -5,7 +5,7 @@ export function LegalPage({ title, children }: { title: string; children: React.
   return (
     <article className="mx-auto max-w-3xl px-6 py-14 leading-relaxed text-black/80 [&_h2]:mt-10 [&_h2]:mb-3 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-ink [&_p]:mb-4 [&_ul]:mb-4 [&_ul]:list-disc [&_ul]:pl-6 [&_li]:mb-1.5 [&_a]:text-brand [&_a]:underline">
       <div className="mb-6 flex items-center gap-3">
-        <AppIcon size={56} />
+        <AppIcon size={72} />
         <span className="text-xl font-semibold text-ink">{LEGAL.product}</span>
       </div>
       <h1 className="text-4xl font-bold text-ink">{title}</h1>
