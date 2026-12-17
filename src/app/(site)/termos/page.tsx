@@ -48,7 +48,7 @@ export default function Termos() {
       <h2>5. Planos e pagamento</h2>
       <ul>
         <li>O plano <strong>{PLANS.FREE.label}</strong> é gratuito e tem limites de uso exibidos na página de <Link href="/precos">preços</Link>.</li>
-        <li>O plano <strong>{PLANS.PRO.label}</strong> custa {formatBRL(PLANS.PRO.priceBRL)} por mês, cobrado de forma recorrente pelo Mercado Pago até você cancelar.</li>
+        <li>O plano <strong>{PLANS.PRO.label}</strong> custa {formatBRL(PLANS.PRO.priceBRL)} por mês, cobrado de forma recorrente pelo Mercado Pago até você cancelar. Na fatura do cartão, a cobrança aparece como <strong>{LEGAL.billingName}</strong>.</li>
         <li>Você pode cancelar quando quiser no painel. O acesso Pro continua até o fim do período já pago e depois a conta volta ao plano grátis. Não há multa.</li>
         <li>Na primeira contratação, você pode desistir em até 7 dias e receber o valor de volta, conforme o Código de Defesa do Consumidor (art. 49).</li>
         <li>Preços e limites podem mudar; avisaremos com pelo menos 30 dias de antecedência quem já for assinante.</li>

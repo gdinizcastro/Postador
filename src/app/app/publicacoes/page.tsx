@@ -68,7 +68,7 @@ export default async function PublicacoesPage({ searchParams }: PageProps<"/app/
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Publicações</h1>
         <Link href={`/app/publicacoes/nova${company ? `?empresa=${company.id}` : ""}`}
-          className="rounded-full bg-brand px-5 py-2 text-sm font-medium text-white hover:bg-brand-dark">
+          className="rounded-xl bg-brand font-semibold px-5 py-2 text-sm font-medium text-white hover:bg-brand-dark">
           Nova publicação
         </Link>
       </div>
@@ -222,7 +222,7 @@ async function Failed({ targetWhere, back }: { targetWhere: Prisma.PostTargetWhe
                   <input type="hidden" name="postId" value={t.postId} />
                   <input type="hidden" name="targetId" value={t.id} />
                   <input type="hidden" name="back" value={back} />
-                  <button disabled={t.post.status === "PUBLISHING"} className="rounded-full bg-brand px-4 py-1.5 text-xs font-medium text-white hover:bg-brand-dark disabled:opacity-50">Tentar de novo</button>
+                  <button disabled={t.post.status === "PUBLISHING"} className="rounded-xl bg-brand font-semibold px-4 py-1.5 text-xs font-medium text-white hover:bg-brand-dark disabled:opacity-50">Tentar de novo</button>
                 </form>
                 {canCancel && (
                   <form action={cancelAction}>

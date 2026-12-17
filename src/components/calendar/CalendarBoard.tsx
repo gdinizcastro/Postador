@@ -215,7 +215,7 @@ function EventDetails({ event, back, onClose }: { event: CalendarEvent; back: st
             <form action={retryAction}>
               <input type="hidden" name="postId" value={event.id} />
               <input type="hidden" name="back" value={back} />
-              <button className="rounded-full bg-brand px-4 py-1.5 text-xs font-medium text-white hover:bg-brand-dark">Tentar de novo</button>
+              <button className="rounded-xl bg-brand font-semibold px-4 py-1.5 text-xs font-medium text-white hover:bg-brand-dark">Tentar de novo</button>
             </form>
           )}
           {event.canCancel && (

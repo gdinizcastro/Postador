@@ -186,7 +186,7 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, m
 
       {error && <p className="text-sm text-red-600">{error}</p>}
       {hasTikTok && <TikTokDeclaration brandedContent={tiktok.commercial && tiktok.brandedContent} />}
-      <button disabled={!!busy || !!tiktokBlock} title={tiktokBlock ?? undefined} className="rounded-full bg-brand py-2.5 font-medium text-white hover:bg-brand-dark disabled:opacity-60">
+      <button disabled={!!busy || !!tiktokBlock} title={tiktokBlock ?? undefined} className="rounded-xl bg-brand font-semibold py-2.5 font-medium text-white hover:bg-brand-dark disabled:opacity-60">
         {busy ?? (when === "now" ? "Publicar agora" : "Agendar publicação")}
       </button>
     </form>

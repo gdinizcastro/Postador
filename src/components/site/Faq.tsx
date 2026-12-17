@@ -1,0 +1,36 @@
+import { LEGAL } from "@/lib/legal";
+import { PLANS } from "@/lib/plans";
+
+const ITEMS = [
+  { q: "O plano Grátis é grátis mesmo?", a: "Sim. Não pede cartão e não expira. Você só paga se quiser passar para o Pro.", open: true },
+  {
+    q: "Como aparece a cobrança no cartão?",
+    a: `O ${PLANS.PRO.label} é cobrado todo mês pelo Mercado Pago. Na fatura, a cobrança aparece como “${LEGAL.billingName}”, a empresa responsável pelo ${LEGAL.product}.`,
+    open: true,
+  },
+  { q: "Posso cancelar quando quiser?", a: "Sim, sem multa. Cancele na tela Plano. Você continua no Pro até o fim do mês pago e depois volta para o Grátis." },
+  { q: "Facebook e Instagram saem juntos?", a: "Saem na mesma hora, mas cada um é publicado direto na sua rede, sem o recurso de compartilhar do Facebook." },
+  { q: "O Instagram precisa ser conta profissional?", a: "Sim. A Meta só permite publicar por aplicativos em contas profissionais (Criador ou Empresa) ligadas a uma Página do Facebook." },
+  { q: "Meus dados ficam seguros?", a: "Não guardamos a senha das suas redes. As permissões de acesso ficam criptografadas e você pode desconectar a qualquer momento." },
+];
+
+export function Faq() {
+  return (
+    <section id="duvidas" className="scroll-mt-6 bg-white">
+      <div className="mx-auto max-w-3xl px-6 py-24">
+        <h2 className="text-center text-4xl font-black tracking-tight">Dúvidas frequentes</h2>
+        <div className="mt-10 flex flex-col gap-3">
+          {ITEMS.map((f) => (
+            <details key={f.q} open={f.open} className="group rounded-2xl bg-paper px-6 py-5">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-bold [&::-webkit-details-marker]:hidden">
+                {f.q}
+                <span className="text-2xl font-normal text-brand transition-transform group-open:rotate-45" aria-hidden>+</span>
+              </summary>
+              <p className="mt-2.5 leading-relaxed text-black/65">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -36,7 +36,7 @@ export default async function EmpresasPage({ searchParams }: PageProps<"/app/emp
         ) : (
           <form action={createCompanyAction} className="mt-3 flex gap-3">
             <input name="name" required minLength={2} maxLength={80} placeholder="Ex.: Padaria da Ana" className={input} />
-            <button className="shrink-0 rounded-full bg-brand px-5 py-2 font-medium text-white hover:bg-brand-dark">Criar</button>
+            <button className="shrink-0 rounded-xl bg-brand font-semibold px-5 py-2 font-medium text-white hover:bg-brand-dark">Criar</button>
           </form>
         )}
       </section>

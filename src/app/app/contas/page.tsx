@@ -64,7 +64,7 @@ export default async function ContasPage({ searchParams }: PageProps<"/app/conta
               <input name="appPassword" type="password" required placeholder="xxxx-xxxx-xxxx-xxxx" autoComplete="off"
                 className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 font-normal outline-none focus:border-brand" />
             </label>
-            <button className="self-start rounded-full bg-brand px-5 py-2 font-medium text-white hover:bg-brand-dark">Conectar</button>
+            <button className="self-start rounded-xl bg-brand font-semibold px-5 py-2 font-medium text-white hover:bg-brand-dark">Conectar</button>
           </form>
         </details>
       ) : (

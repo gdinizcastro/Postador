@@ -21,3 +21,15 @@ export const PLATFORM_COLOR: Record<Platform, string> = {
   YOUTUBE: "bg-red-50 text-red-800",
   PINTEREST: "bg-rose-50 text-rose-800",
 };
+
+// Selo de cada rede no site e no painel: sigla + cor da marca (sem usar os logotipos das redes).
+export const PLATFORM_BADGE: Record<Platform, { short: string; hex: string }> = {
+  INSTAGRAM: { short: "IG", hex: "#D6246E" },
+  FACEBOOK: { short: "FB", hex: "#1877F2" },
+  TIKTOK: { short: "TT", hex: "#111111" },
+  YOUTUBE: { short: "YT", hex: "#E62117" },
+  PINTEREST: { short: "PI", hex: "#BD081C" },
+  THREADS: { short: "TH", hex: "#333A44" },
+  BLUESKY: { short: "BS", hex: "#1185FE" },
+  X: { short: "X", hex: "#000000" },
+};
