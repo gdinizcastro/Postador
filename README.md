@@ -1,6 +1,6 @@
 # Postador.site
 
-SaaS para agendar e publicar fotos e vídeos no **Instagram, Facebook (Páginas), TikTok, YouTube, Threads e Bluesky** (o X tem integração pronta, mas fica escondido: `X_ENABLED`) a partir de um painel único. Cada rede é publicada de forma independente (Facebook e Instagram usam chamadas separadas).
+SaaS para agendar e publicar fotos e vídeos no **Instagram, Facebook (Páginas), TikTok, YouTube, Pinterest, Threads e Bluesky** (o X tem integração pronta, mas fica escondido: `X_ENABLED`) a partir de um painel único. Cada rede é publicada de forma independente (Facebook e Instagram usam chamadas separadas).
 
 ## Stack
 
@@ -81,6 +81,7 @@ Os tokens são criptografados ao salvar. Depois de conferir no painel, apague o 
 - **TikTok:** auditoria do app (sem ela os posts saem privados) e verificação do domínio para fotos.
 - **Threads:** no app da Meta, adicionar o caso de uso "Acessar a API do Threads" (permissões `threads_basic` e `threads_content_publish`). Redirect: `https://postador.site/api/connect/threads/callback`; desinstalar: `/api/connect/threads/deauthorize`; exclusão: `/api/connect/threads/data-deletion`. Sem App Review só conectam os testadores do Threads.
 - **YouTube:** no Google Cloud, ativar a "YouTube Data API v3", criar cliente OAuth (Aplicativo da Web) com redirect `https://postador.site/api/connect/youtube/callback` e escopos `youtube.upload` e `youtube.readonly` na tela de consentimento. Cota padrão: 100 envios de vídeo por dia somando todos os clientes (aumento pelo formulário de auditoria). Para passar de 100 usuários, verificar o app OAuth no Google. Só vídeo.
+- **Pinterest:** em developers.pinterest.com, criar o app (conta Business), redirect `https://postador.site/api/connect/pinterest/callback`, escopos `user_accounts:read`, `boards:read`, `boards:write`, `pins:read`, `pins:write`. Chaves em `PINTEREST_APP_ID`/`PINTEREST_APP_SECRET`. No acesso Trial deixe `PINTEREST_SANDBOX=true` (pins só visíveis para quem criou, sem vídeo); para clientes, pedir o acesso Standard (vídeo demo do OAuth + criação de pin) e trocar para `false` (os clientes reconectam a conta). Cada conta publica numa pasta escolhida em Contas.
 - **Bluesky:** nada a configurar no servidor; o cliente conecta com usuário e senha de app. Texto até 300 caracteres; fotos acima de 1 MB são reduzidas automaticamente (sharp).
 - **X:** a API cobra por uso; por isso o X fica só no plano Pro e escondido (`X_ENABLED`).
 - **Mercado Pago:** configurar o webhook `https://postador.site/api/webhooks/mercadopago` (evento de assinaturas) e o `MERCADOPAGO_WEBHOOK_SECRET`.

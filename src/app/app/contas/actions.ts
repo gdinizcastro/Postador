@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { userMessageOf, withQuery } from "@/lib/action-result";
-import { connectDiscoveredAccounts, disconnectAccount } from "@/lib/companies";
+import { connectDiscoveredAccounts, disconnectAccount, setPinterestBoard } from "@/lib/companies";
 import { PLANS } from "@/lib/plans";
 import { blueskyLogin } from "@/lib/social/bluesky";
 import { getActiveCompany, requireWorkspace } from "@/lib/session";
@@ -37,4 +37,15 @@ export async function connectBlueskyAction(formData: FormData) {
   redirect(withQuery("/app/contas", skipped
     ? { erro: `Não conectada: ${skipped}` }
     : { ok: `1 conta conectada: ${result.accepted[0].name}.` }));
+}
+
+// Pinterest: troca a pasta onde os pins desta conta são criados.
+export async function setPinterestBoardAction(formData: FormData) {
+  const { workspace } = await requireWorkspace();
+  let name = "";
+  const erro = await userMessageOf(async () => {
+    name = (await setPinterestBoard(workspace.id, String(formData.get("id")), String(formData.get("boardId")))).name;
+  }).catch((e: Error) => `Não foi possível trocar a pasta: ${e.message}`);
+  revalidatePath("/app/contas");
+  redirect(withQuery("/app/contas", { erro, ok: erro ? null : `Pinterest: os pins vão para a pasta "${name}".` }));
 }

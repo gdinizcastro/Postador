@@ -6,12 +6,13 @@ import { tiktokAuthUrl, tiktokCallback } from "./tiktok";
 import { newPkceVerifier, xAuthUrl, xCallback } from "./x";
 import { threadsAuthUrl, threadsCallback } from "./threads";
 import { youtubeAuthUrl, youtubeCallback, youtubeConfigured } from "./youtube";
+import { pinterestAuthUrl, pinterestCallback, pinterestConfigured } from "./pinterest";
 import type { DiscoveredAccount } from "./types";
 import { X_ENABLED } from "../features";
 import type { Platform } from "@/generated/prisma/enums";
 
 // Redes com login OAuth. O Bluesky conecta com senha de app (formulário em /app/contas).
-export type ProviderSlug = "meta" | "threads" | "tiktok" | "youtube" | "x";
+export type ProviderSlug = "meta" | "threads" | "tiktok" | "youtube" | "pinterest" | "x";
 
 export type Provider = {
   slug: ProviderSlug;
@@ -48,6 +49,12 @@ export const PROVIDERS: Record<ProviderSlug, Provider> = {
     configured: youtubeConfigured,
     start: (state) => youtubeAuthUrl(state),
     finish: (code) => youtubeCallback(code),
+  },
+  pinterest: {
+    slug: "pinterest", label: "Pinterest", platforms: ["PINTEREST"],
+    configured: pinterestConfigured,
+    start: (state) => pinterestAuthUrl(state),
+    finish: (code) => pinterestCallback(code),
   },
   x: {
     slug: "x", label: "X (Twitter)", platforms: ["X"], needsVerifier: true,

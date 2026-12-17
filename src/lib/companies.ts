@@ -5,7 +5,8 @@ import { db } from "./db";
 import { assertCanCreateCompany, LimitError } from "./limits";
 import { PLANS, type PlanLimits } from "./plans";
 import { decrypt } from "./crypto";
-import { saveDiscoveredAccounts } from "./social";
+import { loadAccount, saveDiscoveredAccounts } from "./social";
+import { listPinterestBoards, type PinterestBoard } from "./social/pinterest";
 import { tiktokRevoke } from "./social/tiktok";
 import { blueskyLogout, BLUESKY_ENTRYWAY } from "./social/bluesky";
 import { youtubeRevoke } from "./social/youtube";
@@ -68,7 +69,8 @@ export async function listAccounts(workspaceId: string, companyId: string) {
     where: { companyId },
     orderBy: [{ platform: "asc" }, { name: "asc" }],
     // Nunca devolve os tokens para a interface.
-    select: { id: true, platform: true, name: true, subtitle: true, externalId: true, expiresAt: true, createdAt: true },
+    select: { id: true, platform: true, name: true, subtitle: true, externalId: true, expiresAt: true, createdAt: true,
+      destinationId: true, destinationName: true },
   });
 }
 
@@ -141,4 +143,24 @@ export async function connectDiscoveredAccounts(workspaceId: string, companyId: 
   const selection = selectAccountsWithinPlan(PLANS[ws.plan], count, new Set(existing.map(key)), found);
   await saveDiscoveredAccounts(companyId, selection.accepted);
   return selection;
+}
+
+// Pinterest: pastas (boards) da conta, para escolher onde os pins são criados.
+async function pinterestAccountOrThrow(workspaceId: string, accountId: string) {
+  const sa = await db.socialAccount.findFirst({ where: { id: accountId, platform: "PINTEREST", company: { workspaceId } } });
+  if (!sa) throw new NotFoundError("Conta do Pinterest não encontrada.");
+  return sa;
+}
+
+export async function pinterestBoards(workspaceId: string, accountId: string): Promise<PinterestBoard[]> {
+  const acc = await loadAccount(await pinterestAccountOrThrow(workspaceId, accountId));
+  return listPinterestBoards(acc.accessToken);
+}
+
+export async function setPinterestBoard(workspaceId: string, accountId: string, boardId: string) {
+  const sa = await pinterestAccountOrThrow(workspaceId, accountId);
+  const board = (await listPinterestBoards((await loadAccount(sa)).accessToken)).find((b) => b.id === boardId);
+  if (!board) throw new NotFoundError("Pasta não encontrada nesta conta do Pinterest.");
+  await db.socialAccount.update({ where: { id: sa.id }, data: { destinationId: board.id, destinationName: board.name } });
+  return board;
 }

@@ -24,6 +24,11 @@ const schema = z.object({
   // YouTube: cliente OAuth do Google Cloud. Vazio = usa GOOGLE_CLIENT_ID/SECRET (login com Google).
   YOUTUBE_CLIENT_ID: z.string().optional(),
   YOUTUBE_CLIENT_SECRET: z.string().optional(),
+  // Pinterest: App ID e segredo do app em developers.pinterest.com.
+  PINTEREST_APP_ID: z.string().optional(),
+  PINTEREST_APP_SECRET: z.string().optional(),
+  // Acesso Trial só publica no Sandbox. Depois do acesso Standard aprovado, PINTEREST_SANDBOX=false.
+  PINTEREST_SANDBOX: z.string().optional(),
   X_CLIENT_ID: z.string().optional(),
   X_CLIENT_SECRET: z.string().optional(),
   // X desligado por padrão (API paga). "true" mostra o X no site de novo. Ver src/lib/features.ts.
