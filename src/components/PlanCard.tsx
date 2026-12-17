@@ -6,14 +6,13 @@ import { IconCheck } from "@/components/site/icons";
 export function planFeatures(plan: PlanLimits) {
   return [
     plan.maxCompanies === 1 ? "1 empresa" : `Até ${plan.maxCompanies} empresas`,
-    `Até ${plan.maxSocialAccounts} contas conectadas`,
+    Number.isFinite(plan.maxSocialAccounts) ? `Até ${plan.maxSocialAccounts} contas conectadas` : "Contas de redes sociais ilimitadas",
     Number.isFinite(plan.maxScheduledAtOnce)
       ? `${plan.maxScheduledAtOnce} agendamentos ao mesmo tempo (a vaga libera quando publica)`
       : "Agendamentos ilimitados (uso justo)",
     `${plan.aiCaptionsPerMonth} legendas com IA por mês`,
     `Arquivos de até ${plan.maxUploadMB} MB`,
     plan.platforms.map((p) => PLATFORM_LABEL[p]).join(", "),
-    ...(plan.upgradeBanner ? [] : ["Sem banner de propaganda"]),
   ];
 }
 
