@@ -6,7 +6,7 @@ export type PlanLimits = {
   label: string;
   priceBRL: number;
   maxCompanies: number;
-  maxSocialAccounts: number;
+  maxSocialAccounts: number; // Infinity = ilimitadas
   // Agendamentos simultâneos: cada post ainda não publicado ocupa 1 vaga (para 1 ou várias redes).
   // A vaga libera quando o post é publicado (ou cancelado). Infinity = sem limite (uso justo).
   maxScheduledAtOnce: number;
@@ -32,10 +32,10 @@ export const PLANS: Record<Plan, PlanLimits> = {
   PRO: {
     label: "Pro",
     priceBRL: Number(process.env.PRO_PRICE_BRL ?? 39.9),
-    maxCompanies: 5,
-    maxSocialAccounts: 30,
+    maxCompanies: 3,
+    maxSocialAccounts: Infinity, // contas de redes ilimitadas (uso justo)
     maxScheduledAtOnce: Infinity,
-    maxUploadMB: 500,
+    maxUploadMB: 250,
     aiCaptionsPerMonth: 300,
     platforms: (["FACEBOOK", "INSTAGRAM", "TIKTOK", "YOUTUBE", "THREADS", "BLUESKY", "PINTEREST", "X"] as Platform[]).filter(isPlatformActive),
     upgradeBanner: false,

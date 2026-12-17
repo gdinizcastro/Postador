@@ -100,7 +100,7 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/app/che
                 email={user.email}
                 submitLabel={chargesToday ? `Pagar ${formatBRL(pro.priceBRL)} e assinar` : "Assinar o Pro"}
                 action={subscribeProWithCard}
-                successUrl="/app/conta?ok=Pagamento+aprovado.+Seu+plano+Pro+est%C3%A1+ativo!"
+                successUrl="/app/obrigado"
               />
             ) : (
               <p className="text-sm text-black/60">Pagamento indisponível no momento. Tente de novo mais tarde.</p>

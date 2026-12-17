@@ -67,7 +67,7 @@ export function createProSubscriptionCheckout(workspaceId: string, payerEmail: s
       reason: "Postador.site Pro",
       external_reference: workspaceId,
       payer_email: payerEmail,
-      back_url: `${BASE_URL}/app/plano?retorno=1`,
+      back_url: `${BASE_URL}/app/obrigado`,
       status: "pending",
       auto_recurring: {
         frequency: 1,

@@ -38,7 +38,8 @@ export default async function ContasPage({ searchParams }: PageProps<"/app/conta
   const boards = new Map(await Promise.all(accounts.filter((a) => a.platform === "PINTEREST").map(async (a) =>
     [a.id, await pinterestBoards(workspace.id, a.id).catch(() => null)] as const)));
 
-  const usedPct = Math.min(100, Math.round((total / plan.maxSocialAccounts) * 100));
+  const unlimited = !Number.isFinite(plan.maxSocialAccounts);
+  const usedPct = unlimited ? 0 : Math.min(100, Math.round((total / plan.maxSocialAccounts) * 100));
   const blueskyAllowed = plan.platforms.includes("BLUESKY");
 
   return (
@@ -49,8 +50,8 @@ export default async function ContasPage({ searchParams }: PageProps<"/app/conta
           <p className="mt-1 text-sm text-black/60">Conecte as redes onde esta empresa vai publicar.</p>
         </div>
         <div className="w-60 rounded-2xl bg-white p-3.5 text-sm ring-1 ring-black/10">
-          <div className="flex justify-between"><span className="text-black/60">Contas no plano {plan.label}</span><strong>{total} / {plan.maxSocialAccounts}</strong></div>
-          <div className="mt-2 h-1.5 rounded-full bg-black/10"><div className="h-1.5 rounded-full bg-brand" style={{ width: `${usedPct}%` }} /></div>
+          <div className="flex justify-between"><span className="text-black/60">Contas no plano {plan.label}</span><strong>{unlimited ? `${total} (ilimitadas)` : `${total} / ${plan.maxSocialAccounts}`}</strong></div>
+          {!unlimited && <div className="mt-2 h-1.5 rounded-full bg-black/10"><div className="h-1.5 rounded-full bg-brand" style={{ width: `${usedPct}%` }} /></div>}
           <p className="mt-1.5 text-xs text-black/50">somando todas as empresas</p>
         </div>
       </div>

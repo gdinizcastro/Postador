@@ -10,7 +10,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       </div>
       <header className="bg-dots text-white">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4">
-          <Logo onDark />
+          <Logo onDark large />
           <nav className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[15px]">
             <Link href="/#vantagens" className="hidden text-white/75 hover:text-white md:inline">Vantagens</Link>
             <Link href="/#como-funciona" className="hidden text-white/75 hover:text-white md:inline">Como funciona</Link>
