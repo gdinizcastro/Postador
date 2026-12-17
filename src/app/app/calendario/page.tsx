@@ -4,7 +4,8 @@ import { Flash } from "@/components/Flash";
 import type { Platform } from "@/generated/prisma/client";
 import { calendarRange, dayKeyOf, isDayKey, listCalendarEvents, rangeTitle, type CalendarView } from "@/lib/calendar";
 import { db } from "@/lib/db";
-import { PLATFORM_LABEL } from "@/lib/format";
+import { CompanyFilter, PlatformFilter } from "@/components/Filters";
+import { IconList, IconPlane } from "@/components/site/icons";
 import { getActiveCompany, requireWorkspace } from "@/lib/session";
 import { ACTIVE_PLATFORMS } from "@/lib/features";
 
@@ -51,33 +52,23 @@ export default async function CalendarioPage({ searchParams }: PageProps<"/app/c
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Calendário</h1>
+        <h1 className="text-2xl font-black tracking-tight">Calendário</h1>
         <div className="flex items-center gap-2">
-          <Link href={`/app/publicacoes${company ? `?empresa=${company.id}` : ""}`} className="rounded-full border border-black/15 px-4 py-2 text-sm font-medium hover:border-brand">
-            Ver em lista
+          <Link href={`/app/publicacoes${company ? `?empresa=${company.id}` : ""}`} className="inline-flex items-center gap-2 rounded-xl border border-black/15 bg-white px-4 py-2.5 text-sm font-semibold hover:border-brand">
+            <IconList className="size-4" /> Ver em lista
           </Link>
           <Link href={`/app/publicacoes/nova${company ? `?empresa=${company.id}` : ""}`}
-            className="rounded-xl bg-brand font-semibold px-5 py-2 text-sm font-medium text-white hover:bg-brand-dark">
-            Nova publicação
+            className="cta inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-dark">
+            <IconPlane /> Nova publicação
           </Link>
         </div>
       </div>
 
       <Flash ok={sp.ok} erro={sp.erro} />
 
-      <div className="mt-6 flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-black/60">Empresa:</span>
-        <Link href={href({ empresa: "todas" })} className={!company ? "font-semibold text-brand" : "hover:text-brand"}>Todas</Link>
-        {companies.map((c) => (
-          <Link key={c.id} href={href({ empresa: c.id })} className={company?.id === c.id ? "font-semibold text-brand" : "hover:text-brand"}>{c.name}</Link>
-        ))}
-      </div>
-      <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-black/60">Rede:</span>
-        <Link href={href({ rede: undefined })} className={!platform ? "font-semibold text-brand" : "hover:text-brand"}>Todas</Link>
-        {PLATFORMS.map((p) => (
-          <Link key={p} href={href({ rede: p })} className={platform === p ? "font-semibold text-brand" : "hover:text-brand"}>{PLATFORM_LABEL[p]}</Link>
-        ))}
+      <div className="mt-6 space-y-3">
+        <PlatformFilter platforms={PLATFORMS} active={platform} hrefFor={(p) => href({ rede: p })} />
+        <CompanyFilter companies={companies} activeId={company?.id} hrefFor={(id) => href({ empresa: id })} />
       </div>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
