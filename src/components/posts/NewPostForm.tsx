@@ -1,6 +1,8 @@
 "use client";
 
 import { instagramFrame } from "@/lib/social/instagram-frame";
+import { allowedFormats, FORMAT_LABEL } from "@/lib/social/formats";
+import type { MetaFormat } from "@/lib/social/types";
 
 import { useState } from "react";
 import { createPostAction } from "@/app/app/publicacoes/actions";
@@ -34,6 +36,7 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, m
   const [preview, setPreview] = useState<string | null>(null);
   const [videoSec, setVideoSec] = useState<number | null>(null);
   const [imageSize, setImageSize] = useState<{ width: number; height: number } | null>(null);
+  const [formats, setFormats] = useState<Partial<Record<"FACEBOOK" | "INSTAGRAM", MetaFormat>>>({});
 
   // Prévia do arquivo escolhido (e duração do vídeo, para conferir o limite do TikTok).
   function pickFile(f: File | null) {
@@ -58,6 +61,13 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, m
   const tiktokBlock = hasTikTok ? tiktokBlockReason(tiktok, tiktokInfos, tiktokAccounts, isVideo ? videoSec : null) : null;
 
   const chosenPlatforms = [...new Set(chosen.map((a) => a.platform))];
+  // Formato no Facebook e no Instagram (feed, Reels ou Story), conforme foto ou vídeo.
+  const metaPlatforms = (["FACEBOOK", "INSTAGRAM"] as const).filter((p) => chosenPlatforms.includes(p));
+  const formatOf = (p: "FACEBOOK" | "INSTAGRAM") => {
+    const allowed = allowedFormats(p, isVideo ? "VIDEO" : "IMAGE");
+    const f = formats[p];
+    return f && allowed.includes(f) ? f : allowed[0];
+  };
 
   // Aplica o que a IA devolveu: legenda principal e, com mais de uma rede, uma versão por conta.
   function applyAi(mode: "GENERATE" | "ADAPT" | "FIX", r: { main: string; perPlatform: Partial<Record<Platform, string>> }) {
@@ -98,6 +108,7 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, m
           allowComment: tiktok.allowComment, allowDuet: isVideo && tiktok.allowDuet, allowStitch: isVideo && tiktok.allowStitch,
           brandOrganic: tiktok.commercial && tiktok.brandOrganic, brandedContent: tiktok.commercial && tiktok.brandedContent,
         } : undefined,
+        formats: Object.fromEntries(metaPlatforms.map((p) => [p, formatOf(p)])),
       });
       if (res?.error) throw new Error(res.error);
     } catch (err) {
@@ -181,6 +192,38 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, m
             </div>
           )}
         </div>
+      )}
+
+      {file && metaPlatforms.length > 0 && (
+        <fieldset className="text-sm">
+          <legend className="font-medium">Formato</legend>
+          <div className="mt-2 flex flex-col gap-2">
+            {metaPlatforms.map((p) => (
+              <div key={p} className="flex flex-wrap items-center gap-2">
+                <PlatformIcon platform={p} size="sm" />
+                <span className="w-20 font-medium">{PLATFORM_LABEL[p]}</span>
+                {allowedFormats(p, isVideo ? "VIDEO" : "IMAGE").map((f) => (
+                  <button key={f} type="button" onClick={() => setFormats((o) => ({ ...o, [p]: f }))}
+                    className={`rounded-full border px-3 py-1 text-xs font-semibold ${formatOf(p) === f ? "border-brand bg-brand text-white" : "border-black/15 hover:border-brand"}`}>
+                    {p === "INSTAGRAM" && f === "REELS" ? "Reels (feed)" : FORMAT_LABEL[f]}
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
+          {metaPlatforms.some((p) => formatOf(p) === "STORY") && (
+            <p className="mt-2 text-xs text-black/55">Story não leva legenda e some depois de 24 horas. Melhor em pé (9:16).</p>
+          )}
+          {metaPlatforms.some((p) => formatOf(p) === "REELS") && isVideo && (
+            <p className="mt-2 text-xs text-black/55">Reels: vídeo em pé (9:16). No Facebook, de 3 a 90 segundos.</p>
+          )}
+          {isVideo && videoSec !== null && formatOf("FACEBOOK") === "REELS" && metaPlatforms.includes("FACEBOOK") && (videoSec < 3 || videoSec > 90) && (
+            <p className="mt-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900">Este vídeo tem {Math.round(videoSec)} s: o Reels do Facebook aceita de 3 a 90 segundos.</p>
+          )}
+        </fieldset>
+      )}
+      {file && isVideo && chosenPlatforms.includes("YOUTUBE") && (
+        <p className="-mt-3 text-xs text-black/55">YouTube: vídeo em pé ou quadrado de até 3 minutos vira Short automaticamente.</p>
       )}
 
       {hasTikTok && (

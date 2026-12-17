@@ -56,10 +56,11 @@ export async function processPost(postId: string, opts: { lastAttempt: boolean }
     try {
       const acc = await loadAccount(t.socialAccount);
       // Instagram: foto ajustada para a proporção aceita (e convertida para JPEG) numa cópia temporária.
-      const ig = acc.platform === "INSTAGRAM" ? await prepareInstagramImage(media) : null;
+      const opts = (t.options ?? {}) as PublishOptions;
+      const ig = acc.platform === "INSTAGRAM" ? await prepareInstagramImage(media, { story: opts.format === "STORY" }) : null;
       let r;
       try {
-        r = await publishTo(acc, ig?.media ?? media, t.captionOverride ?? post.caption, (t.options ?? {}) as PublishOptions);
+        r = await publishTo(acc, ig?.media ?? media, t.captionOverride ?? post.caption, opts);
       } finally {
         await ig?.cleanup();
       }

@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import { BASE_URL, env } from "../env";
 import { form, jfetch, sleep } from "./http";
-import type { ConnectedAccount, DiscoveredAccount, MediaFile, PublishResult } from "./types";
+import type { ConnectedAccount, DiscoveredAccount, MediaFile, MetaFormat, PublishResult } from "./types";
 
 const V = "v23.0"; // conferir a versão atual da Graph API ao subir para produção
 const GRAPH = `https://graph.facebook.com/${V}`;
@@ -53,27 +53,81 @@ export async function metaCallback(code: string): Promise<DiscoveredAccount[]> {
   return found;
 }
 
-export async function publishFacebook(acc: ConnectedAccount, media: MediaFile, caption: string): Promise<PublishResult> {
+// Envia o vídeo para o upload_url do Facebook (rupload) em uma requisição só.
+async function ruploadVideo(uploadUrl: string, accessToken: string, media: MediaFile) {
+  const data = fs.readFileSync(media.path);
+  await jfetch(uploadUrl, {
+    method: "POST",
+    headers: { Authorization: `OAuth ${accessToken}`, offset: "0", file_size: String(data.length), "Content-Type": "application/octet-stream" },
+    body: data,
+  });
+}
+
+// Espera o Facebook processar o vídeo (Reels e Stories) antes de publicar.
+async function waitVideoReady(videoId: string, accessToken: string) {
+  for (let i = 0; i < 90; i++) { // até ~7,5 min
+    const s = await jfetch(`${GRAPH}/${videoId}?${form({ fields: "status", access_token: accessToken })}`);
+    const st = s.status ?? {};
+    if (st.video_status === "error" || st.processing_phase?.status === "error")
+      throw new Error(`O Facebook recusou o vídeo: ${st.processing_phase?.error?.message ?? st.video_status}`);
+    if (st.uploading_phase?.status === "complete" && st.processing_phase?.status !== "in_progress") return;
+    await sleep(5000);
+  }
+  throw new Error("O Facebook demorou demais para processar o vídeo.");
+}
+
+export async function publishFacebook(acc: ConnectedAccount, media: MediaFile, caption: string, format: MetaFormat = "FEED"): Promise<PublishResult> {
+  const page = acc.externalId, token = acc.accessToken;
+  if (format === "REELS") {
+    if (media.kind !== "video") throw new Error("Reels do Facebook só aceita vídeo.");
+    const init = await jfetch(`${GRAPH}/${page}/video_reels`, { method: "POST", body: form({ upload_phase: "start", access_token: token }) });
+    await ruploadVideo(init.upload_url, token, media);
+    await waitVideoReady(init.video_id, token);
+    await jfetch(`${GRAPH}/${page}/video_reels`, { method: "POST", body: form({
+      upload_phase: "finish", video_id: init.video_id, video_state: "PUBLISHED", description: caption, access_token: token }) });
+    return { message: `Reels publicado no Facebook (id ${init.video_id})`, url: `https://www.facebook.com/reel/${init.video_id}` };
+  }
+  if (format === "STORY") {
+    // Story não tem legenda: a imagem ou o vídeo vão sozinhos.
+    if (media.kind === "video") {
+      const init = await jfetch(`${GRAPH}/${page}/video_stories`, { method: "POST", body: form({ upload_phase: "start", access_token: token }) });
+      await ruploadVideo(init.upload_url, token, media);
+      await waitVideoReady(init.video_id, token);
+      const r = await jfetch(`${GRAPH}/${page}/video_stories`, { method: "POST", body: form({
+        upload_phase: "finish", video_id: init.video_id, access_token: token }) });
+      return { message: `Story publicado no Facebook (id ${r.post_id ?? init.video_id})` };
+    }
+    const fd = new FormData();
+    fd.append("access_token", token);
+    fd.append("published", "false");
+    fd.append("source", new Blob([fs.readFileSync(media.path)], { type: media.mime }), media.name);
+    const photo = await jfetch(`${GRAPH}/${page}/photos`, { method: "POST", body: fd });
+    const r = await jfetch(`${GRAPH}/${page}/photo_stories`, { method: "POST", body: form({ photo_id: photo.id, access_token: token }) });
+    return { message: `Story publicado no Facebook (id ${r.post_id ?? photo.id})` };
+  }
   const fd = new FormData();
-  fd.append("access_token", acc.accessToken);
+  fd.append("access_token", token);
   fd.append("source", new Blob([fs.readFileSync(media.path)], { type: media.mime }), media.name);
   if (media.kind === "video") {
     fd.append("description", caption);
-    const r = await jfetch(`${GRAPH_VIDEO}/${acc.externalId}/videos`, { method: "POST", body: fd });
-    return { message: `Vídeo enviado ao Facebook (id ${r.id})`, url: `https://www.facebook.com/${acc.externalId}/videos/${r.id}` };
+    const r = await jfetch(`${GRAPH_VIDEO}/${page}/videos`, { method: "POST", body: fd });
+    return { message: `Vídeo enviado ao Facebook (id ${r.id})`, url: `https://www.facebook.com/${page}/videos/${r.id}` };
   }
   fd.append("caption", caption);
   fd.append("published", "true");
-  const r = await jfetch(`${GRAPH}/${acc.externalId}/photos`, { method: "POST", body: fd });
+  const r = await jfetch(`${GRAPH}/${page}/photos`, { method: "POST", body: fd });
   return { message: `Foto publicada no Facebook (id ${r.post_id || r.id})`, url: `https://www.facebook.com/${r.post_id || r.id}` };
 }
 
-export async function publishInstagram(acc: ConnectedAccount, media: MediaFile, caption: string): Promise<PublishResult> {
+export async function publishInstagram(acc: ConnectedAccount, media: MediaFile, caption: string, format: MetaFormat = "FEED"): Promise<PublishResult> {
   if (!media.url.startsWith("https://"))
     throw new Error("O Instagram precisa baixar a mídia de uma URL pública HTTPS (PUBLIC_BASE_URL).");
-  const body: Record<string, string> = { caption, access_token: acc.accessToken };
+  const story = format === "STORY";
+  // Story não tem legenda. Vídeo no feed do Instagram é sempre Reels.
+  const body: Record<string, string> = story ? { access_token: acc.accessToken } : { caption, access_token: acc.accessToken };
+  if (story) body.media_type = "STORIES";
   if (media.kind === "video") {
-    body.media_type = "REELS";
+    if (!story) body.media_type = "REELS";
     body.video_url = media.url;
   } else {
     if (media.mime !== "image/jpeg") throw new Error("O Instagram aceita apenas JPEG para fotos.");
@@ -92,5 +146,6 @@ export async function publishInstagram(acc: ConnectedAccount, media: MediaFile, 
     method: "POST", body: form({ creation_id: c.id, access_token: acc.accessToken }) });
   // O link (permalink) vem numa consulta separada; se falhar, a publicação continua valendo.
   const link = await jfetch(`${GRAPH}/${p.id}?${form({ fields: "permalink", access_token: acc.accessToken })}`).catch(() => null);
-  return { message: `Publicado no Instagram (id ${p.id})`, url: link?.permalink };
+  const what = story ? "Story publicado" : media.kind === "video" ? "Reels publicado" : "Publicado";
+  return { message: `${what} no Instagram (id ${p.id})`, url: link?.permalink };
 }

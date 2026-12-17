@@ -72,8 +72,8 @@ export async function loadAccount(sa: SocialAccount): Promise<ConnectedAccount> 
 
 export async function publishTo(acc: ConnectedAccount, media: MediaFile, caption: string, opts: PublishOptions = {}): Promise<PublishResult> {
   switch (acc.platform) {
-    case "FACEBOOK": return publishFacebook(acc, media, caption);
-    case "INSTAGRAM": return publishInstagram(acc, media, caption);
+    case "FACEBOOK": return publishFacebook(acc, media, caption, opts.format);
+    case "INSTAGRAM": return publishInstagram(acc, media, caption, opts.format);
     case "TIKTOK": return publishTikTok(acc, media, caption, opts.tiktokPrivacy, opts.tiktok);
     case "X":
       if (caption.length > 280) throw new Error("O X aceita até 280 caracteres.");
