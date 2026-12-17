@@ -9,7 +9,7 @@ import type { PublishOptions } from "../lib/social/types";
 import { isActivePlan } from "../lib/plans";
 
 export const HELD_MESSAGE = "Não publicado: o teste grátis ou a assinatura terminou. Assine o Pro e clique em Tentar de novo.";
-export const DISABLED_MESSAGE = "Não publicado: a conta está desativada. Fale com contato@postador.site.";
+export const DISABLED_MESSAGE = "Não publicado: a conta está suspensa. Fale com contato@postador.site.";
 
 export class RetryableError extends Error {}
 

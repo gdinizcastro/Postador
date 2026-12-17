@@ -5,7 +5,7 @@ import { AdminError, getUserDetail, isAdminEmail } from "@/lib/admin";
 import { requireAdmin } from "@/lib/admin-session";
 import { formatDateTime } from "@/lib/format";
 import { PLANS } from "@/lib/plans";
-import { cancelSubscriptionAction, deleteUserAction, setActiveAction, setPlanAction } from "../../actions";
+import { cancelSubscriptionAction, deleteUserAction, impersonateAction, sendResetLinkAction, setActiveAction, setPlanAction } from "../../actions";
 
 export const metadata = { title: "Usuário" };
 export const dynamic = "force-dynamic";
@@ -32,20 +32,35 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <div className={box}>
           <h2 className="font-semibold">Acesso</h2>
           <dl className="mt-3 grid grid-cols-2 gap-y-1.5 text-sm">
-            <dt className="text-black/55">Situação</dt><dd>{u.banned ? <span className="font-semibold text-red-700">Desativado</span> : "Ativo"}</dd>
+            <dt className="text-black/55">Situação</dt><dd>{u.banned ? <span className="font-semibold text-red-700">Suspenso</span> : "Ativo"}</dd>
             <dt className="text-black/55">Cadastro</dt><dd>{formatDateTime(u.createdAt)}</dd>
             <dt className="text-black/55">Entra com</dt><dd>{u.accounts.map((a) => (a.providerId === "credential" ? "senha" : a.providerId)).join(", ") || "—"}</dd>
             <dt className="text-black/55">Duas etapas</dt><dd>{u.twoFactorEnabled ? "ativa" : "não"}</dd>
             <dt className="text-black/55">Último acesso</dt><dd>{u.sessions[0] ? formatDateTime(u.sessions[0].updatedAt) : "—"}</dd>
           </dl>
+          {!self && !isAdminEmail(u.email) && (
+            <div className="mt-4 flex flex-col gap-2">
+              <form action={impersonateAction}>
+                <input type="hidden" name="userId" value={u.id} />
+                <button disabled={!!u.banned} className="w-full rounded-xl bg-ink py-2 text-sm font-semibold text-white hover:bg-black disabled:opacity-40">Acessar conta do usuário</button>
+              </form>
+              <form action={sendResetLinkAction}>
+                <input type="hidden" name="userId" value={u.id} />
+                <button className="w-full rounded-xl border border-black/15 py-2 text-sm font-semibold hover:border-brand hover:text-brand">Enviar link para nova senha</button>
+              </form>
+              <p className="text-xs text-black/50">
+                Acessar abre o painel dele por até 1 hora, com uma faixa para voltar; fica registrado. O link de senha chega no e-mail dele e vale 1 hora.
+              </p>
+            </div>
+          )}
           {!self && (
             <form action={setActiveAction} className="mt-4">
               <input type="hidden" name="userId" value={u.id} />
               <input type="hidden" name="active" value={u.banned ? "1" : "0"} />
               <button className={`w-full rounded-xl py-2 text-sm font-semibold ${u.banned ? "bg-emerald-600 text-white" : "border border-red-300 text-red-700 hover:bg-red-50"}`}>
-                {u.banned ? "Ativar usuário" : "Desativar usuário"}
+                {u.banned ? "Reativar conta" : "Suspender conta (congelar)"}
               </button>
-              {!u.banned && <p className="mt-2 text-xs text-black/50">Desativado, ele não consegue entrar e os posts agendados ficam retidos. Nada é apagado.</p>}
+              {!u.banned && <p className="mt-2 text-xs text-black/50">Suspensa, a conta fica congelada: ele não consegue entrar, nada é publicado (os agendados ficam retidos) e nenhum dado é apagado. Dá para reativar quando quiser.</p>}
             </form>
           )}
         </div>

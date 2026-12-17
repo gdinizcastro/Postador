@@ -59,3 +59,11 @@ export async function requireActiveCompany() {
   if (!company) redirect("/app/empresas?primeira=1");
   return { ...ctx, company };
 }
+
+// Quando um administrador está dentro da conta do cliente ("acessar conta"): quem é o admin.
+export async function getImpersonator() {
+  const session = await auth.api.getSession({ headers: await headers() });
+  const adminId = session?.session.impersonatedBy;
+  if (!adminId) return null;
+  return db.user.findUnique({ where: { id: adminId }, select: { id: true, email: true, name: true } });
+}

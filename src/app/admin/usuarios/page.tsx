@@ -52,7 +52,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
                   <td className="px-4 py-3">
                     <Link href={`/admin/usuarios/${u.id}`} className="font-medium text-brand hover:underline">{u.name || "(sem nome)"}</Link>
                     <span className="block text-black/55">{u.email}</span>
-                    {u.banned && <span className="mt-1 inline-block rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">Desativado</span>}
+                    {u.banned && <span className="mt-1 inline-block rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">Suspenso</span>}
                   </td>
                   <td className="px-4 py-3">
                     {ws ? PLANS[ws.plan].label : "—"}

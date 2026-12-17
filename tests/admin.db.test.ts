@@ -122,3 +122,22 @@ test("apagar: some o usuário, o workspace, os posts e as mídias; não apaga a 
   assert.equal(fileExists(media.fileName), false);
   assert.equal(await publishQueue().getJob(post.id), undefined);
 });
+
+test("contas que mais usam: ordena pela proporção do limite e marca quem passou", async () => {
+  const heavyWs = await seedWorkspace();
+  const lightWs = await seedWorkspace();
+  const { HEAVY, heavyUsage } = await import("@/lib/admin");
+  await db.media.create({ data: { workspaceId: heavyWs.workspace.id, fileName: `heavy-${crypto.randomUUID()}.mp4`, mime: "video/mp4", kind: "VIDEO", size: 2_000_000_000 } });
+  await db.media.create({ data: { workspaceId: heavyWs.workspace.id, fileName: `heavy-${crypto.randomUUID()}.mp4`, mime: "video/mp4", kind: "VIDEO", size: 2_000_000_000 } });
+  await db.media.create({ data: { workspaceId: heavyWs.workspace.id, fileName: `heavy-${crypto.randomUUID()}.mp4`, mime: "video/mp4", kind: "VIDEO", size: 2_000_000_000 } });
+  await db.media.create({ data: { workspaceId: lightWs.workspace.id, fileName: `light-${crypto.randomUUID()}.jpg`, mime: "image/jpeg", kind: "IMAGE", size: 1_000_000 } });
+  const rows = await heavyUsage(new Date(), 1000);
+  const h = rows.find((r) => r.workspaceId === heavyWs.workspace.id)!;
+  const l = rows.find((r) => r.workspaceId === lightWs.workspace.id)!;
+  assert.ok(h.score >= 1, "6 GB enviados passa do limite de 5 GB");
+  assert.equal(h.upload30, 6_000_000_000);
+  assert.ok(h.email?.includes("@"));
+  assert.ok(l.score < 0.01);
+  assert.ok(rows.indexOf(h) < rows.indexOf(l));
+  assert.equal(HEAVY.posts30, 300);
+});

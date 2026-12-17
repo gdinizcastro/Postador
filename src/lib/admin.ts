@@ -106,13 +106,13 @@ export async function createUser(adminId: string, input: { name: string; email: 
 
 // Desativar: a pessoa não entra mais (sessões encerradas) e os posts dela ficam retidos.
 export async function setUserActive(adminId: string, userId: string, active: boolean) {
-  if (userId === adminId) throw new AdminError("Você não pode desativar a própria conta.");
+  if (userId === adminId) throw new AdminError("Você não pode suspender a própria conta.");
   const user = await db.user.update({
     where: { id: userId },
-    data: active ? { banned: false, banReason: null, banExpires: null } : { banned: true, banReason: "Desativado pelo administrador" },
+    data: active ? { banned: false, banReason: null, banExpires: null } : { banned: true, banReason: "Suspenso pelo administrador" },
   });
   if (!active) await db.session.deleteMany({ where: { userId } });
-  await logAdmin(adminId, active ? "ativar usuário" : "desativar usuário", userId, user.email);
+  await logAdmin(adminId, active ? "reativar conta" : "suspender conta", userId, user.email);
 }
 
 // Cancela a assinatura no cartão (Mercado Pago). O Pro continua até o fim do período pago.
@@ -217,4 +217,42 @@ export async function systemStats(now = new Date()) {
     recentLogs,
     planLabels: Object.fromEntries(Object.entries(PLANS).map(([k, v]) => [k, v.label])) as Record<Plan, string>,
   };
+}
+
+// ---------- Contas com uso pesado ----------
+// Limites de "uso pesado" nos últimos 30 dias (não bloqueiam nada; só acendem o alerta no painel).
+export const HEAVY = {
+  posts30: 300, // publicações por rede (um post em 3 redes conta 3)
+  upload30: 5 * 1024 ** 3, // bytes enviados
+  stored: 10 * 1024 ** 3, // bytes guardados agora
+  ai30: 250, // pedidos à IA de legendas
+} as const;
+
+export type UsageRow = {
+  workspaceId: string; plan: Plan; email: string | null; userId: string | null; banned: boolean;
+  posts30: number; upload30: number; stored: number; ai30: number; companies: number; score: number;
+};
+
+// As 10 contas que mais usam o sistema, com a "nota" = maior proporção entre uso e limite (1 = no limite).
+export async function heavyUsage(now = new Date(), take = 10): Promise<UsageRow[]> {
+  const since = new Date(now.getTime() - 30 * 86_400_000);
+  const rows = await db.$queryRaw<Omit<UsageRow, "score">[]>`
+    SELECT w.id AS "workspaceId", w.plan::text AS plan,
+      (SELECT u.email FROM "Membership" m JOIN "user" u ON u.id = m."userId" WHERE m."workspaceId" = w.id AND m.role = 'OWNER' ORDER BY m."createdAt" LIMIT 1) AS email,
+      (SELECT u.id FROM "Membership" m JOIN "user" u ON u.id = m."userId" WHERE m."workspaceId" = w.id AND m.role = 'OWNER' ORDER BY m."createdAt" LIMIT 1) AS "userId",
+      COALESCE((SELECT bool_and(u.banned) FROM "Membership" m JOIN "user" u ON u.id = m."userId" WHERE m."workspaceId" = w.id AND m.role = 'OWNER'), false) AS banned,
+      (SELECT count(*)::int FROM "PostTarget" t JOIN "Post" p ON p.id = t."postId" JOIN "Company" c ON c.id = p."companyId" WHERE c."workspaceId" = w.id AND p."createdAt" >= ${since}) AS "posts30",
+      (SELECT COALESCE(sum(size), 0)::float8 FROM "Media" md WHERE md."workspaceId" = w.id AND md."createdAt" >= ${since}) AS "upload30",
+      (SELECT COALESCE(sum(size), 0)::float8 FROM "Media" md WHERE md."workspaceId" = w.id AND md."expiredAt" IS NULL) AS stored,
+      (SELECT count(*)::int FROM "AiUsage" a WHERE a."workspaceId" = w.id AND a."createdAt" >= ${since}) AS "ai30",
+      (SELECT count(*)::int FROM "Company" c WHERE c."workspaceId" = w.id) AS companies
+    FROM "Workspace" w`;
+  return rows
+    .map((r) => ({
+      ...r,
+      score: Math.max(r.posts30 / HEAVY.posts30, r.upload30 / HEAVY.upload30, r.stored / HEAVY.stored, r.ai30 / HEAVY.ai30),
+    }))
+    .filter((r) => r.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, take);
 }

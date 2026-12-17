@@ -1,8 +1,10 @@
 import { Flash } from "@/components/Flash";
-import { systemStats } from "@/lib/admin";
+import Link from "next/link";
+import { HEAVY, heavyUsage, systemStats } from "@/lib/admin";
 import { requireAdmin } from "@/lib/admin-session";
 import { formatDateTime } from "@/lib/format";
 import { formatBRL } from "@/lib/plans";
+import { fetchStorageStatus } from "@/lib/storage-status";
 
 export const metadata = { title: "Visão geral" };
 export const dynamic = "force-dynamic";
@@ -36,7 +38,8 @@ function Bar({ label, used, total, detail }: { label: string; used: number; tota
 export default async function Page({ searchParams }: { searchParams: Promise<{ ok?: string }> }) {
   await requireAdmin();
   const { ok } = await searchParams;
-  const s = await systemStats();
+  const [s, storage, heavy] = await Promise.all([systemStats(), fetchStorageStatus(), heavyUsage()]);
+  const alerts = heavy.filter((h) => h.score >= 1);
   const memUsed = s.server.memTotal - s.server.memFree;
   const days = Math.floor(s.server.uptime / 86400);
   return (
@@ -47,10 +50,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
       <section className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card label="Usuários" value={s.users.total} hint={`+${s.users.last7} em 7 dias · +${s.users.last30} em 30 dias`} />
         <Card label="Clientes no Pro" value={s.paying.pro} hint={`${s.paying.card} no cartão · receita estimada ${formatBRL(s.paying.mrr)}/mês`} />
-        <Card label="Em teste grátis" value={s.plans.TRIAL ?? 0} hint={`${s.plans.INACTIVE ?? 0} sem plano · ${s.users.banned} desativado(s)`} />
+        <Card label="Em teste grátis" value={s.plans.TRIAL ?? 0} hint={`${s.plans.INACTIVE ?? 0} sem plano · ${s.users.banned} suspenso(s)`} />
         <Card label="Posts nos últimos 30 dias" value={Object.values(s.posts30).reduce((a, b) => a + b, 0)}
           hint={`${s.posts30.DONE ?? 0} publicados · ${(s.posts30.FAILED ?? 0) + (s.posts30.PARTIAL ?? 0)} com erro · ${s.posts30.SCHEDULED ?? 0} agendados`} />
       </section>
+
+      {alerts.length > 0 && (
+        <p role="alert" className="mt-6 rounded-xl bg-red-50 p-3 text-sm text-red-800">
+          {alerts.length === 1 ? "1 conta passou" : `${alerts.length} contas passaram`} do limite de uso pesado nos últimos 30 dias. Veja em &quot;Contas que mais usam&quot; abaixo.
+        </p>
+      )}
 
       <section className="mt-6 grid gap-4 lg:grid-cols-2">
         <div className="rounded-2xl border border-black/10 bg-white p-5">
@@ -93,7 +102,76 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
           </ul>
         </div>
       </section>
-      <p className="mt-4 text-xs text-black/45">Os números do servidor são do VPS do site. O servidor de arquivos tem 340 GB reservados para as mídias.</p>
+      <section className="mt-6 rounded-2xl border border-black/10 bg-white p-5">
+        <h2 className="font-semibold">Contas que mais usam (últimos 30 dias)</h2>
+        <p className="mt-1 text-xs text-black/50">
+          A barra mostra o quanto a conta chegou perto do limite de uso pesado (vermelha = passou). Limites: {HEAVY.posts30} publicações por rede,
+          {" "}{gb(HEAVY.upload30)} enviados, {gb(HEAVY.stored)} guardados, {HEAVY.ai30} legendas com IA. Nada é bloqueado automaticamente.
+        </p>
+        {heavy.length === 0 ? <p className="mt-4 text-sm text-black/50">Nenhum uso ainda.</p> : (
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[720px] text-sm">
+              <thead className="text-left text-xs text-black/50">
+                <tr><th className="py-1.5 font-medium">Conta</th><th className="font-medium">Uso</th><th className="font-medium">Publicações</th><th className="font-medium">Enviado</th><th className="font-medium">Guardado</th><th className="font-medium">IA</th><th className="font-medium">Empresas</th></tr>
+              </thead>
+              <tbody>
+                {heavy.map((h) => {
+                  const p = Math.min(100, Math.round(h.score * 100));
+                  const over = (v: number, lim: number) => (v >= lim ? "font-semibold text-red-700" : "");
+                  return (
+                    <tr key={h.workspaceId} className="border-t border-black/5">
+                      <td className="max-w-56 truncate py-2 pr-3">
+                        {h.userId ? <Link href={`/admin/usuarios/${h.userId}`} className="text-brand hover:underline">{h.email}</Link> : "(sem dono)"}
+                        <span className="ml-1.5 text-xs text-black/45">{s.planLabels[h.plan] ?? h.plan}{h.banned ? " · suspensa" : ""}</span>
+                      </td>
+                      <td className="w-40 pr-3">
+                        <div className="h-2 rounded-full bg-black/10">
+                          <div className={`h-2 rounded-full ${h.score >= 1 ? "bg-red-500" : h.score >= 0.7 ? "bg-amber-500" : "bg-brand"}`} style={{ width: `${Math.max(p, 2)}%` }} />
+                        </div>
+                        <span className="text-xs text-black/50">{Math.round(h.score * 100)}% do limite</span>
+                      </td>
+                      <td className={over(h.posts30, HEAVY.posts30)}>{h.posts30}</td>
+                      <td className={over(h.upload30, HEAVY.upload30)}>{mb(h.upload30)}</td>
+                      <td className={over(h.stored, HEAVY.stored)}>{mb(h.stored)}</td>
+                      <td className={over(h.ai30, HEAVY.ai30)}>{h.ai30}</td>
+                      <td>{h.companies}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className="mt-6 rounded-2xl border border-black/10 bg-white p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-semibold">Servidor de arquivos</h2>
+          {storage?.ok && (
+            <span className={`text-xs ${storage.stale ? "font-semibold text-red-600" : "text-black/45"}`}>
+              {storage.stale ? "Sem atualizar desde " : "Atualizado em "}{formatDateTime(storage.generatedAt)}
+            </span>
+          )}
+        </div>
+        {!storage ? (
+          <p className="mt-3 text-sm text-black/55">Monitor ainda não configurado (STORAGE_STATUS_URL no .env).</p>
+        ) : !storage.ok ? (
+          <p className="mt-3 text-sm text-red-600">{storage.error}</p>
+        ) : (
+          <div className="mt-4 grid gap-4 lg:grid-cols-2">
+            {storage.volumes.map((v) => (
+              <Bar key={v.mount} label={v.name} used={v.used} total={v.total} detail={`${gb(v.used)} usados · ${gb(v.free)} livres de ${gb(v.total)}`} />
+            ))}
+            {storage.memTotal && storage.memFree !== undefined && (
+              <Bar label="Memória" used={storage.memTotal - storage.memFree} total={storage.memTotal}
+                detail={`${mb(storage.memTotal - storage.memFree)} de ${mb(storage.memTotal)}`} />
+            )}
+            {storage.load !== undefined && storage.cpus && (
+              <Bar label="Processador (média de 5 min)" used={storage.load} total={storage.cpus} detail={`${storage.load.toFixed(2)} de ${storage.cpus} núcleo(s)`} />
+            )}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

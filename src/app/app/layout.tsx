@@ -8,15 +8,17 @@ import { IconPlane } from "@/components/site/icons";
 import { PLANS } from "@/lib/plans";
 import { listCompanies } from "@/lib/companies";
 import { countOpenPosts } from "@/lib/limits";
-import { getActiveCompany, requireWorkspace } from "@/lib/session";
+import { getActiveCompany, getImpersonator, requireWorkspace } from "@/lib/session";
+import { stopImpersonatingAction } from "./impersonation-actions";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, workspace } = await requireWorkspace();
   const plan = PLANS[workspace.plan];
-  const [companies, active, open] = await Promise.all([
+  const [companies, active, open, impersonator] = await Promise.all([
     listCompanies(workspace.id),
     getActiveCompany(workspace.id),
     plan.maxScheduledAtOnce > 0 && Number.isFinite(plan.maxScheduledAtOnce) ? countOpenPosts(workspace.id) : Promise.resolve(null),
+    getImpersonator(),
   ]);
   const usedPct = open === null ? 0 : Math.min(100, Math.round((open / plan.maxScheduledAtOnce) * 100));
   return (
@@ -54,6 +56,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </aside>
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
+        {impersonator && (
+          <form action={stopImpersonatingAction} className="sticky top-0 z-40 flex flex-wrap items-center justify-between gap-3 bg-amber-400 px-5 py-2.5 text-sm text-amber-950 md:px-9">
+            <span>Você ({impersonator.email}) está acessando a conta de <strong>{user.email}</strong>. Tudo o que fizer vale para a conta dele.</span>
+            <button className="rounded-lg bg-amber-950 px-3 py-1.5 font-semibold text-white">Voltar para o admin</button>
+          </form>
+        )}
         {plan.upgradeBanner && <UpgradeBanner plan={workspace.plan} trialEndsAt={workspace.trialEndsAt} />}
         <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 md:px-9">{children}</main>
       </div>
