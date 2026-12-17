@@ -10,6 +10,7 @@ const ITEMS = [
   { href: "/app/contas", label: "Contas" },
   { href: "/app/empresas", label: "Empresas" },
   { href: "/app/plano", label: "Plano" },
+  { href: "/app/conta", label: "Meus dados" },
 ];
 
 // Menu do painel: destaca a seção atual.

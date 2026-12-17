@@ -1,7 +1,7 @@
 // Regras de cobrança: liga o estado da assinatura no Mercado Pago ao plano do workspace.
 import { db } from "./db";
 import { onPlanChanged, onSubscriptionCancelled } from "./notify";
-import { getAuthorizedPayment, getPreapproval, type Preapproval } from "./mercadopago";
+import { cancelPreapproval, createProSubscription, getAuthorizedPayment, getPreapproval, updatePreapprovalCard, type Preapproval } from "./mercadopago";
 import type { Plan, SubscriptionStatus } from "@/generated/prisma/enums";
 
 export const STATUS: Record<Preapproval["status"], SubscriptionStatus> = {
@@ -20,6 +20,48 @@ export function planFor(status: SubscriptionStatus, paidUntil: Date | null, now 
 // cobra na hora: senão o Mercado Pago mostra os dias restantes como "dias grátis".
 export function deferredStartDate(plan: Plan, paidUntil: Date | null | undefined, now = new Date()) {
   return plan === "PRO" && paidUntil && paidUntil > now ? paidUntil : undefined;
+}
+
+export type CardInfo = { brand?: string | null; lastFour?: string | null };
+const cardData = (card?: CardInfo) => ({
+  cardBrand: card?.brand?.slice(0, 30) || null,
+  cardLastFour: card?.lastFour && /^\d{4}$/.test(card.lastFour) ? card.lastFour : null,
+});
+
+// Dias que faltam do período já pago (arredonda para cima; 0 se já passou ou não há data).
+export function daysLeft(until: Date | null | undefined, now = new Date()) {
+  if (!until) return 0;
+  return Math.max(0, Math.ceil((until.getTime() - now.getTime()) / 86_400_000));
+}
+
+export class BillingError extends Error {}
+
+// Assina o Pro com cartão (checkout transparente). cardToken vem do formulário do Mercado Pago
+// no navegador. Erros do Mercado Pago sobem como MercadoPagoError (ver cardErrorMessage).
+export async function subscribeWithCard(workspaceId: string, payerEmail: string, cardToken: string, card?: CardInfo) {
+  const ws = await db.workspace.findUniqueOrThrow({ where: { id: workspaceId }, include: { subscription: true } });
+  const sub = ws.subscription;
+  if (sub?.status === "AUTHORIZED") throw new BillingError("Sua assinatura Pro já está ativa.");
+  // Quem cancelou mas ainda tem dias pagos só começa a pagar de novo quando eles acabarem.
+  const pre = await createProSubscription(workspaceId, payerEmail, cardToken, deferredStartDate(ws.plan, sub?.currentPeriodEnd));
+  // Um checkout antigo (do fluxo com conta Mercado Pago) que ficou pela metade é cancelado.
+  if (sub?.status === "PENDING" && sub.externalId !== pre.id) await cancelPreapproval(sub.externalId).catch(() => {});
+  await db.subscription.upsert({
+    where: { workspaceId },
+    create: { workspaceId, externalId: pre.id, status: "PENDING", ...cardData(card) },
+    update: { externalId: pre.id, status: "PENDING", ...cardData(card) },
+  });
+  return applyPreapproval(pre);
+}
+
+// Troca o cartão da assinatura atual (ativa ou pausada por pagamento recusado).
+export async function changeCard(workspaceId: string, cardToken: string, card?: CardInfo) {
+  const sub = await db.subscription.findUnique({ where: { workspaceId } });
+  if (!sub || (sub.status !== "AUTHORIZED" && sub.status !== "PAUSED"))
+    throw new BillingError("Não há assinatura ativa para trocar o cartão.");
+  const pre = await updatePreapprovalCard(sub.externalId, cardToken, sub.status === "PAUSED");
+  await db.subscription.update({ where: { workspaceId }, data: cardData(card) });
+  return applyPreapproval(pre);
 }
 
 // Aplica no banco o estado real de uma assinatura buscada na API do Mercado Pago.
