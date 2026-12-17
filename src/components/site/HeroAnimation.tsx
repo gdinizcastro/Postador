@@ -1,5 +1,6 @@
 import type { Platform } from "@/generated/prisma/enums";
-import { PLATFORM_BADGE, PLATFORM_LABEL } from "@/lib/format";
+import { PLATFORM_LABEL } from "@/lib/format";
+import { PlatformIcon } from "@/components/PlatformIcon";
 import { IconCheck, IconClock, IconPlane } from "./icons";
 
 // Ilustração da primeira dobra: um post sai do Postador e chega a cada rede, que ganha um ✓.
@@ -27,7 +28,7 @@ export function HeroAnimation({ platforms }: { platforms: Platform[] }) {
                 <span className="anim-fly absolute -top-1 left-0 size-2.5 rounded-full bg-brand-light shadow-[0_0_12px_#4F9BFF]" style={{ animationDelay: `${(i * 0.32).toFixed(2)}s` }} />
               </span>
               <span className="flex flex-none items-center gap-2 rounded-xl border border-white/12 bg-white/6 px-2 py-1.5 sm:w-48 sm:gap-2.5 sm:px-2.5">
-                <span className="flex size-7 items-center justify-center rounded-lg text-[11px] font-extrabold text-white" style={{ background: PLATFORM_BADGE[p].hex }}>{PLATFORM_BADGE[p].short}</span>
+                <PlatformIcon platform={p} size="sm" />
                 <span className="hidden flex-1 truncate text-sm font-semibold sm:block">{PLATFORM_LABEL[p]}</span>
                 <span className="anim-ok flex size-5.5 items-center justify-center rounded-full bg-go text-night" style={{ animationDelay: `${(i * 0.32).toFixed(2)}s` }}>
                   <IconCheck className="size-3" />

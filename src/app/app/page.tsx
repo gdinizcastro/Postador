@@ -3,7 +3,8 @@ import { IconAlert, IconCalendar, IconCheck, IconPlane, IconSparkle } from "@/co
 import { aiUsageThisMonth } from "@/lib/ai-captions";
 import { listAccounts } from "@/lib/companies";
 import { db } from "@/lib/db";
-import { APP_TIMEZONE, PLATFORM_BADGE, PLATFORM_LABEL } from "@/lib/format";
+import { APP_TIMEZONE, PLATFORM_LABEL } from "@/lib/format";
+import { PlatformIcon } from "@/components/PlatformIcon";
 import { countOpenPosts, OPEN_POST_STATUSES } from "@/lib/limits";
 import { PLANS } from "@/lib/plans";
 import { getActiveCompany, requireWorkspace } from "@/lib/session";
@@ -135,7 +136,7 @@ export default async function Dashboard() {
                 <p className="text-xl font-black">{d.num}</p>
                 <div className="mt-1.5 flex flex-wrap gap-1">
                   {d.platforms.slice(0, 8).map((p, j) => (
-                    <span key={j} title={PLATFORM_LABEL[p]} className="size-5.5 rounded-md" style={{ background: PLATFORM_BADGE[p].hex }} />
+                    <PlatformIcon key={j} platform={p} size="xs" className="size-5.5!" />
                   ))}
                   {d.platforms.length > 8 && <span className="text-xs font-bold text-black/50">+{d.platforms.length - 8}</span>}
                 </div>
@@ -167,7 +168,7 @@ export default async function Dashboard() {
                   <li key={p.id} className="flex items-center gap-3.5 border-t border-black/6 py-3 first:border-t-0">
                     <span className="flex -space-x-1.5">
                       {nets.slice(0, 3).map((n) => (
-                        <span key={n} className="flex size-8 items-center justify-center rounded-lg text-[10px] font-extrabold text-white ring-2 ring-white" style={{ background: PLATFORM_BADGE[n].hex }}>{PLATFORM_BADGE[n].short}</span>
+                        <PlatformIcon key={n} platform={n} size="sm" className="size-8! ring-2 ring-white" />
                       ))}
                     </span>
                     <span className="min-w-0 flex-1">
@@ -191,7 +192,7 @@ export default async function Dashboard() {
           <ul className="mt-3 space-y-2.5">
             {accounts.map((a) => (
               <li key={a.id} className="flex items-center gap-3 rounded-xl border border-black/6 px-3 py-2.5">
-                <span className="flex size-9 items-center justify-center rounded-lg text-xs font-extrabold text-white" style={{ background: PLATFORM_BADGE[a.platform].hex }}>{PLATFORM_BADGE[a.platform].short}</span>
+                <PlatformIcon platform={a.platform} size="md" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{a.name}</span>
                   <span className="block text-xs text-black/55">{PLATFORM_LABEL[a.platform]}</span>

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { createPostAction } from "@/app/app/publicacoes/actions";
 import type { Platform } from "@/generated/prisma/enums";
-import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/format";
+import { PLATFORM_LABEL } from "@/lib/format";
+import { PlatformIcon } from "@/components/PlatformIcon";
 import { CaptionAssistant, type AiInfo } from "./CaptionAssistant";
 import { LocalDateTimeInput } from "./LocalDateTimeInput";
 import { EMPTY_TIKTOK, TikTokDeclaration, TikTokSettings, tiktokBlockReason, useTikTokInfos, type TikTokChoice } from "./TikTokSettings";
@@ -119,10 +120,13 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, m
           : (
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               {company.accounts.map((a) => (
-                <label key={a.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm ${selected.includes(a.id) ? "border-brand bg-brand/5" : "border-black/10"}`}>
-                  <input type="checkbox" checked={selected.includes(a.id)} onChange={() => toggle(a.id)} className="accent-brand" />
-                  <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${PLATFORM_COLOR[a.platform]}`}>{PLATFORM_LABEL[a.platform]}</span>
-                  <span className="min-w-0 truncate">{a.name}</span>
+                <label key={a.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 p-3 text-sm transition-colors ${selected.includes(a.id) ? "border-brand bg-brand-soft" : "border-black/10 hover:border-black/25"}`}>
+                  <input type="checkbox" checked={selected.includes(a.id)} onChange={() => toggle(a.id)} className="size-4 accent-brand" />
+                  <PlatformIcon platform={a.platform} size="md" />
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold">{a.name}</span>
+                    <span className="block text-xs text-black/55">{PLATFORM_LABEL[a.platform]}</span>
+                  </span>
                 </label>
               ))}
             </div>

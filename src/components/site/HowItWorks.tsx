@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { Platform } from "@/generated/prisma/enums";
+import { PlatformIcon } from "@/components/PlatformIcon";
+import { IconSparkle } from "./icons";
 
-type Row = { short: string; hex: string; text: string; tag: string; tone: "ok" | "info" | "ai" | "wait" };
+type Row = { platform: Platform | "AI"; text: string; tag: string; tone: "ok" | "info" | "ai" | "wait" };
 const TONE: Record<Row["tone"], string> = {
   ok: "bg-[#163A2A] text-go",
   info: "bg-[#16305A] text-[#8DB8FA]",
@@ -16,10 +19,10 @@ const STEPS: { title: string; text: string; screen: string; rows: Row[] }[] = [
     text: "Entre com a conta de cada rede, em poucos cliques.",
     screen: "Contas conectadas",
     rows: [
-      { short: "IG", hex: "#D6246E", text: "@sualoja", tag: "Conectada", tone: "ok" },
-      { short: "FB", hex: "#1877F2", text: "Sua Loja", tag: "Conectada", tone: "ok" },
-      { short: "TT", hex: "#111111", text: "@sualoja", tag: "Conectada", tone: "ok" },
-      { short: "YT", hex: "#E62117", text: "Sua Loja", tag: "Conectar", tone: "info" },
+      { platform: "INSTAGRAM", text: "@sualoja", tag: "Conectada", tone: "ok" },
+      { platform: "FACEBOOK", text: "Sua Loja", tag: "Conectada", tone: "ok" },
+      { platform: "TIKTOK", text: "@sualoja", tag: "Conectada", tone: "ok" },
+      { platform: "YOUTUBE", text: "Sua Loja", tag: "Conectar", tone: "info" },
     ],
   },
   {
@@ -27,10 +30,10 @@ const STEPS: { title: string; text: string; screen: string; rows: Row[] }[] = [
     text: "Uma foto ou vídeo, uma legenda, e marque onde publicar. A IA ajuda a escrever.",
     screen: "Nova publicação · vídeo enviado",
     rows: [
-      { short: "IA", hex: "#7A5AF8", text: "Legenda sugerida pela IA", tag: "Pronta", tone: "ai" },
-      { short: "IG", hex: "#D6246E", text: "Reels", tag: "Marcado", tone: "info" },
-      { short: "TT", hex: "#111111", text: "Vídeo", tag: "Marcado", tone: "info" },
-      { short: "YT", hex: "#E62117", text: "Shorts", tag: "Marcado", tone: "info" },
+      { platform: "AI", text: "Legenda sugerida pela IA", tag: "Pronta", tone: "ai" },
+      { platform: "INSTAGRAM", text: "Reels", tag: "Marcado", tone: "info" },
+      { platform: "TIKTOK", text: "Vídeo", tag: "Marcado", tone: "info" },
+      { platform: "YOUTUBE", text: "Shorts", tag: "Marcado", tone: "info" },
     ],
   },
   {
@@ -38,10 +41,10 @@ const STEPS: { title: string; text: string; screen: string; rows: Row[] }[] = [
     text: "O Postador publica sozinho e avisa se algo der errado.",
     screen: "Agendado para hoje, 18:00",
     rows: [
-      { short: "IG", hex: "#D6246E", text: "Promoção de Natal", tag: "Publicado", tone: "ok" },
-      { short: "FB", hex: "#1877F2", text: "Promoção de Natal", tag: "Publicado", tone: "ok" },
-      { short: "TT", hex: "#111111", text: "Promoção de Natal", tag: "Publicado", tone: "ok" },
-      { short: "YT", hex: "#E62117", text: "Promoção de Natal", tag: "Na fila", tone: "wait" },
+      { platform: "INSTAGRAM", text: "Promoção de Natal", tag: "Publicado", tone: "ok" },
+      { platform: "FACEBOOK", text: "Promoção de Natal", tag: "Publicado", tone: "ok" },
+      { platform: "TIKTOK", text: "Promoção de Natal", tag: "Publicado", tone: "ok" },
+      { platform: "YOUTUBE", text: "Promoção de Natal", tag: "Na fila", tone: "wait" },
     ],
   },
 ];
@@ -84,8 +87,10 @@ export function HowItWorks() {
         <div className="flex gap-1.5" aria-hidden><span className="size-2.5 rounded-full bg-white/20" /><span className="size-2.5 rounded-full bg-white/20" /><span className="size-2.5 rounded-full bg-white/20" /></div>
         <p className="text-[13px] font-semibold text-white/55">{current.screen}</p>
         {current.rows.map((r) => (
-          <div key={r.text + r.short} className="flex items-center gap-3 rounded-xl bg-night-2 px-3.5 py-3">
-            <span className="flex size-8 items-center justify-center rounded-lg text-[11px] font-extrabold" style={{ background: r.hex }}>{r.short}</span>
+          <div key={r.text + r.platform} className="flex items-center gap-3 rounded-xl bg-night-2 px-3.5 py-3">
+            {r.platform === "AI"
+              ? <span className="flex size-8 items-center justify-center rounded-lg bg-[#7A5AF8]"><IconSparkle className="size-4" /></span>
+              : <PlatformIcon platform={r.platform} size="sm" className="size-8!" />}
             <span className="flex-1 text-[15px]">{r.text}</span>
             <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${TONE[r.tone]}`}>{r.tag}</span>
           </div>
