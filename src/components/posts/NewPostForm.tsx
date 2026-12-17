@@ -7,6 +7,7 @@ import { PLATFORM_LABEL } from "@/lib/format";
 import { PlatformIcon } from "@/components/PlatformIcon";
 import { CaptionAssistant, type AiInfo } from "./CaptionAssistant";
 import { LocalDateTimeInput } from "./LocalDateTimeInput";
+import { MediaPicker } from "./MediaPicker";
 import { EMPTY_TIKTOK, TikTokDeclaration, TikTokSettings, tiktokBlockReason, useTikTokInfos, type TikTokChoice } from "./TikTokSettings";
 
 type Company = { id: string; name: string; accounts: { id: string; platform: Platform; name: string; subtitle: string | null }[] };
@@ -133,20 +134,7 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, m
           )}
       </fieldset>
 
-      <label className="text-sm font-medium">Foto ou vídeo
-        <input type="file" accept={ACCEPT} onChange={(e) => pickFile(e.target.files?.[0] ?? null)} className="mt-1 block w-full text-sm" />
-        <span className="mt-1 block text-xs font-normal text-black/50">JPEG, PNG, MP4, MOV ou WEBM, até {maxUploadMB} MB. Instagram e TikTok só aceitam fotos em JPEG; o YouTube só aceita vídeo; o Pinterest não aceita WEBM.</span>
-      </label>
-
-      {preview && (
-        <div>
-          <span className="text-sm font-medium">Prévia</span>
-          {isVideo
-            ? <video src={preview} controls muted onLoadedMetadata={(e) => setVideoSec(e.currentTarget.duration || null)} className="mt-1 max-h-80 rounded-lg bg-black" />
-            // eslint-disable-next-line @next/next/no-img-element
-            : <img src={preview} alt="Prévia da foto" className="mt-1 max-h-80 rounded-lg" />}
-        </div>
-      )}
+      <MediaPicker accept={ACCEPT} maxUploadMB={maxUploadMB} file={file} preview={preview} onPick={pickFile} onVideoDuration={setVideoSec} />
 
       <label className="text-sm font-medium">Legenda
         <textarea value={caption} onChange={(e) => setCaption(e.target.value)} rows={5} required className={`${input} mt-1`} />

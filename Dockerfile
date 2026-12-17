@@ -27,7 +27,8 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/src ./src
 COPY --from=build /app/prisma ./prisma
 COPY --from=build /app/prisma.config.ts /app/package.json /app/tsconfig.json ./
-RUN mkdir -p /app/uploads && chown node:node /app/uploads
+# .next/cache precisa ser gravável: é onde o Next guarda as imagens otimizadas (senão refaz a cada visita).
+RUN mkdir -p /app/uploads /app/.next/cache && chown node:node /app/uploads && chown -R node:node /app/.next/cache
 USER node
 EXPOSE 3000
 CMD ["node", "server.js"]
