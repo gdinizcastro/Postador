@@ -1,7 +1,9 @@
 // Regras de cobrança: liga o estado da assinatura no Mercado Pago ao plano do workspace.
 import { db } from "./db";
 import { onPlanChanged, onSubscriptionCancelled, onTrialEndingSoon } from "./notify";
-import { cancelPreapproval, createProSubscription, createProSubscriptionCheckout, getAuthorizedPayment, getPreapproval, updatePreapprovalCard, type Preapproval } from "./mercadopago";
+import { cancelPreapproval, createProSubscription, createProSubscriptionCheckout, getAuthorizedPayment, getPreapproval, updatePreapprovalAmount, updatePreapprovalCard, type Charge, type Preapproval } from "./mercadopago";
+import { PLANS } from "./plans";
+import { activePromo, promoPrice } from "./promo";
 import type { Plan, SubscriptionStatus } from "@/generated/prisma/enums";
 
 export const STATUS: Record<Preapproval["status"], SubscriptionStatus> = {
@@ -46,6 +48,29 @@ export function daysLeft(until: Date | null | undefined, now = new Date()) {
 
 export class BillingError extends Error {}
 
+const addMonths = (d: Date, n: number) => {
+  const r = new Date(d);
+  r.setMonth(r.getMonth() + n);
+  return r;
+};
+
+// Folga depois da última cobrança com desconto antes de voltar ao preço cheio pela data
+// (reserva para quando o Mercado Pago não informa quantas cobranças já foram pagas).
+const PROMO_GRACE_DAYS = 5;
+
+// Assinatura nova: valor da cobrança (com o desconto da oferta, se houver) e os dados da oferta.
+function newSubscriptionTerms(ws: { promoCode: string | null; promoMonthsLeft: number }, startDate: Date | undefined, now = new Date()) {
+  const promo = activePromo(ws);
+  if (!promo) return { charge: undefined as Charge | undefined, promoMonths: 0, promoFullPriceAt: null as Date | null };
+  const months = promo.monthsLeft;
+  return {
+    charge: { amount: promoPrice(promo), reason: `Postador.site Pro (${promo.percentOff}% off nos ${months === 1 ? "1º mês" : `${months} primeiros meses`})` },
+    promoMonths: months,
+    // A última cobrança com desconto é a de número "months" (a 1ª é em startDate ou hoje).
+    promoFullPriceAt: new Date(addMonths(startDate ?? now, months - 1).getTime() + PROMO_GRACE_DAYS * 86_400_000),
+  };
+}
+
 // Assina o Pro com cartão (checkout transparente). cardToken vem do formulário do Mercado Pago
 // no navegador. Erros do Mercado Pago sobem como MercadoPagoError (ver cardErrorMessage).
 export async function subscribeWithCard(workspaceId: string, payerEmail: string, cardToken: string, card?: CardInfo) {
@@ -53,13 +78,15 @@ export async function subscribeWithCard(workspaceId: string, payerEmail: string,
   const sub = ws.subscription;
   if (sub?.status === "AUTHORIZED") throw new BillingError("Sua assinatura Pro já está ativa.");
   // Quem cancelou mas ainda tem dias pagos só começa a pagar de novo quando eles acabarem.
-  const pre = await createProSubscription(workspaceId, payerEmail, cardToken, deferredStartDate(ws.plan, paidUntilOf(sub?.currentPeriodEnd, ws.pixPaidUntil), new Date(), ws.trialEndsAt));
+  const start = deferredStartDate(ws.plan, paidUntilOf(sub?.currentPeriodEnd, ws.pixPaidUntil), new Date(), ws.trialEndsAt);
+  const { charge, ...promo } = newSubscriptionTerms(ws, start);
+  const pre = await createProSubscription(workspaceId, payerEmail, cardToken, start, charge);
   // Um checkout antigo (do fluxo com conta Mercado Pago) que ficou pela metade é cancelado.
   if (sub?.status === "PENDING" && sub.externalId !== pre.id) await cancelPreapproval(sub.externalId).catch(() => {});
   await db.subscription.upsert({
     where: { workspaceId },
-    create: { workspaceId, externalId: pre.id, status: "PENDING", ...cardData(card) },
-    update: { externalId: pre.id, status: "PENDING", ...cardData(card) },
+    create: { workspaceId, externalId: pre.id, status: "PENDING", ...cardData(card), ...promo },
+    update: { externalId: pre.id, status: "PENDING", ...cardData(card), ...promo },
   });
   return applyPreapproval(pre);
 }
@@ -70,12 +97,14 @@ export async function subscribeWithMpAccount(workspaceId: string, payerEmail: st
   const ws = await db.workspace.findUniqueOrThrow({ where: { id: workspaceId }, include: { subscription: true } });
   const sub = ws.subscription;
   if (sub?.status === "AUTHORIZED") throw new BillingError("Sua assinatura Pro já está ativa.");
-  const pre = await createProSubscriptionCheckout(workspaceId, payerEmail, deferredStartDate(ws.plan, paidUntilOf(sub?.currentPeriodEnd, ws.pixPaidUntil), new Date(), ws.trialEndsAt));
+  const start = deferredStartDate(ws.plan, paidUntilOf(sub?.currentPeriodEnd, ws.pixPaidUntil), new Date(), ws.trialEndsAt);
+  const { charge, ...promo } = newSubscriptionTerms(ws, start);
+  const pre = await createProSubscriptionCheckout(workspaceId, payerEmail, start, charge);
   if (sub?.status === "PENDING" && sub.externalId !== pre.id) await cancelPreapproval(sub.externalId).catch(() => {});
   await db.subscription.upsert({
     where: { workspaceId },
-    create: { workspaceId, externalId: pre.id, status: "PENDING", ...cardData() },
-    update: { externalId: pre.id, status: "PENDING", ...cardData() },
+    create: { workspaceId, externalId: pre.id, status: "PENDING", ...cardData(), ...promo },
+    update: { externalId: pre.id, status: "PENDING", ...cardData(), ...promo },
   });
   if (!pre.init_point) throw new Error("Mercado Pago não devolveu o link de pagamento");
   return pre.init_point;
@@ -117,13 +146,39 @@ export async function applyPreapproval(pre: Preapproval, now = new Date()): Prom
       create: { workspaceId, externalId: pre.id, status, currentPeriodEnd: paidUntil },
       update: { externalId: pre.id, status, currentPeriodEnd: paidUntil },
     }),
-    db.workspace.update({ where: { id: workspaceId }, data: { plan } }),
+    db.workspace.update({
+      where: { id: workspaceId },
+      // Assinatura com a oferta ativada: os meses de desconto passam a valer só nela (não sobram para o Pix).
+      data: { plan, ...(status === "AUTHORIZED" && current?.externalId === pre.id && current.promoMonths > 0 ? { promoMonthsLeft: 0 } : {}) },
+    }),
   ]);
+  if (current?.externalId === pre.id) await endPromoIfDone(pre, current, status, now);
   await onPlanChanged(workspaceId, ws.plan, plan);
   // Cancelou agora, mas continua Pro até o fim do período pago: avisa a data.
   if (status === "CANCELLED" && current?.status !== "CANCELLED" && current?.externalId === pre.id && plan === "PRO")
     await onSubscriptionCancelled(workspaceId, paidUntil);
   return plan;
+}
+
+// Fim do desconto da oferta: depois das cobranças com desconto, as próximas voltam ao preço cheio.
+// Usa o resumo do Mercado Pago (cobranças já pagas) e, se ele não vier, a data de reserva.
+// Falha aqui não pode derrubar o webhook: o worker tenta de novo na próxima hora.
+async function endPromoIfDone(
+  pre: Preapproval,
+  sub: { workspaceId: string; promoMonths: number; promoFullPriceAt: Date | null },
+  status: SubscriptionStatus,
+  now: Date,
+) {
+  if (sub.promoMonths <= 0 || (status !== "AUTHORIZED" && status !== "PAUSED")) return;
+  const charged = pre.summarized?.charged_quantity;
+  const done = (typeof charged === "number" && charged >= sub.promoMonths) || (!!sub.promoFullPriceAt && sub.promoFullPriceAt <= now);
+  if (!done) return;
+  try {
+    await updatePreapprovalAmount(pre.id, PLANS.PRO.priceBRL);
+    await db.subscription.update({ where: { workspaceId: sub.workspaceId }, data: { promoMonths: 0, promoFullPriceAt: null } });
+  } catch (e) {
+    console.error("[mercadopago] falha ao voltar a assinatura ao preço cheio", pre.id, e);
+  }
 }
 
 // Webhook "Planos e assinaturas". Nunca confia no corpo do aviso: busca o estado real na API.
