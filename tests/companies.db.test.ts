@@ -29,10 +29,11 @@ after(async () => {
   await db.$disconnect();
 });
 
-test("plano grátis permite só 1 empresa", async () => {
+test("plano grátis permite até 2 empresas", async () => {
   await createCompany(free, "Primeira");
-  await assert.rejects(createCompany(free, "Segunda"), LimitError);
-  assert.equal((await listCompanies(free)).length, 1);
+  await createCompany(free, "Segunda");
+  await assert.rejects(createCompany(free, "Terceira"), LimitError);
+  assert.equal((await listCompanies(free)).length, 2);
 });
 
 test("não deixa mexer em empresa de outro workspace", async () => {

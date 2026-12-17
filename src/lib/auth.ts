@@ -3,6 +3,9 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { db } from "./db";
 import { env, BASE_URL } from "./env";
+import { sendEmail } from "./email/brevo";
+import { resetPasswordEmail } from "./email/templates";
+import { onSignup } from "./notify";
 
 export const auth = betterAuth({
   baseURL: BASE_URL,
@@ -11,6 +14,13 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
+    resetPasswordTokenExpiresIn: 3600,
+    sendResetPassword: async ({ user, url }) => {
+      // Sem await: não deixa o tempo de resposta revelar se o e-mail existe.
+      void sendEmail({ to: user, ...resetPasswordEmail(user.name, url) }).catch((e) =>
+        console.error("[email] falha ao enviar redefinição de senha", e),
+      );
+    },
     // TODO: ligar requireEmailVerification quando o envio de e-mail (SMTP) estiver configurado.
   },
   socialProviders:
@@ -28,6 +38,7 @@ export const auth = betterAuth({
               memberships: { create: { userId: user.id, role: "OWNER" } },
             },
           });
+          await onSignup(user);
         },
       },
     },

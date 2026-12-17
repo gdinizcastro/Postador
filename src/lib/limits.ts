@@ -30,13 +30,20 @@ export async function assertCanConnectAccount(workspaceId: string, platform: Pla
     throw new LimitError(`O plano ${plan.label} permite até ${plan.maxSocialAccounts} contas conectadas.`);
 }
 
+// Posts que ainda ocupam vaga: agendados ou publicando agora.
+export const OPEN_POST_STATUSES = ["SCHEDULED", "PUBLISHING"] as const;
+
+export async function countOpenPosts(workspaceId: string) {
+  return db.post.count({ where: { company: { workspaceId }, status: { in: [...OPEN_POST_STATUSES] } } });
+}
+
 export async function assertCanSchedule(workspaceId: string) {
   const plan = await planOf(workspaceId);
-  if (!Number.isFinite(plan.maxScheduledPerMonth)) return;
-  const start = new Date();
-  start.setDate(1);
-  start.setHours(0, 0, 0, 0);
-  const n = await db.post.count({ where: { company: { workspaceId }, createdAt: { gte: start } } });
-  if (n >= plan.maxScheduledPerMonth)
-    throw new LimitError(`Você usou as ${plan.maxScheduledPerMonth} publicações do mês no plano ${plan.label}.`);
+  if (!Number.isFinite(plan.maxScheduledAtOnce)) return;
+  const n = await countOpenPosts(workspaceId);
+  if (n >= plan.maxScheduledAtOnce)
+    throw new LimitError(
+      `O plano ${plan.label} permite até ${plan.maxScheduledAtOnce} publicações agendadas ao mesmo tempo. ` +
+        `Assim que uma for publicada, a vaga libera. Assine o Pro para agendar sem limite.`,
+    );
 }

@@ -48,8 +48,8 @@ export default async function PlanoPage({ searchParams }: PageProps<"/app/plano"
               </p>
               {over && (over.companies > 0 || over.accounts > 0) && (
                 <p className="mb-3 text-xs text-black/60">
-                  Ao voltar para o Grátis, nada é apagado, mas você não poderá criar empresas ou conectar contas novas
-                  enquanto estiver acima do limite ({PLANS.FREE.maxCompanies} empresa, {PLANS.FREE.maxSocialAccounts} contas).
+                  Ao voltar para o Grátis, nada é apagado, mas você não poderá criar empresas, conectar contas novas ou agendar além do limite
+                  enquanto estiver acima do limite ({PLANS.FREE.maxCompanies} empresas, {PLANS.FREE.maxSocialAccounts} contas, {PLANS.FREE.maxScheduledAtOnce} agendamentos ao mesmo tempo).
                 </p>
               )}
               {owner && <button className="w-full rounded-full border border-black/15 py-2.5 text-sm">Cancelar assinatura</button>}

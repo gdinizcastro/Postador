@@ -43,6 +43,14 @@ const schema = z.object({
   // Teto de usos por mês somando todos os clientes (trava de custo). Vazio = sem teto.
   AI_GLOBAL_MONTHLY_LIMIT: z.preprocess((v) => (v === "" ? undefined : v), z.coerce.number().int().positive().optional()),
   PRO_PRICE_BRL: z.coerce.number().default(39.9),
+
+  // Brevo: e-mails transacionais e listas de contatos. Sem a chave, nada é enviado.
+  BREVO_API_KEY: z.string().optional(),
+  BREVO_LIST_FREE_ID: z.preprocess((v) => (v === "" ? undefined : v), z.coerce.number().int().positive().optional()),
+  BREVO_LIST_PAID_ID: z.preprocess((v) => (v === "" ? undefined : v), z.coerce.number().int().positive().optional()),
+  // Remetente: o domínio precisa estar autenticado no Brevo (registros DNS no Cloudflare).
+  EMAIL_FROM: z.preprocess((v) => (v === "" ? undefined : v), z.string().email().default("contato@postador.site")),
+  EMAIL_FROM_NAME: z.preprocess((v) => (v === "" ? undefined : v), z.string().default("Postador")),
 });
 
 export const env = schema.parse(process.env);

@@ -36,6 +36,9 @@ export function AuthForm({ mode }: { mode: "entrar" | "cadastrar" }) {
       )}
       <label className="text-sm">E-mail<input name="email" type="email" required className={input} /></label>
       <label className="text-sm">Senha<input name="password" type="password" minLength={8} required className={input} /></label>
+      {mode === "entrar" && (
+        <Link href="/esqueci-senha" className="-mt-2 self-end text-xs text-black/60 hover:text-brand">Esqueci minha senha</Link>
+      )}
       {error && <p className="text-sm text-red-600">{error}</p>}
       <button disabled={loading} className="rounded-full bg-brand py-2.5 font-medium text-white hover:bg-brand-dark disabled:opacity-60">
         {loading ? "Aguarde…" : mode === "cadastrar" ? "Criar conta grátis" : "Entrar"}

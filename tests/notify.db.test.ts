@@ -1,0 +1,98 @@
+// E-mails e listas do Brevo: API mockada (nada sai para a internet). Precisa de PostgreSQL.
+import assert from "node:assert/strict";
+import { after, afterEach, beforeEach, test } from "node:test";
+import { applyPreapproval, expireEndedSubscriptions } from "@/lib/billing";
+import { db } from "@/lib/db";
+import { env } from "@/lib/env";
+import { sendEmail } from "@/lib/email/brevo";
+import type { Preapproval } from "@/lib/mercadopago";
+import { onSignup } from "@/lib/notify";
+import { cleanup, mockFetch, restoreFetch, seedWorkspace } from "./helpers";
+
+const DAY = 86_400_000;
+type Sent = { url: string; body: Record<string, unknown> };
+
+function mockBrevo(status = 201) {
+  const sent: Sent[] = [];
+  mockFetch([
+    [/api\.brevo\.com/, (url, init) => {
+      sent.push({ url, body: JSON.parse(String(init?.body)) });
+      return new Response("{}", { status });
+    }],
+  ]);
+  return sent;
+}
+
+beforeEach(() => {
+  env.BREVO_API_KEY = "brevo-teste";
+  env.BREVO_LIST_FREE_ID = 11;
+  env.BREVO_LIST_PAID_ID = 22;
+});
+afterEach(() => {
+  restoreFetch();
+  env.BREVO_API_KEY = undefined;
+});
+after(async () => {
+  await cleanup();
+  await db.$disconnect();
+});
+
+test("sem BREVO_API_KEY nada é enviado", async () => {
+  env.BREVO_API_KEY = undefined;
+  const sent = mockBrevo();
+  assert.equal(await sendEmail({ to: { email: "a@b.c" }, subject: "x", html: "x", text: "x" }), false);
+  assert.equal(sent.length, 0);
+});
+
+test("cadastro: entra na lista Clientes grátis e recebe boas-vindas", async () => {
+  const sent = mockBrevo();
+  await onSignup({ email: "novo@teste.local", name: "Maria Silva" });
+  const contact = sent.find((s) => s.url.endsWith("/contacts"))!;
+  assert.deepEqual(contact.body.listIds, [11]);
+  assert.deepEqual(contact.body.unlinkListIds, [22]);
+  assert.deepEqual(contact.body.attributes, { FIRSTNAME: "Maria" });
+  const mail = sent.find((s) => s.url.endsWith("/smtp/email"))!;
+  assert.match(String(mail.body.subject), /Boas-vindas/);
+  assert.match(String(mail.body.htmlContent), /Olá, Maria!/);
+});
+
+test("falha do Brevo não derruba o cadastro", async () => {
+  mockBrevo(500);
+  await onSignup({ email: "novo@teste.local", name: null });
+});
+
+const pre = (workspaceId: string, over: Partial<Preapproval> = {}): Preapproval => ({
+  id: `${workspaceId}-pre`, status: "authorized", external_reference: workspaceId, init_point: "https://mp/checkout",
+  next_payment_date: new Date(Date.now() + 30 * DAY).toISOString(), ...over,
+});
+
+test("assinou o Pro: vai para Clientes pagantes e recebe confirmação; renovação não repete", async () => {
+  const { workspace, user } = await seedWorkspace({ plan: "FREE" });
+  const sent = mockBrevo();
+  await applyPreapproval(pre(workspace.id));
+  const contact = sent.find((s) => s.url.endsWith("/contacts"))!;
+  assert.equal(contact.body.email, user.email);
+  assert.deepEqual(contact.body.listIds, [22]);
+  assert.deepEqual(contact.body.unlinkListIds, [11]);
+  assert.ok(sent.some((s) => /Pro está ativo/.test(String(s.body.subject))));
+
+  sent.length = 0;
+  await applyPreapproval(pre(workspace.id));
+  assert.equal(sent.length, 0);
+});
+
+test("cancelou: avisa a data; ao expirar volta para Clientes grátis", async () => {
+  const { workspace } = await seedWorkspace({ plan: "FREE" });
+  mockBrevo();
+  await applyPreapproval(pre(workspace.id));
+  let sent = mockBrevo();
+  await applyPreapproval(pre(workspace.id, { status: "cancelled" }));
+  assert.equal(sent.length, 1);
+  assert.match(String(sent[0].body.subject), /cancelada/);
+
+  await db.subscription.update({ where: { workspaceId: workspace.id }, data: { currentPeriodEnd: new Date(Date.now() - 1000) } });
+  sent = mockBrevo();
+  await expireEndedSubscriptions();
+  assert.deepEqual(sent.find((s) => s.url.endsWith("/contacts"))!.body.listIds, [11]);
+  assert.ok(sent.some((s) => /plano Grátis/.test(String(s.body.subject))));
+});
