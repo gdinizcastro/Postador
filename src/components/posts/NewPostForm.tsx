@@ -1,5 +1,7 @@
 "use client";
 
+import { instagramFrame } from "@/lib/social/instagram-frame";
+
 import { useState } from "react";
 import { createPostAction } from "@/app/app/publicacoes/actions";
 import type { Platform } from "@/generated/prisma/enums";
@@ -31,12 +33,14 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, m
   const [tiktok, setTiktok] = useState<TikTokChoice>(EMPTY_TIKTOK);
   const [preview, setPreview] = useState<string | null>(null);
   const [videoSec, setVideoSec] = useState<number | null>(null);
+  const [imageSize, setImageSize] = useState<{ width: number; height: number } | null>(null);
 
   // Prévia do arquivo escolhido (e duração do vídeo, para conferir o limite do TikTok).
   function pickFile(f: File | null) {
     if (preview) URL.revokeObjectURL(preview);
     setFile(f);
     setVideoSec(null);
+    setImageSize(null);
     setPreview(f ? URL.createObjectURL(f) : null);
   }
 
@@ -134,7 +138,12 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, m
           )}
       </fieldset>
 
-      <MediaPicker accept={ACCEPT} maxUploadMB={maxUploadMB} file={file} preview={preview} onPick={pickFile} onVideoDuration={setVideoSec} />
+      <MediaPicker accept={ACCEPT} maxUploadMB={maxUploadMB} file={file} preview={preview} onPick={pickFile} onVideoDuration={setVideoSec} onImageSize={setImageSize} />
+      {!isVideo && imageSize && chosenPlatforms.includes("INSTAGRAM") && instagramFrame(imageSize.width, imageSize.height) && (
+        <p className="-mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+          O Instagram só aceita fotos entre 4:5 (em pé) e 1,91:1 (deitada). No Instagram, esta foto vai com bordas desfocadas para caber, sem cortar nada. Nas outras redes ela sai como está.
+        </p>
+      )}
 
       <label className="text-sm font-medium">Legenda
         <textarea value={caption} onChange={(e) => setCaption(e.target.value)} rows={5} required className={`${input} mt-1`} />

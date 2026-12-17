@@ -4,12 +4,18 @@ import { releaseMedia } from "../lib/media";
 import { dropLocalCopy, localCopy } from "../lib/storage";
 import { enqueuePost, publishQueue } from "../lib/queue";
 import { loadAccount, mediaFile, publishTo } from "../lib/social";
+import { prepareInstagramImage } from "../lib/social/instagram-image";
 import type { PublishOptions } from "../lib/social/types";
 import { isActivePlan } from "../lib/plans";
 
 export const HELD_MESSAGE = "Não publicado: o teste grátis ou a assinatura terminou. Assine o Pro e clique em Tentar de novo.";
 
 export class RetryableError extends Error {}
+
+// Erros que não se resolvem tentando de novo (formato ou proporção da mídia, por exemplo):
+// o destino vira "com erro" na hora, sem as tentativas automáticas.
+const PERMANENT = /aspect ratio|not supported|unsupported|invalid (image|video|media)|media type|\baceita\b|muito (grande|longo|curto)|too (large|long|short)/i;
+export const isPermanentError = (message: string) => PERMANENT.test(message);
 
 // Publica os destinos pendentes do post, cada um de forma independente.
 // - Destino que dá certo: PUBLISHED (com link quando a rede informa).
@@ -43,13 +49,20 @@ export async function processPost(postId: string, opts: { lastAttempt: boolean }
   await Promise.all(pending.map(async (t) => {
     try {
       const acc = await loadAccount(t.socialAccount);
-      const r = await publishTo(acc, media, t.captionOverride ?? post.caption, (t.options ?? {}) as PublishOptions);
+      // Instagram: foto ajustada para a proporção aceita (e convertida para JPEG) numa cópia temporária.
+      const ig = acc.platform === "INSTAGRAM" ? await prepareInstagramImage(media) : null;
+      let r;
+      try {
+        r = await publishTo(acc, ig?.media ?? media, t.captionOverride ?? post.caption, (t.options ?? {}) as PublishOptions);
+      } finally {
+        await ig?.cleanup();
+      }
       await db.postTarget.update({ where: { id: t.id }, data: {
         status: "PUBLISHED", result: r.message, url: r.url ?? null, error: null,
         publishedAt: new Date(), attempts: { increment: 1 } } });
     } catch (e) {
       await db.postTarget.update({ where: { id: t.id }, data: {
-        status: opts.lastAttempt ? "FAILED" : "PENDING",
+        status: opts.lastAttempt || isPermanentError((e as Error).message ?? "") ? "FAILED" : "PENDING",
         error: (e as Error).message || "Erro desconhecido", attempts: { increment: 1 } } });
     }
   }));
