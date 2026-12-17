@@ -1,9 +1,12 @@
+import Link from "next/link";
+import { CardForm } from "@/components/billing/CardForm";
 import { PlanCard } from "@/components/PlanCard";
-import { overFreeLimits, refreshPendingSubscription } from "@/lib/billing";
+import { refreshPendingSubscription } from "@/lib/billing";
 import { db } from "@/lib/db";
-import { PLANS } from "@/lib/plans";
+import { env } from "@/lib/env";
+import { PLANS, formatBRL } from "@/lib/plans";
 import { requireWorkspace } from "@/lib/session";
-import { cancelPro, subscribePro } from "./actions";
+import { subscribeProWithCard } from "./actions";
 
 export const metadata = { title: "Plano" };
 
@@ -22,7 +25,6 @@ export default async function PlanoPage({ searchParams }: PageProps<"/app/plano"
   const active = sub?.status === "AUTHORIZED";
   // Cancelou (ou o pagamento falhou), mas ainda está dentro do período pago.
   const ending = isPro && !active && sub?.currentPeriodEnd ? sub.currentPeriodEnd : null;
-  const over = isPro ? await overFreeLimits(workspace.id, PLANS.FREE) : null;
   const owner = role === "OWNER";
 
   return (
@@ -35,40 +37,38 @@ export default async function PlanoPage({ searchParams }: PageProps<"/app/plano"
       {q.retorno && active && (
         <p className="mt-4 rounded-lg bg-green-50 p-3 text-sm text-green-800">Pagamento confirmado. Seu plano Pro está ativo!</p>
       )}
-      {q.cancelado && (
-        <p className="mt-4 rounded-lg bg-paper p-3 text-sm">Assinatura cancelada. Nenhuma nova cobrança será feita.</p>
-      )}
       <div className="mt-6 grid gap-6 md:grid-cols-2">
         <PlanCard plan={PLANS.FREE} highlight={!isPro} />
         <PlanCard plan={PLANS.PRO} highlight={isPro}>
           {active ? (
-            <form action={cancelPro} className="mt-auto">
+            <div className="mt-auto">
               <p className="mb-3 text-sm text-black/60">
                 {sub?.currentPeriodEnd ? `Próxima cobrança em ${fmt(sub.currentPeriodEnd)}.` : "Assinatura ativa."}
               </p>
-              {over && (over.companies > 0 || over.accounts > 0) && (
-                <p className="mb-3 text-xs text-black/60">
-                  Ao voltar para o Grátis, nada é apagado, mas você não poderá criar empresas, conectar contas novas ou agendar além do limite
-                  enquanto estiver acima do limite ({PLANS.FREE.maxCompanies} empresas, {PLANS.FREE.maxSocialAccounts} contas, {PLANS.FREE.maxScheduledAtOnce} agendamentos ao mesmo tempo).
-                </p>
-              )}
-              {owner && <button className="w-full rounded-full border border-black/15 py-2.5 text-sm">Cancelar assinatura</button>}
-            </form>
+              <Link href="/app/conta" className="block w-full rounded-full border border-black/15 py-2.5 text-center text-sm">Gerenciar assinatura</Link>
+            </div>
           ) : owner ? (
-            <form action={subscribePro} className="mt-auto space-y-3">
+            <div className="mt-auto space-y-3">
               {ending && (
                 <p className="text-sm text-black/60">Seu Pro continua até {fmt(ending)}. Se assinar de novo, a primeira cobrança só acontece nessa data.</p>
               )}
-              <label className="block text-sm">
-                <span className="text-black/70">E-mail da sua conta Mercado Pago</span>
-                <input
-                  type="email" name="payerEmail" required defaultValue={user.email}
-                  className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2"
-                />
-                <span className="mt-1 block text-xs text-black/50">Precisa ser o mesmo e-mail com que você entra no Mercado Pago, senão o pagamento é recusado.</span>
-              </label>
-              <button className="w-full rounded-xl bg-brand font-semibold py-2.5 font-medium text-white hover:bg-brand-dark">Assinar com Mercado Pago</button>
-            </form>
+              {env.MERCADOPAGO_PUBLIC_KEY ? (
+                <>
+                  <p className="text-sm text-black/60">Pague com cartão de crédito aqui mesmo. Não precisa ter conta no Mercado Pago.</p>
+                  <CardForm
+                    publicKey={env.MERCADOPAGO_PUBLIC_KEY}
+                    amount={PLANS.PRO.priceBRL}
+                    email={user.email}
+                    submitLabel="Assinar o Pro"
+                    action={subscribeProWithCard}
+                    successUrl="/app/conta?ok=Pagamento+aprovado.+Seu+plano+Pro+est%C3%A1+ativo!"
+                  />
+                  <p className="text-xs text-black/50">Cobrança mensal de {formatBRL(PLANS.PRO.priceBRL)} processada pelo Mercado Pago. Cancele quando quiser em Meus dados.</p>
+                </>
+              ) : (
+                <p className="text-sm text-black/60">Pagamento indisponível no momento. Tente de novo mais tarde.</p>
+              )}
+            </div>
           ) : (
             <p className="mt-auto text-sm text-black/60">Só o dono da conta pode alterar o plano.</p>
           )}

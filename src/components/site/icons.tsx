@@ -68,3 +68,6 @@ export const IconLink = ({ className = "size-5" }: P) => (
 export const IconCard = ({ className = "size-5" }: P) => (
   <svg viewBox="0 0 24 24" strokeWidth={2.2} className={className} {...base}><path d="M3 6h18v12H3zM3 10h18M7 15h4" /></svg>
 );
+export const IconUser = ({ className = "size-5" }: P) => (
+  <svg viewBox="0 0 24 24" strokeWidth={2.2} className={className} {...base}><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5" /></svg>
+);

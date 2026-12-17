@@ -90,3 +90,16 @@ export function resetPasswordEmail(name: string | null | undefined, url: string)
     ]),
   };
 }
+
+// Problema relatado pelo cliente na tela Meus dados (vai para o contato@ do Postador).
+export function problemReportEmail(r: { name?: string | null; email: string; plan: string; workspaceId: string; message: string }) {
+  return {
+    subject: `[Problema relatado] ${r.email}`,
+    ...layout("Problema relatado por um cliente", [
+      { p: `<strong>Cliente:</strong> ${esc(r.name || "(sem nome)")} &lt;${esc(r.email)}&gt;` },
+      { p: `<strong>Plano:</strong> ${esc(r.plan)} · <strong>Workspace:</strong> ${esc(r.workspaceId)}` },
+      { p: esc(r.message).replace(/\n/g, "<br>") },
+    ]),
+    replyTo: r.email,
+  };
+}

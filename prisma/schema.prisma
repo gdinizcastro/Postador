@@ -130,6 +130,9 @@ model Subscription {
   status           SubscriptionStatus @default(PENDING)
   plan             Plan               @default(PRO)
   currentPeriodEnd DateTime?
+  // Cartão usado na assinatura (só para mostrar ao cliente: bandeira e 4 últimos dígitos).
+  cardBrand        String?
+  cardLastFour     String?
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
 }

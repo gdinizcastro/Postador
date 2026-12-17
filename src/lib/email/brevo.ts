@@ -16,7 +16,7 @@ async function call(path: string, body: unknown) {
   if (!res.ok) throw new Error(`Brevo ${path} respondeu ${res.status}: ${(await res.text()).slice(0, 300)}`);
 }
 
-export type Email = { to: { email: string; name?: string | null }; subject: string; html: string; text: string };
+export type Email = { to: { email: string; name?: string | null }; subject: string; html: string; text: string; replyTo?: string };
 
 export async function sendEmail(mail: Email) {
   if (!brevoEnabled()) {
@@ -29,6 +29,7 @@ export async function sendEmail(mail: Email) {
     subject: mail.subject,
     htmlContent: mail.html,
     textContent: mail.text,
+    ...(mail.replyTo ? { replyTo: { email: mail.replyTo } } : {}),
   });
   return true;
 }

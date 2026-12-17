@@ -2,59 +2,59 @@
 
 import { redirect } from "next/navigation";
 import { withQuery } from "@/lib/action-result";
-import { applyPreapproval, deferredStartDate } from "@/lib/billing";
+import { applyPreapproval, BillingError, changeCard, subscribeWithCard, type CardInfo } from "@/lib/billing";
 import { db } from "@/lib/db";
-import { cancelPreapproval, createProSubscription, MercadoPagoError } from "@/lib/mercadopago";
+import { cancelPreapproval, cardErrorMessage, MercadoPagoError } from "@/lib/mercadopago";
 import { requireWorkspace } from "@/lib/session";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const fail = (erro: string): never => redirect(withQuery("/app/plano", { erro }));
+const fail = (erro: string, path = "/app/plano"): never => redirect(withQuery(path, { erro }));
 
-export async function subscribePro(form: FormData) {
-  const { user, workspace, role } = await requireWorkspace();
-  if (role !== "OWNER") fail("Só o dono da conta pode assinar.");
-  const payerEmail = String(form.get("payerEmail") ?? user.email).trim().toLowerCase();
-  if (!EMAIL.test(payerEmail)) fail("Informe o e-mail da sua conta Mercado Pago.");
+// Dados que o formulário de cartão do Mercado Pago entrega no navegador (o número do cartão não vem).
+export type CardSubmit = { token: string; email?: string; brand?: string; lastFour?: string };
+export type CardResult = { ok: true } | { ok: false; error: string };
 
-  const sub = await db.subscription.findUnique({ where: { workspaceId: workspace.id } });
-  if (sub?.status === "AUTHORIZED") fail("Sua assinatura Pro já está ativa.");
+const card = (d: CardSubmit): CardInfo => ({ brand: d.brand, lastFour: d.lastFour });
 
-  // Quem cancelou mas ainda tem dias pagos só começa a pagar de novo quando eles acabarem.
-  const paidUntil = deferredStartDate(workspace.plan, sub?.currentPeriodEnd);
-  let initPoint: string;
+async function runCard(what: string, fn: () => Promise<unknown>): Promise<CardResult> {
   try {
-    const pre = await createProSubscription(workspace.id, payerEmail, paidUntil);
-    // Um checkout anterior que ficou pela metade é cancelado para não ser pago por engano depois.
-    if (sub?.status === "PENDING" && sub.externalId !== pre.id)
-      await cancelPreapproval(sub.externalId).catch(() => {});
-    await db.subscription.upsert({
-      where: { workspaceId: workspace.id },
-      create: { workspaceId: workspace.id, externalId: pre.id, status: "PENDING" },
-      update: { externalId: pre.id, status: "PENDING" },
-    });
-    initPoint = pre.init_point;
+    await fn();
+    return { ok: true };
   } catch (e) {
-    console.error("[mercadopago] falha ao criar assinatura", e, e instanceof MercadoPagoError ? JSON.stringify(e.body) : "");
-    // 400 "User bad request": o Mercado Pago não reconhece o e-mail como uma conta dele
-    // (ou é o e-mail da própria conta que recebe). Ele não diz o motivo exato.
-    if (e instanceof MercadoPagoError && e.status === 400)
-      return fail(`O Mercado Pago não aceitou o e-mail ${payerEmail}. Use o e-mail de uma conta Mercado Pago (diferente da conta do Postador que recebe os pagamentos).`);
-    return fail("Não foi possível abrir o pagamento no Mercado Pago agora. Tente de novo em alguns minutos.");
+    if (e instanceof BillingError) return { ok: false, error: e.message };
+    console.error(`[mercadopago] falha ao ${what}`, e, e instanceof MercadoPagoError ? JSON.stringify(e.body) : "");
+    return { ok: false, error: cardErrorMessage(e) };
   }
-  redirect(initPoint);
+}
+
+// Checkout transparente: assina o Pro com o cartão digitado no site (sem conta Mercado Pago).
+export async function subscribeProWithCard(d: CardSubmit): Promise<CardResult> {
+  const { user, workspace, role } = await requireWorkspace();
+  if (role !== "OWNER") return { ok: false, error: "Só o dono da conta pode assinar." };
+  const email = String(d.email || user.email).trim().toLowerCase();
+  if (!EMAIL.test(email)) return { ok: false, error: "Informe um e-mail válido." };
+  if (!d.token) return { ok: false, error: "Preencha os dados do cartão." };
+  return runCard("criar assinatura", () => subscribeWithCard(workspace.id, email, d.token, card(d)));
+}
+
+export async function changeCardAction(d: CardSubmit): Promise<CardResult> {
+  const { workspace, role } = await requireWorkspace();
+  if (role !== "OWNER") return { ok: false, error: "Só o dono da conta pode trocar o cartão." };
+  if (!d.token) return { ok: false, error: "Preencha os dados do cartão." };
+  return runCard("trocar cartão", () => changeCard(workspace.id, d.token, card(d)));
 }
 
 export async function cancelPro() {
   const { workspace, role } = await requireWorkspace();
-  if (role !== "OWNER") fail("Só o dono da conta pode cancelar.");
+  if (role !== "OWNER") fail("Só o dono da conta pode cancelar.", "/app/conta");
   const sub = await db.subscription.findUnique({ where: { workspaceId: workspace.id } });
-  if (!sub || sub.status === "CANCELLED") redirect("/app/plano");
+  if (!sub || sub.status === "CANCELLED") redirect("/app/conta");
   try {
     // Aplica na hora (sem esperar o webhook). O Pro continua até o fim do período já pago.
     await applyPreapproval(await cancelPreapproval(sub.externalId));
   } catch (e) {
     console.error("[mercadopago] falha ao cancelar assinatura", e);
-    return fail("Não foi possível cancelar agora. Tente de novo em alguns minutos.");
+    return fail("Não foi possível cancelar agora. Tente de novo em alguns minutos.", "/app/conta");
   }
-  redirect(withQuery("/app/plano", { cancelado: "1" }));
+  redirect(withQuery("/app/conta", { ok: "Assinatura cancelada. Nenhuma nova cobrança será feita." }));
 }

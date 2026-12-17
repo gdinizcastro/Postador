@@ -28,23 +28,24 @@ export type Preapproval = {
   id: string;
   status: "pending" | "authorized" | "paused" | "cancelled";
   external_reference: string; // = workspaceId
-  init_point: string; // página de checkout do Mercado Pago
+  init_point?: string; // página de checkout do Mercado Pago (não usada no checkout transparente)
   next_payment_date?: string;
 };
 
-// Cria a assinatura Pro e devolve o link de checkout para o cliente.
-// payerEmail precisa ser o e-mail da conta Mercado Pago de quem vai pagar: sem plano associado,
-// o Mercado Pago recusa o pagamento se o e-mail não bater.
-// startDate: para quem ainda tem dias pagos de uma assinatura cancelada, a 1ª cobrança fica para depois.
-export function createProSubscription(workspaceId: string, payerEmail: string, startDate?: Date) {
+// Cria a assinatura Pro já autorizada com o cartão digitado no site (checkout transparente).
+// O cartão vira um token no navegador (formulário do Mercado Pago), então o número nunca passa
+// pelo nosso servidor. Quem paga NÃO precisa ter conta no Mercado Pago: payerEmail é só o e-mail
+// do comprador. A 1ª cobrança sai na hora (ou em startDate, para quem ainda tem dias pagos).
+export function createProSubscription(workspaceId: string, payerEmail: string, cardToken: string, startDate?: Date) {
   return mp<Preapproval>("/preapproval", {
     method: "POST",
     body: JSON.stringify({
       reason: "Postador.site Pro",
       external_reference: workspaceId,
       payer_email: payerEmail,
-      back_url: `${BASE_URL}/app/plano?retorno=1`,
-      status: "pending",
+      card_token_id: cardToken,
+      back_url: `${BASE_URL}/app/conta`,
+      status: "authorized",
       auto_recurring: {
         frequency: 1,
         frequency_type: "months",
@@ -54,6 +55,27 @@ export function createProSubscription(workspaceId: string, payerEmail: string, s
       },
     }),
   });
+}
+
+// Troca o cartão de uma assinatura. Se ela estava pausada (ex.: cartão anterior recusado), reativa.
+export const updatePreapprovalCard = (id: string, cardToken: string, reactivate = false) =>
+  mp<Preapproval>(`/preapproval/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({ card_token_id: cardToken, ...(reactivate ? { status: "authorized" } : {}) }),
+  });
+
+// Mensagem para o cliente quando o Mercado Pago recusa o cartão ao criar/alterar a assinatura.
+// O Mercado Pago não padroniza bem esses erros, então só tratamos os casos claros.
+export function cardErrorMessage(e: unknown): string {
+  if (e instanceof MercadoPagoError && e.status >= 400 && e.status < 500) {
+    const text = `${e.message} ${JSON.stringify(e.body)}`.toLowerCase();
+    if (text.includes("card_token") || text.includes("token"))
+      return "Os dados do cartão expiraram. Confira e tente de novo.";
+    if (text.includes("payer_email") || text.includes("email"))
+      return "O e-mail informado não foi aceito. Confira e tente de novo.";
+    return "O cartão foi recusado. Confira os dados ou use outro cartão de crédito.";
+  }
+  return "Não foi possível falar com o Mercado Pago agora. Nenhuma cobrança foi feita. Tente de novo em alguns minutos.";
 }
 
 export const getPreapproval = (id: string) => mp<Preapproval>(`/preapproval/${id}`);
