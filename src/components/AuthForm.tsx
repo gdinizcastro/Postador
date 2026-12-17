@@ -34,7 +34,7 @@ export function AuthForm({ mode, next = "/app" }: { mode: "entrar" | "cadastrar"
         <h1 className="text-2xl font-semibold">Verificação em duas etapas</h1>
         <p className="text-sm text-black/60">Digite o código de 6 números do seu app autenticador (ou um código de reserva).</p>
         <label className="text-sm">Código
-          <input name="code" inputMode="numeric" autoComplete="one-time-code" autoFocus required className={`${input} tracking-[0.3em]`} />
+          <input name="code" inputMode="numeric" autoComplete="one-time-code" autoFocus required className={`${input} min-w-0 text-center font-mono text-xl tracking-[0.3em]`} />
         </label>
         {error && <p className="text-sm text-red-600">{error}</p>}
         <button disabled={loading} className="rounded-xl bg-brand py-2.5 font-semibold text-white hover:bg-brand-dark disabled:opacity-60">

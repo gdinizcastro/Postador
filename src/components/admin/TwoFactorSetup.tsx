@@ -36,9 +36,10 @@ export function TwoFactorSetup() {
           {state.backupCodes.map((c) => <li key={c} className="rounded bg-black/5 px-2 py-1">{c}</li>)}
         </ul>
         <h2 className="mt-6 font-semibold">3. Digite o código do app</h2>
-        <form action={finishTwoFactor} className="mt-2 flex gap-2">
-          <input name="code" inputMode="numeric" autoComplete="one-time-code" required maxLength={6} placeholder="000000" className={`${input} tracking-[0.3em]`} />
-          <button className="rounded-xl bg-brand px-5 font-semibold text-white hover:bg-brand-dark">Ativar</button>
+        <form action={finishTwoFactor} className="mt-2 flex flex-col gap-2">
+          <input name="code" inputMode="numeric" autoComplete="one-time-code" required maxLength={7} placeholder="000000" aria-label="Código de 6 números do app"
+            className="w-full min-w-0 rounded-xl border border-black/15 px-4 py-3 text-center font-mono text-2xl tracking-[0.3em] outline-none focus:border-brand" />
+          <button className="rounded-xl bg-brand py-2.5 font-semibold text-white hover:bg-brand-dark">Ativar</button>
         </form>
       </div>
     </div>
