@@ -4,9 +4,14 @@ www.postador.site {
 }
 
 postador.site {
-	encode zstd gzip
+	# /media (Instagram/TikTok baixam daqui): servido pelo worker (porta 3001), que lê do servidor de
+	# arquivos e envia o Content-Length (o Next.js o retira). Sem compressão: são fotos e vídeos.
+	handle /media/* {
+		reverse_proxy worker:3001
+	}
 
-	# /media (Instagram/TikTok baixam daqui) é servido pelo app, que lê do servidor de arquivos.
-
-	reverse_proxy app:3000
+	handle {
+		encode zstd gzip
+		reverse_proxy app:3000
+	}
 }

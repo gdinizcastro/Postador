@@ -7,6 +7,7 @@ import { db } from "../lib/db";
 import { cleanupMedia } from "../lib/media";
 import { env } from "../lib/env";
 import { JOB_ATTEMPTS, PUBLISH_QUEUE, redis, type PublishJob } from "../lib/queue";
+import { startMediaServer } from "./media-server";
 import { processPost, reconcile } from "./process-post";
 
 const worker = new Worker<PublishJob>(
@@ -21,6 +22,8 @@ const worker = new Worker<PublishJob>(
 
 worker.on("completed", (job) => console.log(`[worker] post ${job.data.postId} processado`));
 worker.on("failed", (job, err) => console.error(`[worker] post ${job?.data.postId} falhou:`, err.message));
+
+const mediaServer = startMediaServer();
 
 reconcile()
   .then((r) => console.log(`[worker] aguardando publicações… (${r.requeued} recolocada(s) na fila, ${r.orphans} upload(s) abandonado(s) apagado(s))`))
@@ -49,4 +52,4 @@ expire();
 const expireTimer = setInterval(expire, 60 * 60_000);
 
 for (const sig of ["SIGINT", "SIGTERM"] as const)
-  process.on(sig, async () => { clearInterval(expireTimer); await worker.close(); await db.$disconnect(); process.exit(0); });
+  process.on(sig, async () => { clearInterval(expireTimer); mediaServer.close(); await worker.close(); await db.$disconnect(); process.exit(0); });
