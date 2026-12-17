@@ -7,7 +7,8 @@ import { movePostAction } from "@/app/app/calendario/actions";
 import { cancelAction, rescheduleAction, retryAction } from "@/app/app/publicacoes/actions";
 import { LocalDateTimeInput } from "@/components/posts/LocalDateTimeInput";
 import type { CalendarEvent, CalendarStatus, CalendarView } from "@/lib/calendar";
-import { formatDateTime, PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/format";
+import { formatDateTime, PLATFORM_LABEL } from "@/lib/format";
+import { PlatformIcon } from "@/components/PlatformIcon";
 
 const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const MONTH_VISIBLE = 3; // no mês, mostra até 3 por dia e um "+N" que abre a semana
@@ -20,14 +21,13 @@ export const STATUS_STYLE: Record<CalendarStatus, { label: string; bar: string; 
   erro: { label: "Com erro", bar: "border-l-red-500", badge: "bg-red-50 text-red-800" },
 };
 
-const PLATFORM_SHORT = { FACEBOOK: "FB", INSTAGRAM: "IG", TIKTOK: "TT", X: "X", BLUESKY: "BS", THREADS: "TH", YOUTUBE: "YT", PINTEREST: "PI" } as const;
 const TARGET_STATUS = {
   PENDING: { label: "Aguardando", cls: "text-sky-700" },
   PUBLISHED: { label: "Publicado", cls: "text-emerald-700" },
   FAILED: { label: "Erro", cls: "text-red-700" },
 } as const;
 
-const btn = "rounded-full border border-black/15 px-3 py-1 text-xs font-medium hover:border-brand hover:text-brand";
+const btn = "rounded-lg border border-black/15 px-3 py-1.5 text-xs font-medium hover:border-brand hover:text-brand";
 
 export function CalendarBoard({ view, days, month, today, events, back, weekHref, newPostHref }: {
   view: CalendarView;
@@ -144,7 +144,7 @@ function EventChip({ event, big, onOpen, onDragStart, onDragEnd }: {
         <span className="font-semibold">{event.time}</span>
         <span className="flex gap-0.5">
           {platforms.map((p) => (
-            <span key={p} className={`rounded px-1 text-[10px] font-semibold ${PLATFORM_COLOR[p]}`}>{PLATFORM_SHORT[p]}</span>
+            <PlatformIcon key={p} platform={p} size="xs" className="size-4! rounded!" />
           ))}
         </span>
       </span>
@@ -186,8 +186,9 @@ function EventDetails({ event, back, onClose }: { event: CalendarEvent; back: st
           {event.targets.map((t) => (
             <li key={t.id} className="p-3 text-sm">
               <div className="flex items-center justify-between gap-2">
-                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${PLATFORM_COLOR[t.platform]}`}>
-                  {PLATFORM_LABEL[t.platform]} · {t.accountName}
+                <span className="flex items-center gap-2 text-sm font-medium">
+                  <PlatformIcon platform={t.platform} size="sm" />
+                  {t.accountName} <span className="text-xs font-normal text-black/50">{PLATFORM_LABEL[t.platform]}</span>
                 </span>
                 <span className={`text-xs font-medium ${TARGET_STATUS[t.status].cls}`}>
                   {TARGET_STATUS[t.status].label}

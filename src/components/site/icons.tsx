@@ -32,3 +32,39 @@ export const IconAlert = ({ className = "size-6" }: P) => (
 export const IconPlay = ({ className = "size-4" }: P) => (
   <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden><path d="M8 5v14l11-7z" /></svg>
 );
+export const IconExternal = ({ className = "size-4" }: P) => (
+  <svg viewBox="0 0 24 24" strokeWidth={2.2} className={className} {...base}><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
+);
+export const IconRetry = ({ className = "size-4" }: P) => (
+  <svg viewBox="0 0 24 24" strokeWidth={2.2} className={className} {...base}><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5" /></svg>
+);
+export const IconTrash = ({ className = "size-4" }: P) => (
+  <svg viewBox="0 0 24 24" strokeWidth={2.2} className={className} {...base}><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
+);
+export const IconPlus = ({ className = "size-4" }: P) => (
+  <svg viewBox="0 0 24 24" strokeWidth={2.4} className={className} {...base}><path d="M12 5v14M5 12h14" /></svg>
+);
+export const IconLock = ({ className = "size-4" }: P) => (
+  <svg viewBox="0 0 24 24" strokeWidth={2.2} className={className} {...base}><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4" /></svg>
+);
+export const IconUnlink = ({ className = "size-4" }: P) => (
+  <svg viewBox="0 0 24 24" strokeWidth={2.2} className={className} {...base}><path d="M9 15l-2 2a3 3 0 0 1-4-4l3-3a3 3 0 0 1 4 0M15 9l2-2a3 3 0 0 1 4 4l-3 3a3 3 0 0 1-4 0M4 4l16 16" /></svg>
+);
+export const IconImage = ({ className = "size-4" }: P) => (
+  <svg viewBox="0 0 24 24" strokeWidth={2.2} className={className} {...base}><path d="M4 5h16v14H4zM4 15l4-4 5 5M14 14l2-2 4 4M15 9h.01" /></svg>
+);
+export const IconVideo = ({ className = "size-4" }: P) => (
+  <svg viewBox="0 0 24 24" strokeWidth={2.2} className={className} {...base}><path d="M3 6h13v12H3zM16 10l5-3v10l-5-3" /></svg>
+);
+export const IconHome = ({ className = "size-5" }: P) => (
+  <svg viewBox="0 0 24 24" strokeWidth={2.2} className={className} {...base}><path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10" /></svg>
+);
+export const IconList = ({ className = "size-5" }: P) => (
+  <svg viewBox="0 0 24 24" strokeWidth={2.2} className={className} {...base}><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" /></svg>
+);
+export const IconLink = ({ className = "size-5" }: P) => (
+  <svg viewBox="0 0 24 24" strokeWidth={2.2} className={className} {...base}><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>
+);
+export const IconCard = ({ className = "size-5" }: P) => (
+  <svg viewBox="0 0 24 24" strokeWidth={2.2} className={className} {...base}><path d="M3 6h18v12H3zM3 10h18M7 15h4" /></svg>
+);

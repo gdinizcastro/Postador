@@ -2,7 +2,10 @@ import Link from "next/link";
 import { LocalDateTimeInput } from "@/components/posts/LocalDateTimeInput";
 import type { Platform, Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
-import { formatDateTime, PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/format";
+import { formatDateTime, PLATFORM_LABEL } from "@/lib/format";
+import { PlatformIcon } from "@/components/PlatformIcon";
+import { CompanyFilter, PlatformFilter } from "@/components/Filters";
+import { IconAlert, IconCalendar, IconCheck, IconExternal, IconImage, IconPlane, IconRetry, IconTrash, IconVideo } from "@/components/site/icons";
 import { Flash } from "@/components/Flash";
 import { getActiveCompany, requireWorkspace } from "@/lib/session";
 import { cancelAction, rescheduleAction, retryAction } from "./actions";
@@ -11,20 +14,21 @@ import { ACTIVE_PLATFORMS } from "@/lib/features";
 export const metadata = { title: "Publicações" };
 
 const TABS = [
-  { id: "agendadas", label: "Agendadas" },
-  { id: "publicadas", label: "Publicadas" },
-  { id: "erros", label: "Com erro" },
+  { id: "agendadas", label: "Agendadas", Icon: IconCalendar, on: "bg-brand text-white", badge: "bg-white/25" },
+  { id: "publicadas", label: "Publicadas", Icon: IconCheck, on: "bg-[#14915A] text-white", badge: "bg-white/25" },
+  { id: "erros", label: "Com erro", Icon: IconAlert, on: "bg-[#E5484D] text-white", badge: "bg-white/25" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 const PLATFORMS: Platform[] = ACTIVE_PLATFORMS;
 
-const btn = "rounded-full border border-black/15 px-3 py-1 text-xs font-medium hover:border-brand hover:text-brand";
+const btn = "inline-flex items-center gap-1.5 rounded-lg border border-black/15 px-3 py-1.5 text-xs font-semibold hover:border-brand hover:text-brand";
 const field = "rounded-lg border border-black/15 px-2 py-1 text-xs outline-none focus:border-brand";
 
 function Chip({ platform, name }: { platform: Platform; name?: string }) {
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${PLATFORM_COLOR[platform]}`}>
-      {PLATFORM_LABEL[platform]}{name ? ` · ${name}` : ""}
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-paper py-0.5 pl-0.5 pr-2.5 text-xs font-medium ring-1 ring-black/8">
+      <PlatformIcon platform={platform} size="xs" className="rounded-full" />
+      {name ?? PLATFORM_LABEL[platform]}
     </span>
   );
 }
@@ -66,39 +70,31 @@ export default async function PublicacoesPage({ searchParams }: PageProps<"/app/
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Publicações</h1>
+        <h1 className="text-2xl font-black tracking-tight">Publicações</h1>
         <Link href={`/app/publicacoes/nova${company ? `?empresa=${company.id}` : ""}`}
-          className="rounded-xl bg-brand font-semibold px-5 py-2 text-sm font-medium text-white hover:bg-brand-dark">
-          Nova publicação
+          className="cta inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-dark">
+          <IconPlane /> Nova publicação
         </Link>
       </div>
 
       <Flash ok={sp.ok} erro={sp.erro} />
 
-      {/* Filtros: empresa e rede */}
-      <div className="mt-6 flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-black/60">Empresa:</span>
-        <Link href={href({ empresa: "todas" })} className={!company ? "font-semibold text-brand" : "hover:text-brand"}>Todas</Link>
-        {companies.map((c) => (
-          <Link key={c.id} href={href({ empresa: c.id })} className={company?.id === c.id ? "font-semibold text-brand" : "hover:text-brand"}>{c.name}</Link>
-        ))}
-      </div>
-      <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-black/60">Rede:</span>
-        <Link href={href({ rede: undefined })} className={!platform ? "font-semibold text-brand" : "hover:text-brand"}>Todas</Link>
-        {PLATFORMS.map((p) => (
-          <Link key={p} href={href({ rede: p })} className={platform === p ? "font-semibold text-brand" : "hover:text-brand"}>{PLATFORM_LABEL[p]}</Link>
-        ))}
-      </div>
-
-      <nav className="mt-6 flex gap-1 border-b border-black/10">
-        {TABS.map((t) => (
-          <Link key={t.id} href={href({ aba: t.id })}
-            className={`-mb-px border-b-2 px-4 py-2 text-sm ${tab === t.id ? "border-brand font-semibold" : "border-transparent text-black/60 hover:text-ink"}`}>
-            {t.label} <span className={`ml-1 rounded-full px-2 text-xs ${t.id === "erros" && counts.erros > 0 ? "bg-red-100 text-red-800" : "bg-black/5"}`}>{counts[t.id]}</span>
+      {/* Abas */}
+      <nav className="mt-6 flex flex-wrap gap-2">
+        {TABS.map(({ id, label, Icon, on, badge }) => (
+          <Link key={id} href={href({ aba: id })} aria-current={tab === id ? "page" : undefined}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold ${tab === id ? on : "bg-white text-black/70 ring-1 ring-black/10 hover:text-ink"}`}>
+            <Icon className="size-4" /> {label}
+            <span className={`rounded-full px-2 text-xs ${tab === id ? badge : id === "erros" && counts.erros > 0 ? "bg-red-100 text-red-800" : "bg-black/5"}`}>{counts[id]}</span>
           </Link>
         ))}
       </nav>
+
+      {/* Filtros: rede e empresa */}
+      <div className="mt-4 space-y-3">
+        <PlatformFilter platforms={PLATFORMS} active={platform} hrefFor={(p) => href({ rede: p })} />
+        <CompanyFilter companies={companies} activeId={company?.id} hrefFor={(id) => href({ empresa: id })} />
+      </div>
 
       <div className="mt-4">
         {tab === "agendadas" && <Scheduled targetWhere={targetWhere} back={back} />}
@@ -131,9 +127,10 @@ async function Scheduled({ targetWhere, back }: { targetWhere: Prisma.PostTarget
           <li key={p.id} className="rounded-2xl border border-black/10 bg-white p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold">
+                <p className="flex flex-wrap items-center text-sm font-semibold">
+                  <IconCalendar className="mr-1.5 size-4 text-brand" />
                   {p.status === "PUBLISHING" ? "Publicando agora…" : formatDateTime(p.scheduledAt)}
-                  <span className="ml-2 font-normal text-black/50">{p.company.name} · {p.media.kind === "VIDEO" ? "Vídeo" : "Foto"}</span>
+                  <span className="ml-2 inline-flex items-center gap-1 font-normal text-black/50">{p.company.name} · {p.media.kind === "VIDEO" ? <><IconVideo className="size-3.5" /> Vídeo</> : <><IconImage className="size-3.5" /> Foto</>}</span>
                 </p>
                 <p className="mt-1 whitespace-pre-line text-sm text-black/80">{snippet(p.caption)}</p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
@@ -151,12 +148,12 @@ async function Scheduled({ targetWhere, back }: { targetWhere: Prisma.PostTarget
                     <input type="hidden" name="postId" value={p.id} />
                     <input type="hidden" name="back" value={back} />
                     <LocalDateTimeInput name="scheduledAt" defaultValue={p.scheduledAt.toISOString()} className={field} required />
-                    <button className={btn}>Reagendar</button>
+                    <button className={btn}><IconCalendar className="size-3.5" /> Reagendar</button>
                   </form>
                   <form action={cancelAction}>
                     <input type="hidden" name="postId" value={p.id} />
                     <input type="hidden" name="back" value={back} />
-                    <button className={`${btn} hover:border-red-600 hover:text-red-700`}>Cancelar</button>
+                    <button className={`${btn} hover:border-red-600 hover:text-red-700`}><IconTrash className="size-3.5" /> Cancelar</button>
                   </form>
                 </div>
               )}
@@ -179,14 +176,17 @@ async function Published({ targetWhere }: { targetWhere: Prisma.PostTargetWhereI
   return (
     <ul className="divide-y divide-black/5 rounded-2xl border border-black/10 bg-white">
       {targets.map((t) => (
-        <li key={t.id} className="flex flex-wrap items-center gap-3 p-4">
-          <Chip platform={t.socialAccount.platform} name={t.socialAccount.name} />
+        <li key={t.id} className="flex flex-wrap items-center gap-4 p-4">
+          <span className="relative">
+            <PlatformIcon platform={t.socialAccount.platform} size="lg" />
+            <span className="absolute -bottom-1 -right-1 flex size-5 items-center justify-center rounded-full bg-[#1E9E5A] text-white ring-2 ring-white"><IconCheck className="size-3" /></span>
+          </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm">{snippet(t.captionOverride ?? t.post.caption)}</p>
-            <p className="text-xs text-black/50">{t.post.company.name} · {t.publishedAt ? formatDateTime(t.publishedAt) : ""}{t.result ? ` · ${t.result}` : ""}</p>
+            <p className="truncate text-sm font-medium">{snippet(t.captionOverride ?? t.post.caption)}</p>
+            <p className="text-xs text-black/50">{t.socialAccount.name} · {t.post.company.name} · {t.publishedAt ? formatDateTime(t.publishedAt) : ""}{t.result ? ` · ${t.result}` : ""}</p>
           </div>
           {t.url
-            ? <a href={t.url} target="_blank" rel="noreferrer" className={btn}>Ver post</a>
+            ? <a href={t.url} target="_blank" rel="noreferrer" className={btn}><IconExternal className="size-3.5" /> Ver na rede</a>
             : <span className="text-xs text-black/40">sem link</span>}
         </li>
       ))}
@@ -211,24 +211,25 @@ async function Failed({ targetWhere, back }: { targetWhere: Prisma.PostTargetWhe
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Chip platform={t.socialAccount.platform} name={t.socialAccount.name} />
+                  <PlatformIcon platform={t.socialAccount.platform} size="sm" />
+                  <span className="text-sm font-semibold">{t.socialAccount.name}</span>
                   <span className="text-xs text-black/50">{t.post.company.name} · marcada para {formatDateTime(t.post.scheduledAt)} · {t.attempts} tentativa(s)</span>
                 </div>
                 <p className="mt-2 text-sm text-black/80">{snippet(t.captionOverride ?? t.post.caption)}</p>
-                <p className="mt-2 rounded-lg bg-red-50 p-2 text-sm text-red-800"><strong>Motivo:</strong> {t.error ?? "desconhecido"}</p>
+                <p className="mt-2 flex gap-2 rounded-lg bg-red-50 p-2.5 text-sm text-red-800"><IconAlert className="mt-0.5 size-4 flex-none" /><span><strong>Motivo:</strong> {t.error ?? "desconhecido"}</span></p>
               </div>
               <div className="flex flex-col items-end gap-2">
                 <form action={retryAction}>
                   <input type="hidden" name="postId" value={t.postId} />
                   <input type="hidden" name="targetId" value={t.id} />
                   <input type="hidden" name="back" value={back} />
-                  <button disabled={t.post.status === "PUBLISHING"} className="rounded-xl bg-brand font-semibold px-4 py-1.5 text-xs font-medium text-white hover:bg-brand-dark disabled:opacity-50">Tentar de novo</button>
+                  <button disabled={t.post.status === "PUBLISHING"} className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-xs font-bold text-white hover:bg-brand-dark disabled:opacity-50"><IconRetry className="size-3.5" /> Tentar de novo</button>
                 </form>
                 {canCancel && (
                   <form action={cancelAction}>
                     <input type="hidden" name="postId" value={t.postId} />
                     <input type="hidden" name="back" value={back} />
-                    <button className={`${btn} hover:border-red-600 hover:text-red-700`}>Descartar</button>
+                    <button className={`${btn} hover:border-red-600 hover:text-red-700`}><IconTrash className="size-3.5" /> Descartar</button>
                   </form>
                 )}
               </div>
