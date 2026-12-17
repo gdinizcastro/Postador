@@ -5,7 +5,7 @@ import { after, afterEach, test } from "node:test";
 import { db } from "@/lib/db";
 import { LimitError } from "@/lib/limits";
 import type { Plan } from "@/generated/prisma/enums";
-import { releaseMedia, saveUpload } from "@/lib/media";
+import { cleanupMedia, releaseMedia, saveUpload } from "@/lib/media";
 import { cancelPost, createPost, PostError, reschedulePost, retryPost } from "@/lib/posts";
 import { closeQueue, publishQueue } from "@/lib/queue";
 import { processPost, reconcile, RetryableError } from "@/worker/process-post";
@@ -222,4 +222,32 @@ test("na partida, o worker recoloca na fila posts agendados que sumiram do Redis
   await (await publishQueue().getJob(post.id))!.remove();
   await reconcile();
   assert.ok(await publishQueue().getJob(post.id));
+});
+
+test("limpeza: mídia de post com erro parado há 30 dias sai; o post fica e não dá para tentar de novo", async () => {
+  const { workspace, media, post } = await newPost();
+  await db.post.update({ where: { id: post.id }, data: { status: "FAILED" } });
+  await db.postTarget.updateMany({ where: { postId: post.id }, data: { status: "FAILED", error: "token vencido" } });
+  await (await publishQueue().getJob(post.id))?.remove();
+
+  await cleanupMedia(new Date(Date.now() + 29 * 86400_000)); // ainda no prazo
+  assert.equal(fileExists(media.fileName), true);
+
+  await cleanupMedia(new Date(Date.now() + 31 * 86400_000));
+  assert.equal(fileExists(media.fileName), false);
+  const m = await db.media.findUniqueOrThrow({ where: { id: media.id } });
+  assert.ok(m.expiredAt);
+  assert.ok(await db.post.findUnique({ where: { id: post.id } }));
+  await assert.rejects(retryPost(workspace.id, post.id), PostError);
+});
+
+test("limpeza: não apaga mídia de post agendado nem upload recente", async () => {
+  const { media } = await newPost({ when: new Date(Date.now() + 60 * 86400_000) });
+  const s = await seedWorkspace();
+  const fresh = await seedMedia(s.workspace.id);
+  await cleanupMedia(new Date(Date.now() + 31 * 86400_000 - 60_000 * 60 * 24 * 30)); // ~1 dia depois: só órfãos > 24 h
+  assert.equal(fileExists(media.fileName), true);
+  await cleanupMedia(new Date(Date.now() + 31 * 86400_000));
+  assert.equal(fileExists(media.fileName), true); // post ainda agendado
+  assert.equal(fileExists(fresh.fileName), false); // upload abandonado
 });
