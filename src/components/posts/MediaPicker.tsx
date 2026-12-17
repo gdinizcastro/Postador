@@ -50,7 +50,7 @@ export function MediaPicker({ accept, maxUploadMB, file, preview, onPick, onVide
         <div className="mt-2 overflow-hidden rounded-3xl border border-black/10 bg-paper">
           <div className="flex justify-center bg-night/95 p-3">
             {isVideo
-              ? <video src={preview} controls muted onLoadedMetadata={(e) => onVideoDuration(e.currentTarget.duration || null)} className="max-h-96 rounded-xl" />
+              ? <video src={preview} controls muted onLoadedMetadata={(e) => { onVideoDuration(e.currentTarget.duration || null); onImageSize?.({ width: e.currentTarget.videoWidth, height: e.currentTarget.videoHeight }); }} className="max-h-96 rounded-xl" />
               // eslint-disable-next-line @next/next/no-img-element
               : <img src={preview} alt="Prévia da foto" className="max-h-96 rounded-xl"
                   onLoad={(e) => onImageSize?.({ width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight })} />}

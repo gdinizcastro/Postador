@@ -12,6 +12,7 @@ import { PlatformIcon } from "@/components/PlatformIcon";
 import { CaptionAssistant, type AiInfo } from "./CaptionAssistant";
 import { LocalDateTimeInput } from "./LocalDateTimeInput";
 import { MediaPicker } from "./MediaPicker";
+import { PostPreview } from "./PostPreview";
 import { EMPTY_TIKTOK, TikTokDeclaration, TikTokSettings, tiktokBlockReason, useTikTokInfos, type TikTokChoice } from "./TikTokSettings";
 
 type Company = { id: string; name: string; accounts: { id: string; platform: Platform; name: string; subtitle: string | null }[] };
@@ -119,8 +120,15 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, m
     }
   }
 
+  const previewAccounts = chosen.map((a) => ({
+    id: a.id, platform: a.platform, name: a.name,
+    caption: (showOverrides && overrides[a.id]?.trim()) || caption,
+    format: a.platform === "FACEBOOK" || a.platform === "INSTAGRAM" ? formatOf(a.platform) : undefined,
+  }));
+
   return (
-    <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-6 rounded-2xl border border-black/10 bg-white p-6">
+    <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+    <form onSubmit={onSubmit} className="flex flex-col gap-6 rounded-2xl border border-black/10 bg-white p-6">
       {companies.length > 1 && (
         <label className="text-sm font-medium">Empresa
           <select value={companyId} onChange={(e) => { setCompanyId(e.target.value); setSelected([]); }} className={`${input} mt-1`}>
@@ -245,5 +253,9 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, m
         {busy ?? (when === "now" ? "Publicar agora" : "Agendar publicação")}
       </button>
     </form>
+    <aside className="lg:sticky lg:top-6">
+      <PostPreview accounts={previewAccounts} src={preview} isVideo={isVideo} imageSize={imageSize} />
+    </aside>
+    </div>
   );
 }
