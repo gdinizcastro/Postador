@@ -21,6 +21,9 @@ const schema = z.object({
   // E-mails com acesso ao painel de administração (/admin), separados por vírgula.
   // Também exige verificação em duas etapas (app autenticador) ativa na conta.
   ADMIN_EMAILS: z.string().default(""),
+  // Monitor do servidor de arquivos: JSON com o espaço dos volumes, servido pelo Caddy de lá com token.
+  STORAGE_STATUS_URL: z.preprocess((v) => (v === "" ? undefined : v), z.string().url().optional()),
+  STORAGE_STATUS_TOKEN: z.string().optional(),
 
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),

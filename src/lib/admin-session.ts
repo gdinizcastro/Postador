@@ -3,6 +3,7 @@ import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { isAdminEmail, STEP_UP_HOURS, stepUpValid, stepUpValue } from "./admin";
 import { auth } from "./auth";
+import { db } from "./db";
 
 // Acesso ao painel de administração (/admin):
 // 1. logado com um e-mail de ADMIN_EMAILS (os demais veem "página não encontrada");
@@ -27,6 +28,8 @@ export async function requireAdmin({ step = true } = {}) {
   if (!session.user.twoFactorEnabled) redirect("/admin/seguranca");
   const ok = stepUpValid((await cookies()).get(COOKIE)?.value, session.user.id);
   if (!ok) redirect("/admin/verificar");
+  // O Better Auth só deixa "acessar conta" quem tem o papel admin; o papel acompanha ADMIN_EMAILS.
+  if (session.user.role !== "admin") await db.user.update({ where: { id: session.user.id }, data: { role: "admin" } });
   return session;
 }
 

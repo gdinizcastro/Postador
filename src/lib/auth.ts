@@ -52,7 +52,7 @@ export const auth = betterAuth({
     // Verificação em duas etapas por app autenticador (obrigatória para o painel de administração).
     twoFactor({ issuer: "Postador" }),
     // Bloqueio de acesso (usuário desativado não entra) e criação de usuários pelo painel de administração.
-    admin({ bannedUserMessage: "Sua conta está desativada. Fale com contato@postador.site." }),
+    admin({ bannedUserMessage: "Sua conta está suspensa. Fale com contato@postador.site." }),
     nextCookies(),
   ],
 });

@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import QRCode from "qrcode";
 import { withQuery } from "@/lib/action-result";
-import { AdminError, cancelSubscription, createUser, deleteUser, logAdmin, setUserActive, setWorkspacePlan } from "@/lib/admin";
+import { AdminError, cancelSubscription, createUser, deleteUser, isAdminEmail, logAdmin, setUserActive, setWorkspacePlan } from "@/lib/admin";
 import { requireAdmin, setStepUpCookie } from "@/lib/admin-session";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -80,7 +80,7 @@ export async function setActiveAction(form: FormData) {
   const s = await requireAdmin();
   const id = str(form, "userId");
   const active = str(form, "active") === "1";
-  await run(`/admin/usuarios/${id}`, active ? "Usuário ativado." : "Usuário desativado: não consegue entrar e os posts ficam retidos.",
+  await run(`/admin/usuarios/${id}`, active ? "Conta reativada. Os posts retidos podem ser reenviados em Publicações (Tentar de novo)." : "Conta suspensa: ele não consegue entrar, nada é publicado e nenhum dado é apagado.",
     () => setUserActive(s.user.id, id, active));
 }
 
@@ -112,4 +112,35 @@ export async function deleteUserAction(form: FormData) {
   if (str(form, "confirm").toLowerCase() !== user!.email.toLowerCase())
     back(`/admin/usuarios/${id}`, { erro: "Para apagar, digite o e-mail do usuário exatamente." });
   await run("/admin/usuarios", `Usuário ${user!.email} apagado.`, () => deleteUser(s.user.id, id));
+}
+
+// Manda ao usuário o mesmo e-mail de "esqueci a senha" (link que vale 1 hora). A senha nunca é mostrada.
+export async function sendResetLinkAction(form: FormData) {
+  const s = await requireAdmin();
+  const id = str(form, "userId");
+  const user = await db.user.findUnique({ where: { id }, select: { email: true } });
+  if (!user) back("/admin/usuarios", { erro: "Usuário não encontrado." });
+  await run(`/admin/usuarios/${id}`, `Link para criar uma senha nova enviado para ${user!.email} (vale 1 hora).`, async () => {
+    await auth.api.requestPasswordReset({ body: { email: user!.email, redirectTo: "/redefinir-senha" } });
+    await logAdmin(s.user.id, "reenviar senha", id, user!.email);
+  });
+}
+
+// Entra na conta do usuário para ver um problema. Fica registrado; a sessão dura 1 hora e uma faixa
+// no topo do painel do cliente mostra "acessando como ..." com o botão de voltar.
+export async function impersonateAction(form: FormData) {
+  const s = await requireAdmin();
+  const id = str(form, "userId");
+  const path = `/admin/usuarios/${id}`;
+  const user = await db.user.findUnique({ where: { id }, select: { email: true, banned: true } });
+  if (!user) back("/admin/usuarios", { erro: "Usuário não encontrado." });
+  if (id === s.user.id || isAdminEmail(user!.email)) back(path, { erro: "Não dá para acessar a conta de um administrador." });
+  try {
+    await auth.api.impersonateUser({ body: { userId: id }, headers: await headers() });
+  } catch (e) {
+    console.error("[admin] falha ao acessar conta", e);
+    back(path, { erro: "Não foi possível acessar a conta. Veja os registros do servidor." });
+  }
+  await logAdmin(s.user.id, "acessou a conta", id, user!.email);
+  redirect("/app");
 }

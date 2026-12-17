@@ -1,0 +1,6 @@
+[Unit]
+Description=Postador: grava o espaço dos volumes para o painel admin
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/postador-status.sh
