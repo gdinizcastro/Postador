@@ -30,7 +30,8 @@ export function PlansSection({ title = `Teste grátis por ${TRIAL_DAYS.PRO} dias
           </div>
         </div>
         <p className="mt-8 text-center text-[15px] text-white/60">
-          Depois do teste: pagamento mensal pelo Mercado Pago, sem fidelidade. Na fatura do cartão, a cobrança aparece como <strong className="text-white">{LEGAL.billingName}</strong>.
+          Depois do teste: pague no cartão de crédito (renova sozinho) ou no Pix (1 mês por vez, com aviso por e-mail antes de vencer), pelo Mercado Pago e sem fidelidade.
+          Na fatura do cartão, a cobrança aparece como <strong className="text-white">{LEGAL.billingName}</strong>.
         </p>
       </div>
     </section>

@@ -25,6 +25,7 @@ export default async function PlanoPage({ searchParams }: PageProps<"/app/plano"
   const ending = isPro && !active && sub?.currentPeriodEnd ? sub.currentPeriodEnd : null;
   const owner = role === "OWNER";
   const left = daysLeft(workspace.trialEndsAt);
+  const pixUntil = isPro && !active && workspace.pixPaidUntil && workspace.pixPaidUntil > new Date() ? workspace.pixPaidUntil : null;
 
   return (
     <div className="max-w-3xl">
@@ -57,13 +58,18 @@ export default async function PlanoPage({ searchParams }: PageProps<"/app/plano"
               </p>
               <Link href="/app/conta" className="block w-full rounded-full border border-black/15 py-2.5 text-center text-sm">Gerenciar assinatura</Link>
             </div>
+          ) : pixUntil ? (
+            <div className="mt-auto space-y-3">
+              <p className="text-sm text-black/60">Pago por Pix até {fmt(pixUntil)}. Avisamos por e-mail 3 dias antes de vencer.</p>
+              {owner && <Link href="/app/checkout?metodo=pix" className="cta block w-full rounded-xl bg-brand py-3 text-center font-bold text-white hover:bg-brand-dark">Renovar com Pix</Link>}
+            </div>
           ) : owner ? (
             <div className="mt-auto space-y-3">
               {ending && (
                 <p className="text-sm text-black/60">Seu Pro continua até {fmt(ending)}. Se assinar de novo, a primeira cobrança só acontece nessa data.</p>
               )}
               <Link href="/app/checkout" className="cta block w-full rounded-xl bg-brand py-3 text-center font-bold text-white hover:bg-brand-dark">Quero esse</Link>
-              <p className="text-center text-xs text-black/50">Cartão de crédito, sem precisar de conta no Mercado Pago.</p>
+              <p className="text-center text-xs text-black/50">Cartão de crédito (renova sozinho) ou Pix (1 mês por vez).</p>
             </div>
           ) : (
             <p className="mt-auto text-sm text-black/60">Só o dono da conta pode alterar o plano.</p>

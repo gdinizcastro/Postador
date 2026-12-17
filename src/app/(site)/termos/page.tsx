@@ -50,6 +50,7 @@ export default function Termos() {
         <li>Toda conta nova tem um teste grátis do <strong>{PLANS.PRO.label}</strong> por {TRIAL_DAYS.PRO} dias, sem cadastro de cartão e sem cobrança automática. Os limites estão na página de <Link href="/precos">preços</Link>. É um teste por conta.</li>
         <li>Sem teste nem assinatura ativos, a conta fica sem plano: nada é apagado por pelo menos 90 dias, mas não é possível criar ou publicar, e as publicações agendadas ficam retidas até a assinatura.</li>
         <li>O plano <strong>{PLANS.PRO.label}</strong> custa {formatBRL(PLANS.PRO.priceBRL)} por mês, cobrado de forma recorrente pelo Mercado Pago até você cancelar. Na fatura do cartão, a cobrança aparece como <strong>{LEGAL.billingName}</strong>.</li>
+        <li>Também é possível pagar com <strong>Pix</strong>: cada Pix paga 1 mês e não há renovação automática. Avisamos por e-mail 3 dias antes do vencimento; sem renovação, a conta fica sem plano.</li>
         <li>Você pode cancelar quando quiser no painel. O acesso Pro continua até o fim do período já pago e depois a conta fica sem plano. Não há multa.</li>
         <li>Na primeira contratação, você pode desistir em até 7 dias e receber o valor de volta, conforme o Código de Defesa do Consumidor (art. 49).</li>
         <li>Preços e limites podem mudar; avisaremos com pelo menos 30 dias de antecedência quem já for assinante.</li>

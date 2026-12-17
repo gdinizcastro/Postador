@@ -5,6 +5,7 @@ import { withQuery } from "@/lib/action-result";
 import { applyPreapproval, BillingError, changeCard, subscribeWithCard, subscribeWithMpAccount, type CardInfo } from "@/lib/billing";
 import { db } from "@/lib/db";
 import { cancelPreapproval, cardErrorMessage, MercadoPagoError } from "@/lib/mercadopago";
+import { createPixCharge } from "@/lib/pix";
 import { requireWorkspace } from "@/lib/session";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -77,4 +78,19 @@ export async function cancelPro() {
     return fail("Não foi possível cancelar agora. Tente de novo em alguns minutos.", "/app/conta");
   }
   redirect(withQuery("/app/conta", { ok: "Assinatura cancelada. Nenhuma nova cobrança será feita." }));
+}
+
+// Pix: gera a cobrança de 1 mês (QR Code) e abre a tela de pagamento.
+export async function payWithPix() {
+  const { user, workspace, role } = await requireWorkspace();
+  if (role !== "OWNER") fail("Só o dono da conta pode pagar o plano.", "/app/checkout?metodo=pix");
+  let pixId: string;
+  try {
+    pixId = (await createPixCharge(workspace.id, { email: user.email, name: user.name })).id;
+  } catch (e) {
+    if (e instanceof BillingError) return fail(e.message, "/app/checkout?metodo=pix");
+    console.error("[pix] falha ao gerar cobrança", e, e instanceof MercadoPagoError ? JSON.stringify(e.body) : "");
+    return fail("Não foi possível gerar o Pix agora. Nada foi cobrado. Tente de novo em alguns minutos.", "/app/checkout?metodo=pix");
+  }
+  redirect(`/app/checkout/pix/${pixId}`);
 }

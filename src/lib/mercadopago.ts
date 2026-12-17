@@ -119,3 +119,38 @@ export function verifyWebhookSignature(signature: string | null, requestId: stri
   return !!parts.v1 && parts.v1.length === expected.length &&
     crypto.timingSafeEqual(Buffer.from(parts.v1), Buffer.from(expected));
 }
+
+// ---------- Pix (pagamento avulso) ----------
+// Docs: https://www.mercadopago.com.br/developers/pt/docs/checkout-api/integration-configuration/integrate-pix
+
+export type MpPayment = {
+  id: number | string;
+  status: "pending" | "approved" | "authorized" | "in_process" | "in_mediation" | "rejected" | "cancelled" | "refunded" | "charged_back";
+  external_reference?: string;
+  date_of_expiration?: string;
+  point_of_interaction?: { transaction_data?: { qr_code?: string; qr_code_base64?: string; ticket_url?: string } };
+};
+
+// Data no formato que o Mercado Pago aceita (com o fuso de Brasília): 2026-12-18T15:30:00.000-03:00
+export const mpDate = (d: Date) => `${new Date(d.getTime() - 3 * 3600_000).toISOString().slice(0, 23)}-03:00`;
+
+// Cria a cobrança Pix (QR Code + copia e cola). externalReference identifica a cobrança no aviso.
+export function createPixPayment(p: {
+  amount: number; description: string; email: string; firstName?: string; externalReference: string; expiresAt: Date; idempotencyKey: string;
+}) {
+  return mp<MpPayment>("/v1/payments", {
+    method: "POST",
+    headers: { "X-Idempotency-Key": p.idempotencyKey },
+    body: JSON.stringify({
+      transaction_amount: p.amount,
+      description: p.description,
+      payment_method_id: "pix",
+      external_reference: p.externalReference,
+      date_of_expiration: mpDate(p.expiresAt),
+      notification_url: `${BASE_URL}/api/webhooks/mercadopago?source_news=webhooks`,
+      payer: { email: p.email, ...(p.firstName ? { first_name: p.firstName } : {}) },
+    }),
+  });
+}
+
+export const getPayment = (id: string) => mp<MpPayment>(`/v1/payments/${id}`);
