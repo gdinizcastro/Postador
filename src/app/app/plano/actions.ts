@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { withQuery } from "@/lib/action-result";
-import { applyPreapproval } from "@/lib/billing";
+import { applyPreapproval, deferredStartDate } from "@/lib/billing";
 import { db } from "@/lib/db";
 import { cancelPreapproval, createProSubscription, MercadoPagoError } from "@/lib/mercadopago";
 import { requireWorkspace } from "@/lib/session";
@@ -20,7 +20,7 @@ export async function subscribePro(form: FormData) {
   if (sub?.status === "AUTHORIZED") fail("Sua assinatura Pro já está ativa.");
 
   // Quem cancelou mas ainda tem dias pagos só começa a pagar de novo quando eles acabarem.
-  const paidUntil = sub?.currentPeriodEnd && sub.currentPeriodEnd > new Date() ? sub.currentPeriodEnd : undefined;
+  const paidUntil = deferredStartDate(workspace.plan, sub?.currentPeriodEnd);
   let initPoint: string;
   try {
     const pre = await createProSubscription(workspace.id, payerEmail, paidUntil);
