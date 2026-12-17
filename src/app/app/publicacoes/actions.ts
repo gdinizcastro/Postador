@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { LimitError } from "@/lib/limits";
 import { cancelPost, createPost, PostError, reschedulePost, retryPost } from "@/lib/posts";
 import { requireWorkspace } from "@/lib/session";
-import type { TikTokOptions } from "@/lib/social/types";
+import type { MetaFormat, TikTokOptions } from "@/lib/social/types";
 
 const friendly = (e: unknown) => (e instanceof PostError || e instanceof LimitError ? e.message : null);
 
@@ -21,6 +21,7 @@ export async function createPostAction(input: {
   captionOverrides: Record<string, string>;
   tiktokPrivacy?: string;
   tiktok?: TikTokOptions;
+  formats?: Partial<Record<"FACEBOOK" | "INSTAGRAM", MetaFormat>>;
 }): Promise<CreateState> {
   const { user, workspace } = await requireWorkspace();
   try {
@@ -33,6 +34,7 @@ export async function createPostAction(input: {
       accountIds: input.accountIds,
       captionOverrides: input.captionOverrides,
       options: { tiktokPrivacy: input.tiktokPrivacy, tiktok: input.tiktok },
+      formats: input.formats,
     });
   } catch (e) {
     const msg = friendly(e);

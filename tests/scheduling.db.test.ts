@@ -260,3 +260,37 @@ test("limpeza: não apaga mídia de post agendado nem upload recente", async () 
   assert.equal(fileExists(media.fileName), true); // post ainda agendado
   assert.equal(fileExists(fresh.fileName), false); // upload abandonado
 });
+
+test("formatos: Story no Instagram (sem legenda) e Reels no Facebook; Reels com foto é recusado", async () => {
+  const s = await seedWorkspace({ platforms: ["FACEBOOK", "INSTAGRAM"] });
+  const photo = await seedMedia(s.workspace.id);
+  const base = { companyId: s.company.id, createdById: s.user.id, caption: "Novidade", scheduledAt: new Date(Date.now() + 3600_000) };
+  await assert.rejects(createPost(s.workspace.id, { ...base, mediaId: photo.id, accountIds: [s.accounts.FACEBOOK.id], formats: { FACEBOOK: "REELS" } }), /Reels só aceita vídeo/);
+
+  // Story no Instagram com foto
+  const story = await createPost(s.workspace.id, { ...base, mediaId: photo.id, accountIds: [s.accounts.INSTAGRAM.id], formats: { INSTAGRAM: "STORY" } });
+  createdPosts.push(story.id);
+  const bodies: string[] = [];
+  mockFetch([[/instagram-1\/media$/, (_u, init) => { bodies.push(String(init?.body)); return { id: "container1" }; }], ...happyRoutes()]);
+  await processPost(story.id, { lastAttempt: false });
+  assert.match(bodies[0], /media_type=STORIES/);
+  assert.doesNotMatch(bodies[0], /caption=/);
+  assert.match((await targetsOf(story.id))[0].result ?? "", /Story publicado no Instagram/);
+
+  // Reels no Facebook com vídeo: start → rupload → finish
+  const video = await seedMedia(s.workspace.id, "VIDEO");
+  const reel = await createPost(s.workspace.id, { ...base, mediaId: video.id, accountIds: [s.accounts.FACEBOOK.id], formats: { FACEBOOK: "REELS" } });
+  createdPosts.push(reel.id);
+  const calls = mockFetch([
+    [/facebook-1\/video_reels/, (_u, init) => (String(init?.body).includes("upload_phase=start")
+      ? { video_id: "v1", upload_url: "https://rupload.facebook.com/video-upload/v23.0/v1" } : { success: true })],
+    [/rupload\.facebook\.com/, () => ({ success: true })],
+    [/graph\.facebook\.com\/v[\d.]+\/v1\?/, () => ({ status: { video_status: "upload_complete", uploading_phase: { status: "complete" }, processing_phase: { status: "not_started" } } })],
+  ]);
+  await processPost(reel.id, { lastAttempt: false });
+  const [t] = await targetsOf(reel.id);
+  assert.equal(t.status, "PUBLISHED");
+  assert.equal(t.url, "https://www.facebook.com/reel/v1");
+  assert.equal(calls.filter((c) => c.url.includes("video_reels")).length, 2);
+  assert.ok(calls.some((c) => c.url.includes("rupload.facebook.com")));
+});

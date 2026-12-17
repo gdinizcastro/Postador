@@ -14,7 +14,8 @@ import { instagramFrame } from "./instagram-frame";
 const MAX_SIDE = 2160;
 
 // Devolve a mídia pronta para o Instagram (ou a própria, se já serve) e uma função que apaga a cópia.
-export async function prepareInstagramImage(media: MediaFile): Promise<{ media: MediaFile; cleanup: () => Promise<void> }> {
+// story: no Story qualquer proporção serve (o Instagram ajusta à tela); só converte PNG para JPEG.
+export async function prepareInstagramImage(media: MediaFile, { story = false } = {}): Promise<{ media: MediaFile; cleanup: () => Promise<void> }> {
   const none = { media, cleanup: async () => {} };
   if (media.kind !== "image") return none;
   const sharp = (await import("sharp")).default;
@@ -28,7 +29,7 @@ export async function prepareInstagramImage(media: MediaFile): Promise<{ media: 
     .catch(() => null);
   // Arquivo que o sharp não lê: segue como está e o Instagram diz o que achar.
   if (!reduced) return none;
-  const frame = instagramFrame(reduced.info.width, reduced.info.height);
+  const frame = story ? null : instagramFrame(reduced.info.width, reduced.info.height);
   if (!frame && media.mime === "image/jpeg") return none;
 
   let out: Buffer;

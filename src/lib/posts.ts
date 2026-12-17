@@ -4,7 +4,8 @@ import { db } from "./db";
 import { assertActivePlan, assertCanSchedule, LimitError } from "./limits";
 import { EXPIRED_MEDIA_MESSAGE, releaseMedia } from "./media";
 import { enqueuePost, removePostJob } from "./queue";
-import type { PublishOptions } from "./social/types";
+import type { MetaFormat, PublishOptions } from "./social/types";
+import { allowedFormats } from "./social/formats";
 import { ACTIVE_PLATFORMS } from "./features";
 import { BLUESKY_MAX_CHARS, graphemeLength } from "./social/bluesky";
 import { THREADS_MAX_CHARS } from "./social/threads";
@@ -26,6 +27,8 @@ export type CreatePostInput = {
   accountIds: string[];
   captionOverrides?: Record<string, string>;
   options?: PublishOptions;
+  // Formato escolhido para o Facebook e o Instagram (padrão: feed; vídeo no Instagram = Reels).
+  formats?: Partial<Record<"FACEBOOK" | "INSTAGRAM", MetaFormat>>;
 };
 
 export async function createPost(workspaceId: string, input: CreatePostInput) {
@@ -61,8 +64,11 @@ export async function createPost(workspaceId: string, input: CreatePostInput) {
       if (!a.destinationId) throw new PostError(`Escolha a pasta do Pinterest na tela Contas (${a.name}).`);
     }
     if (a.platform === "YOUTUBE" && media.kind !== "VIDEO") throw new PostError(`O YouTube só aceita vídeo (${a.name}).`);
-    if (a.platform === "INSTAGRAM" && media.kind === "IMAGE" && media.mime !== "image/jpeg")
-      throw new PostError("O Instagram só aceita fotos em JPEG.");
+    if (a.platform === "FACEBOOK" || a.platform === "INSTAGRAM") {
+      const f = input.formats?.[a.platform];
+      if (f && !allowedFormats(a.platform, media.kind).includes(f))
+        throw new PostError(f === "REELS" ? `Reels só aceita vídeo (${a.name}).` : `Formato inválido para ${a.name}.`);
+    }
     if (a.platform === "TIKTOK" && media.kind === "IMAGE" && media.mime !== "image/jpeg")
       throw new PostError("O TikTok só aceita fotos em JPEG.");
   }
@@ -85,7 +91,9 @@ export async function createPost(workspaceId: string, input: CreatePostInput) {
         create: accounts.map((a) => ({
           socialAccountId: a.id,
           captionOverride: input.captionOverrides?.[a.id]?.trim() || null,
-          options: a.platform === "TIKTOK" ? tiktokOptions : undefined,
+          options: a.platform === "TIKTOK" ? tiktokOptions
+            : (a.platform === "FACEBOOK" || a.platform === "INSTAGRAM") && input.formats?.[a.platform]
+              ? { format: input.formats[a.platform] } : undefined,
         })),
       },
     },

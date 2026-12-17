@@ -32,7 +32,10 @@ export type TikTokOptions = {
   brandedContent?: boolean; // "Conteúdo de marca" (parceria paga)
 };
 
-export type PublishOptions = { tiktokPrivacy?: string; tiktok?: TikTokOptions };
+// Formato no Facebook e no Instagram: post comum (feed), Reels ou Story.
+export type MetaFormat = "FEED" | "REELS" | "STORY";
+
+export type PublishOptions = { tiktokPrivacy?: string; tiktok?: TikTokOptions; format?: MetaFormat };
 
 // Contas descobertas no callback OAuth, antes de salvar.
 export type DiscoveredAccount = {
