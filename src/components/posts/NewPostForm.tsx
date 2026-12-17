@@ -20,13 +20,13 @@ type Company = { id: string; name: string; accounts: { id: string; platform: Pla
 const input = "w-full rounded-lg border border-black/15 px-3 py-2 outline-none focus:border-brand";
 const ACCEPT = "image/jpeg,image/png,video/mp4,video/quicktime,video/webm";
 
-export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, maxUploadMB, ai }: {
-  companies: Company[]; initialCompanyId?: string; initialScheduledAt?: string; maxUploadMB: number; ai: AiInfo;
+export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, initialCaption, maxUploadMB, ai }: {
+  companies: Company[]; initialCompanyId?: string; initialScheduledAt?: string; initialCaption?: string; maxUploadMB: number; ai: AiInfo;
 }) {
   const [companyId, setCompanyId] = useState(companies.find((c) => c.id === initialCompanyId)?.id ?? companies[0].id);
   const company = companies.find((c) => c.id === companyId)!;
   const [selected, setSelected] = useState<string[]>([]);
-  const [caption, setCaption] = useState("");
+  const [caption, setCaption] = useState(initialCaption ?? "");
   const [overrides, setOverrides] = useState<Record<string, string>>({});
   const [showOverrides, setShowOverrides] = useState(false);
   const [file, setFile] = useState<File | null>(null);

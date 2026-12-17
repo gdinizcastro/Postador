@@ -16,6 +16,10 @@ export default async function NovaPublicacaoPage({ searchParams }: PageProps<"/a
   // Vindo do calendário (?data=2026-12-20): já sugere um horário naquele dia.
   const initialScheduledAt = suggestedTimeForDay(sp.data)?.toISOString();
   const active = await getActiveCompany(workspace.id);
+  // Vindo do mural (?ideia=...): a ideia vira o rascunho da legenda, na empresa dela.
+  const idea = typeof sp.ideia === "string"
+    ? await db.idea.findFirst({ where: { id: sp.ideia, company: { workspaceId: workspace.id } }, select: { text: true, companyId: true } })
+    : null;
   const companies = await db.company.findMany({
     where: { workspaceId: workspace.id },
     orderBy: { name: "asc" },
@@ -33,7 +37,8 @@ export default async function NovaPublicacaoPage({ searchParams }: PageProps<"/a
       ) : (
         <NewPostForm
           companies={companies}
-          initialCompanyId={typeof empresa === "string" ? empresa : active?.id}
+          initialCompanyId={idea?.companyId ?? (typeof empresa === "string" ? empresa : active?.id)}
+          initialCaption={idea?.text}
           initialScheduledAt={initialScheduledAt}
           maxUploadMB={PLANS[workspace.plan].maxUploadMB}
           ai={{ enabled: aiConfigured(), used: aiUsage.used, limit: aiUsage.limit, plan: aiUsage.plan }}

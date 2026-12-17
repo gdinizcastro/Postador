@@ -225,9 +225,24 @@ model Company {
   workspace   Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   accounts    SocialAccount[]
   posts       Post[]
+  ideas       Idea[]
   createdAt   DateTime        @default(now())
 
   @@index([workspaceId])
+}
+
+// Mural de ideias da empresa (post-its). position define a ordem (menor = primeiro).
+model Idea {
+  id        String   @id @default(cuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  text      String
+  color     String   @default("yellow")
+  position  Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([companyId, position])
 }
 
 enum Platform {
