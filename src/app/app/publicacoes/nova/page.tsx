@@ -25,7 +25,7 @@ export default async function NovaPublicacaoPage({ searchParams }: PageProps<"/a
   return (
     <div className="max-w-3xl">
       <Link href="/app/publicacoes" className="text-sm text-black/60 hover:text-brand">← Publicações</Link>
-      <h1 className="mt-2 text-2xl font-semibold">Nova publicação</h1>
+      <h1 className="mt-2 text-2xl font-black tracking-tight">Nova publicação</h1>
       {companies.length === 0 ? (
         <p className="mt-6 rounded-2xl border border-dashed border-black/15 bg-white p-8 text-center text-sm text-black/60">
           <Link href="/app/empresas" className="text-brand">Cadastre uma empresa</Link> e conecte as contas das redes antes de publicar.

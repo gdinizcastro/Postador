@@ -26,7 +26,7 @@ export default async function PlanoPage({ searchParams }: PageProps<"/app/plano"
 
   return (
     <div className="max-w-3xl">
-      <h1 className="text-2xl font-semibold">Seu plano</h1>
+      <h1 className="text-2xl font-black tracking-tight">Seu plano</h1>
       {erro && <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">{erro}</p>}
       {q.retorno && !active && (
         <p className="mt-4 rounded-lg bg-amber-50 p-3 text-sm">Recebemos seu retorno do Mercado Pago. Assim que o pagamento for confirmado, o Pro é liberado automaticamente (costuma levar poucos minutos). Atualize esta página para ver.</p>
