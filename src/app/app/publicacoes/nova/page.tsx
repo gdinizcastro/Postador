@@ -23,7 +23,7 @@ export default async function NovaPublicacaoPage({ searchParams }: PageProps<"/a
   });
   const aiUsage = await aiUsageThisMonth(workspace.id);
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-6xl">
       <Link href="/app/publicacoes" className="text-sm text-black/60 hover:text-brand">← Publicações</Link>
       <h1 className="mt-2 text-2xl font-black tracking-tight">Nova publicação</h1>
       {companies.length === 0 ? (
