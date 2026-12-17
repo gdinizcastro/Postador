@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PlanCard } from "@/components/PlanCard";
-import { refreshPendingSubscription } from "@/lib/billing";
+import { daysLeft, refreshPendingSubscription } from "@/lib/billing";
 import { db } from "@/lib/db";
 import { PLANS } from "@/lib/plans";
 import { requireWorkspace } from "@/lib/session";
@@ -19,10 +19,12 @@ export default async function PlanoPage({ searchParams }: PageProps<"/app/plano"
   const q = await searchParams;
   const erro = typeof q.erro === "string" ? q.erro : null;
   const isPro = workspace.plan === "PRO";
+  const inTrial = workspace.plan === "TRIAL";
   const active = sub?.status === "AUTHORIZED";
   // Cancelou (ou o pagamento falhou), mas ainda está dentro do período pago.
   const ending = isPro && !active && sub?.currentPeriodEnd ? sub.currentPeriodEnd : null;
   const owner = role === "OWNER";
+  const left = daysLeft(workspace.trialEndsAt);
 
   return (
     <div className="max-w-3xl">
@@ -34,9 +36,20 @@ export default async function PlanoPage({ searchParams }: PageProps<"/app/plano"
       {q.retorno && active && (
         <p className="mt-4 rounded-lg bg-green-50 p-3 text-sm text-green-800">Pagamento confirmado. Seu plano Pro está ativo!</p>
       )}
-      <div className="mt-6 grid gap-6 md:grid-cols-2">
-        <PlanCard plan={PLANS.FREE} highlight={!isPro} />
-        <PlanCard plan={PLANS.PRO} highlight={isPro}>
+      {inTrial && !active && (
+        <div className="mt-4 rounded-2xl bg-brand-soft p-4 text-sm">
+          <p className="font-bold">Você está no teste grátis do {PLANS.PRO.label}: {left === 1 ? "falta 1 dia" : `faltam ${left} dias`}{workspace.trialEndsAt ? ` (até ${fmt(workspace.trialEndsAt)})` : ""}.</p>
+          <p className="mt-1 text-black/65">Nada é cobrado sem você assinar. Se assinar agora, os dias de teste continuam grátis e a primeira cobrança só acontece quando o teste acabar.</p>
+        </div>
+      )}
+      {workspace.plan === "INACTIVE" && (
+        <div className="mt-4 rounded-2xl bg-red-50 p-4 text-sm">
+          <p className="font-bold text-red-800">Sua conta está sem plano.</p>
+          <p className="mt-1 text-black/65">Nada foi apagado: empresas, contas e publicações continuam guardadas. Assine para voltar a criar e publicar. As publicações retidas podem ser enviadas de novo em Publicações, com Tentar de novo.</p>
+        </div>
+      )}
+      <div className="mt-6 max-w-md">
+        <PlanCard plan={PLANS.PRO} highlight>
           {active ? (
             <div className="mt-auto">
               <p className="mb-3 text-sm text-black/60">

@@ -1,6 +1,6 @@
 // Modelos dos e-mails transacionais (HTML simples e compatível com clientes de e-mail).
 import { BASE_URL } from "../env";
-import { PLANS, formatBRL } from "../plans";
+import { PLANS, TRIAL_DAYS, formatBRL } from "../plans";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const fmtDate = (d: Date) => d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
@@ -27,15 +27,41 @@ function layout(title: string, blocks: Block[]) {
   return { html, text };
 }
 
-export function welcomeEmail(name?: string | null) {
-  const free = PLANS.FREE;
+export function welcomeEmail(name: string | null | undefined, trialEndsAt: Date) {
+  const pro = PLANS.PRO;
   return {
-    subject: "Boas-vindas ao Postador",
-    ...layout("Sua conta está pronta", [
+    subject: `Boas-vindas ao Postador: ${TRIAL_DAYS.PRO} dias grátis do Pro`,
+    ...layout("Seu teste grátis começou", [
       { p: esc(hello(name)) },
-      { p: `Com o plano Grátis você já pode cadastrar até ${free.maxCompanies} empresas, conectar ${free.maxSocialAccounts} contas de redes e deixar até ${free.maxScheduledAtOnce} publicações agendadas ao mesmo tempo.` },
+      { p: `Você tem <strong>${TRIAL_DAYS.PRO} dias grátis</strong> com tudo do ${pro.label}, até <strong>${fmtDate(trialEndsAt)}</strong>. Não pedimos cartão: nada é cobrado sem você assinar.` },
       { p: "Comece criando sua empresa e conectando as redes. Depois é só enviar a foto ou o vídeo, escrever a legenda e escolher a hora." },
       { button: { label: "Abrir o painel", url: `${BASE_URL}/app` } },
+    ]),
+  };
+}
+
+export function trialEndingEmail(name: string | null | undefined, endsAt: Date) {
+  const pro = PLANS.PRO;
+  return {
+    subject: "Seu teste grátis do Postador acaba em breve",
+    ...layout("Seu teste grátis está acabando", [
+      { p: esc(hello(name)) },
+      { p: `Seu teste grátis do ${pro.label} termina em <strong>${fmtDate(endsAt)}</strong>. Assine para continuar publicando sem parar: ${formatBRL(pro.priceBRL)}/mês, sem fidelidade.` },
+      { p: "Se você assinar agora, a primeira cobrança só acontece quando o teste acabar." },
+      { button: { label: `Assinar o ${pro.label}`, url: `${BASE_URL}/app/plano` } },
+    ]),
+  };
+}
+
+export function trialEndedEmail(name?: string | null) {
+  const pro = PLANS.PRO;
+  return {
+    subject: "Seu teste grátis do Postador terminou",
+    ...layout("Seu teste grátis terminou", [
+      { p: esc(hello(name)) },
+      { p: `Os ${TRIAL_DAYS.PRO} dias grátis acabaram. Nada foi apagado: empresas, contas conectadas e publicações continuam guardadas. As publicações agendadas ficam retidas e não são publicadas até você assinar.` },
+      { p: `Assine o ${pro.label} por ${formatBRL(pro.priceBRL)}/mês para voltar a publicar.` },
+      { button: { label: `Assinar o ${pro.label}`, url: `${BASE_URL}/app/plano` } },
     ]),
   };
 }
@@ -44,9 +70,9 @@ export function proActivatedEmail(name?: string | null) {
   const pro = PLANS.PRO;
   return {
     subject: "Seu plano Pro está ativo",
-    ...layout("Pagamento confirmado: bem-vindo ao Pro", [
+    ...layout("Assinatura confirmada: bem-vindo ao Pro", [
       { p: esc(hello(name)) },
-      { p: `Recebemos seu pagamento de ${formatBRL(pro.priceBRL)}. Agora você tem agendamentos ilimitados, até ${pro.maxCompanies} empresas e ${pro.aiCaptionsPerMonth} legendas com IA por mês.` },
+      { p: `Sua assinatura de ${formatBRL(pro.priceBRL)}/mês está ativa. Você tem agendamentos ilimitados, até ${pro.maxCompanies} empresas e ${pro.aiCaptionsPerMonth} legendas com IA por mês.` },
       { p: "A cobrança é mensal pelo Mercado Pago, e você pode cancelar quando quiser na tela Plano." },
       { button: { label: "Ver meu plano", url: `${BASE_URL}/app/plano` } },
     ]),
@@ -59,22 +85,22 @@ export function subscriptionCancelledEmail(name: string | null | undefined, unti
     ...layout("Assinatura cancelada", [
       { p: esc(hello(name)) },
       { p: until
-        ? `Sua assinatura do Pro foi cancelada e nenhuma nova cobrança será feita. Você continua no Pro até <strong>${fmtDate(until)}</strong>; depois disso a conta volta para o plano Grátis, sem apagar nada.`
-        : "Sua assinatura do Pro foi cancelada e nenhuma nova cobrança será feita. Sua conta volta para o plano Grátis, sem apagar nada." },
+        ? `Sua assinatura do Pro foi cancelada e nenhuma nova cobrança será feita. Você continua no Pro até <strong>${fmtDate(until)}</strong>; depois disso a conta fica sem plano, sem apagar nada.`
+        : "Sua assinatura do Pro foi cancelada e nenhuma nova cobrança será feita. Sua conta fica sem plano, sem apagar nada." },
       { p: "Se mudar de ideia, é só assinar de novo na tela Plano." },
       { button: { label: "Ver meu plano", url: `${BASE_URL}/app/plano` } },
     ]),
   };
 }
 
-export function backToFreeEmail(name?: string | null) {
-  const free = PLANS.FREE;
+export function proEndedEmail(name?: string | null) {
+  const pro = PLANS.PRO;
   return {
-    subject: "Sua conta voltou para o plano Grátis",
-    ...layout("Você está no plano Grátis", [
+    subject: `Seu plano ${pro.label} terminou`,
+    ...layout(`Seu ${pro.label} terminou`, [
       { p: esc(hello(name)) },
-      { p: `O período do Pro terminou e sua conta voltou para o plano Grátis. Nada foi apagado: empresas, contas e publicações continuam lá. Acima do limite do Grátis (${free.maxCompanies} empresas, ${free.maxSocialAccounts} contas, ${free.maxScheduledAtOnce} agendamentos ao mesmo tempo), só não dá para criar itens novos.` },
-      { button: { label: "Assinar o Pro de novo", url: `${BASE_URL}/app/plano` } },
+      { p: `O período pago do ${pro.label} terminou. Nada foi apagado: empresas, contas conectadas e publicações continuam guardadas. As publicações agendadas ficam retidas e não são publicadas até você assinar de novo.` },
+      { button: { label: `Assinar o ${pro.label} de novo`, url: `${BASE_URL}/app/plano` } },
     ]),
   };
 }

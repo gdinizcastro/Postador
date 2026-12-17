@@ -1,8 +1,8 @@
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { LimitError } from "@/lib/limits";
 import { saveUpload } from "@/lib/media";
-import { PLANS } from "@/lib/plans";
+import { INACTIVE_MESSAGE, LimitError } from "@/lib/limits";
+import { PLANS, isActivePlan } from "@/lib/plans";
 
 // Upload da mídia de uma publicação. O corpo é o arquivo bruto (Content-Type = tipo do arquivo),
 // gravado em disco em streaming para não estourar a memória do VPS com vídeos grandes.
@@ -16,6 +16,7 @@ export async function POST(req: Request) {
   if (!membership) return Response.json({ error: "Usuário sem workspace." }, { status: 403 });
   if (!req.body) return Response.json({ error: "Arquivo vazio." }, { status: 400 });
 
+  if (!isActivePlan(membership.workspace.plan)) return Response.json({ error: INACTIVE_MESSAGE }, { status: 403 });
   const maxBytes = PLANS[membership.workspace.plan].maxUploadMB * 1024 * 1024;
   const declared = Number(req.headers.get("content-length") || 0);
   if (declared > maxBytes)

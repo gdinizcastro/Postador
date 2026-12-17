@@ -4,6 +4,9 @@ import { releaseMedia } from "../lib/media";
 import { enqueuePost, publishQueue } from "../lib/queue";
 import { loadAccount, mediaFile, publishTo } from "../lib/social";
 import type { PublishOptions } from "../lib/social/types";
+import { isActivePlan } from "../lib/plans";
+
+export const HELD_MESSAGE = "Não publicado: o teste grátis ou a assinatura terminou. Assine o Pro e clique em Tentar de novo.";
 
 export class RetryableError extends Error {}
 
@@ -20,6 +23,17 @@ export async function processPost(postId: string, opts: { lastAttempt: boolean }
   if (!post || post.status === "DONE") return; // cancelado ou já publicado
   const pending = post.targets.filter((t) => t.status === "PENDING");
   if (pending.length === 0) return;
+
+  // Sem plano ativo (teste ou assinatura acabou): o post fica retido, nada é publicado nem apagado.
+  // Aparece como "não publicado" com o motivo; depois de assinar, a pessoa usa "Tentar de novo".
+  const ws = await db.workspace.findFirst({ where: { companies: { some: { id: post.companyId } } }, select: { plan: true } });
+  if (ws && !isActivePlan(ws.plan)) {
+    await db.$transaction([
+      db.postTarget.updateMany({ where: { postId, status: "PENDING" }, data: { status: "FAILED", error: HELD_MESSAGE } }),
+      db.post.update({ where: { id: postId }, data: { status: post.targets.some((t) => t.status === "PUBLISHED") ? "PARTIAL" : "FAILED" } }),
+    ]);
+    return;
+  }
   await db.post.update({ where: { id: postId }, data: { status: "PUBLISHING" } });
 
   const media = mediaFile(post.media);

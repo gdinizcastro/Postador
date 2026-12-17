@@ -9,31 +9,35 @@ import {
 import { decrypt } from "@/lib/crypto";
 import { db } from "@/lib/db";
 import { LimitError } from "@/lib/limits";
+import type { Plan } from "@/generated/prisma/enums";
 
-async function newWorkspace(plan: "FREE" | "PRO" = "FREE") {
+async function newWorkspace(plan: Plan = "TRIAL") {
   const id = crypto.randomUUID();
   const user = await db.user.create({ data: { id, name: "Teste", email: `${id}@teste.local` } });
   const ws = await db.workspace.create({
-    data: { name: "WS", plan, memberships: { create: { userId: user.id, role: "OWNER" } } },
+    data: { name: "WS", plan, trialEndsAt: plan === "TRIAL" ? new Date(Date.now() + 14 * 86_400_000) : null,
+      memberships: { create: { userId: user.id, role: "OWNER" } } },
   });
   return ws.id;
 }
 
-let free: string, pro: string, other: string;
+let trial: string, pro: string, other: string, inactive: string;
 before(async () => {
-  [free, pro, other] = await Promise.all([newWorkspace("FREE"), newWorkspace("PRO"), newWorkspace("PRO")]);
+  [trial, pro, other, inactive] = await Promise.all([newWorkspace("TRIAL"), newWorkspace("PRO"), newWorkspace("PRO"), newWorkspace("INACTIVE")]);
 });
 after(async () => {
-  await db.workspace.deleteMany({ where: { id: { in: [free, pro, other] } } });
+  await db.workspace.deleteMany({ where: { id: { in: [trial, pro, other, inactive] } } });
   await db.user.deleteMany({ where: { email: { endsWith: "@teste.local" } } });
   await db.$disconnect();
 });
 
-test("plano grátis permite até 2 empresas", async () => {
-  await createCompany(free, "Primeira");
-  await createCompany(free, "Segunda");
-  await assert.rejects(createCompany(free, "Terceira"), LimitError);
-  assert.equal((await listCompanies(free)).length, 2);
+test("teste grátis (como o Pro) permite até 3 empresas; sem plano não cria nenhuma", async () => {
+  await createCompany(trial, "Primeira");
+  await createCompany(trial, "Segunda");
+  await createCompany(trial, "Terceira");
+  await assert.rejects(createCompany(trial, "Quarta"), LimitError);
+  assert.equal((await listCompanies(trial)).length, 3);
+  await assert.rejects(createCompany(inactive, "Nova"), (e) => e instanceof LimitError && /Assine o Pro/.test(e.message));
 });
 
 test("não deixa mexer em empresa de outro workspace", async () => {
@@ -84,9 +88,9 @@ test("desconectar e excluir respeitam o workspace", async () => {
   assert.equal(await db.socialAccount.count({ where: { companyId: mine.id } }), 0);
 });
 
-test("plano grátis não salva X ao conectar", async () => {
-  const [c] = await listCompanies(free);
-  const r = await connectDiscoveredAccounts(free, c.id, [{ platform: "X", externalId: "x9", name: "@x", accessToken: "a" }]);
+test("teste grátis não salva X ao conectar (API paga por uso)", async () => {
+  const [c] = await listCompanies(trial);
+  const r = await connectDiscoveredAccounts(trial, c.id, [{ platform: "X", externalId: "x9", name: "@x", accessToken: "a" }]);
   assert.equal(r.accepted.length, 0);
   assert.equal(r.skipped.length, 1);
 });

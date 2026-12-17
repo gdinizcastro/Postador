@@ -5,7 +5,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { db } from "./db";
 import { env } from "./env";
-import { LimitError } from "./limits";
+import { INACTIVE_MESSAGE, LimitError } from "./limits";
 import { PLANS } from "./plans";
 import type { AiCaptionMode, Platform } from "@/generated/prisma/enums";
 
@@ -160,8 +160,8 @@ async function reserve(workspaceId: string, userId: string | null, mode: AiCapti
   if (used > limit) {
     await db.aiUsage.delete({ where: { id: row.id } });
     throw new LimitError(
-      plan === "FREE"
-        ? `Você usou as ${limit} legendas com IA do mês no plano Grátis. Assine o Pro para ter ${PLANS.PRO.aiCaptionsPerMonth} por mês.`
+      plan === "INACTIVE"
+        ? INACTIVE_MESSAGE
         : `Você usou as ${limit} legendas com IA do mês. O limite renova no dia 1º.`,
     );
   }

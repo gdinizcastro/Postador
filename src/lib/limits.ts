@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { PLANS } from "./plans";
+import { PLANS, isActivePlan } from "./plans";
 import type { Platform } from "@/generated/prisma/enums";
 
 export class LimitError extends Error {
@@ -9,9 +9,17 @@ export class LimitError extends Error {
   }
 }
 
+export const INACTIVE_MESSAGE = "Seu teste grátis ou sua assinatura terminou. Assine o Pro para voltar a criar e publicar (nada foi apagado).";
+
+// Limites do plano; sem plano ativo, qualquer criação para aqui com uma mensagem clara.
 async function planOf(workspaceId: string) {
   const ws = await db.workspace.findUniqueOrThrow({ where: { id: workspaceId }, select: { plan: true } });
+  if (!isActivePlan(ws.plan)) throw new LimitError(INACTIVE_MESSAGE);
   return PLANS[ws.plan];
+}
+
+export async function assertActivePlan(workspaceId: string) {
+  await planOf(workspaceId);
 }
 
 export async function assertCanCreateCompany(workspaceId: string) {

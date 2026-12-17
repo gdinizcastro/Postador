@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CardForm } from "@/components/billing/CardForm";
 import { Reveal } from "@/components/billing/Reveal";
 import { Flash } from "@/components/Flash";
-import { daysLeft, overFreeLimits, refreshPendingSubscription } from "@/lib/billing";
+import { daysLeft, refreshPendingSubscription } from "@/lib/billing";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { PLANS, formatBRL } from "@/lib/plans";
@@ -46,7 +46,6 @@ export default async function ContaPage({ searchParams }: PageProps<"/app/conta"
   const paused = sub?.status === "PAUSED";
   const paidUntil = isPro ? sub?.currentPeriodEnd ?? null : null;
   const left = daysLeft(paidUntil);
-  const over = active ? await overFreeLimits(ctx.workspace.id, PLANS.FREE) : null;
   const card = sub?.cardLastFour
     ? `${BRAND[sub.cardBrand ?? ""] ?? "Cartão"} terminado em ${sub.cardLastFour}`
     : "Cartão cadastrado no Mercado Pago";
@@ -87,12 +86,15 @@ export default async function ContaPage({ searchParams }: PageProps<"/app/conta"
 
           {!isPro && (
             <p className="mt-4 text-sm text-black/60">
-              Você está no plano Grátis. <Link href="/app/plano" className="text-brand underline">Conheça o Pro</Link>
+              {plan === "TRIAL"
+                ? <>Você está no teste grátis do Pro{ctx.workspace.trialEndsAt ? ` até ${fmt(ctx.workspace.trialEndsAt)}` : ""}, sem cartão. </>
+                : <>Sua conta está sem plano. Nada foi apagado. </>}
+              <Link href="/app/plano" className="text-brand underline">Assinar o Pro</Link>
             </p>
           )}
           {isPro && !active && !paused && (
             <p className="mt-4 text-sm text-black/60">
-              Nenhuma nova cobrança será feita. Depois de {paidUntil ? fmt(paidUntil) : "o fim do período"} a conta volta para o Grátis, sem apagar nada.{" "}
+              Nenhuma nova cobrança será feita. Depois de {paidUntil ? fmt(paidUntil) : "o fim do período"} a conta fica sem plano (as publicações param), sem apagar nada.{" "}
               <Link href="/app/plano" className="text-brand underline">Assinar de novo</Link>
             </p>
           )}
@@ -120,8 +122,7 @@ export default async function ContaPage({ searchParams }: PageProps<"/app/conta"
                 <form action={cancelPro} className="border-t border-black/5 pt-5">
                   <p className="mb-3 text-sm text-black/60">
                     Ao cancelar, você continua no Pro até {paidUntil ? fmt(paidUntil) : "o fim do período pago"} e não é cobrado de novo.
-                    {over && (over.companies > 0 || over.accounts > 0) &&
-                      ` Depois, nada é apagado, mas acima do limite do Grátis (${PLANS.FREE.maxCompanies} empresas, ${PLANS.FREE.maxSocialAccounts} contas) não dá para criar itens novos.`}
+                    Depois, nada é apagado, mas as publicações param até você assinar de novo.
                   </p>
                   <button className="rounded-full border border-red-300 px-4 py-2 text-sm text-red-700 hover:bg-red-50">Cancelar assinatura</button>
                 </form>

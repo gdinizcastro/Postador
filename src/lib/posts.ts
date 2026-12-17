@@ -1,7 +1,7 @@
 // Regras das publicações agendadas: criar, cancelar, reagendar e tentar de novo.
 // Toda função recebe o workspace para garantir que um cliente nunca mexe no post de outro.
 import { db } from "./db";
-import { assertCanSchedule, LimitError } from "./limits";
+import { assertActivePlan, assertCanSchedule, LimitError } from "./limits";
 import { releaseMedia } from "./media";
 import { enqueuePost, removePostJob } from "./queue";
 import type { PublishOptions } from "./social/types";
@@ -114,6 +114,7 @@ export async function cancelPost(workspaceId: string, postId: string) {
 // Muda a data de uma publicação agendada.
 export async function reschedulePost(workspaceId: string, postId: string, scheduledAt: Date) {
   if (Number.isNaN(scheduledAt.getTime())) throw new PostError("Data inválida.");
+  await assertActivePlan(workspaceId);
   const post = await findPost(workspaceId, postId);
   if (post.status !== "SCHEDULED") throw new PostError("Só dá para reagendar publicações que ainda não saíram.");
   await db.post.update({ where: { id: post.id }, data: { scheduledAt } });
@@ -122,6 +123,7 @@ export async function reschedulePost(workspaceId: string, postId: string, schedu
 
 // Tenta publicar de novo os destinos com erro (todos, ou só um). Os já publicados não são refeitos.
 export async function retryPost(workspaceId: string, postId: string, targetId?: string) {
+  await assertActivePlan(workspaceId);
   const post = await findPost(workspaceId, postId);
   if (post.status === "PUBLISHING") throw new PostError("Esta publicação está sendo enviada agora.");
   const failed = post.targets.filter((t) => t.status === "FAILED" && (!targetId || t.id === targetId));

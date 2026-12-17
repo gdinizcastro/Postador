@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { Logo, AppIcon } from "@/components/Logo";
+import { TRIAL_DAYS } from "@/lib/plans";
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
       <div className="bg-brand px-4 py-2 text-center text-sm font-medium text-white">
-        Plano Grátis para sempre, sem cartão de crédito.{" "}
-        <Link href="/cadastrar" className="font-bold underline underline-offset-2">Criar minha conta</Link>
+        Teste grátis por {TRIAL_DAYS.PRO} dias, sem cartão de crédito.{" "}
+        <Link href="/cadastrar" className="font-bold underline underline-offset-2">Começar meu teste</Link>
       </div>
       <header className="bg-dots text-white">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4">

@@ -1,6 +1,6 @@
 // Regras de cobrança: liga o estado da assinatura no Mercado Pago ao plano do workspace.
 import { db } from "./db";
-import { onPlanChanged, onSubscriptionCancelled } from "./notify";
+import { onPlanChanged, onSubscriptionCancelled, onTrialEndingSoon } from "./notify";
 import { cancelPreapproval, createProSubscription, createProSubscriptionCheckout, getAuthorizedPayment, getPreapproval, updatePreapprovalCard, type Preapproval } from "./mercadopago";
 import type { Plan, SubscriptionStatus } from "@/generated/prisma/enums";
 
@@ -9,17 +9,21 @@ export const STATUS: Record<Preapproval["status"], SubscriptionStatus> = {
 };
 
 // Pro enquanto a assinatura está autorizada. Cancelada (ou pausada, ou trocando de cartão):
-// continua Pro até o fim do período já pago (currentPeriodEnd), depois volta para Grátis.
-export function planFor(status: SubscriptionStatus, paidUntil: Date | null, now = new Date()): Plan {
+// continua Pro até o fim do período já pago (currentPeriodEnd). Depois disso, se ainda está no
+// teste grátis volta ao teste; senão fica sem plano (INACTIVE).
+export function planFor(status: SubscriptionStatus, paidUntil: Date | null, now = new Date(), trialEndsAt?: Date | null): Plan {
   if (status === "AUTHORIZED") return "PRO";
-  return paidUntil && paidUntil > now ? "PRO" : "FREE";
+  if (paidUntil && paidUntil > now) return "PRO";
+  return trialEndsAt && trialEndsAt > now ? "TRIAL" : "INACTIVE";
 }
 
-// Data da 1ª cobrança ao assinar: só adia para o fim do período pago se o workspace AINDA é Pro
-// (cancelou mas tem dias pagos). Se já voltou ao Grátis (ex.: assinatura de teste apagada à mão),
-// cobra na hora: senão o Mercado Pago mostra os dias restantes como "dias grátis".
-export function deferredStartDate(plan: Plan, paidUntil: Date | null | undefined, now = new Date()) {
-  return plan === "PRO" && paidUntil && paidUntil > now ? paidUntil : undefined;
+// Data da 1ª cobrança ao assinar: adia para o fim do período já pago (cancelou mas tem dias
+// pagos) ou para o fim do teste grátis (assinou durante o teste: os dias de teste continuam
+// grátis). Sem plano ativo, cobra na hora: senão o Mercado Pago mostra os dias como "grátis".
+export function deferredStartDate(plan: Plan, paidUntil: Date | null | undefined, now = new Date(), trialEndsAt?: Date | null) {
+  if (plan === "PRO" && paidUntil && paidUntil > now) return paidUntil;
+  if (plan === "TRIAL" && trialEndsAt && trialEndsAt > now) return trialEndsAt;
+  return undefined;
 }
 
 export type CardInfo = { brand?: string | null; lastFour?: string | null };
@@ -43,7 +47,7 @@ export async function subscribeWithCard(workspaceId: string, payerEmail: string,
   const sub = ws.subscription;
   if (sub?.status === "AUTHORIZED") throw new BillingError("Sua assinatura Pro já está ativa.");
   // Quem cancelou mas ainda tem dias pagos só começa a pagar de novo quando eles acabarem.
-  const pre = await createProSubscription(workspaceId, payerEmail, cardToken, deferredStartDate(ws.plan, sub?.currentPeriodEnd));
+  const pre = await createProSubscription(workspaceId, payerEmail, cardToken, deferredStartDate(ws.plan, sub?.currentPeriodEnd, new Date(), ws.trialEndsAt));
   // Um checkout antigo (do fluxo com conta Mercado Pago) que ficou pela metade é cancelado.
   if (sub?.status === "PENDING" && sub.externalId !== pre.id) await cancelPreapproval(sub.externalId).catch(() => {});
   await db.subscription.upsert({
@@ -60,7 +64,7 @@ export async function subscribeWithMpAccount(workspaceId: string, payerEmail: st
   const ws = await db.workspace.findUniqueOrThrow({ where: { id: workspaceId }, include: { subscription: true } });
   const sub = ws.subscription;
   if (sub?.status === "AUTHORIZED") throw new BillingError("Sua assinatura Pro já está ativa.");
-  const pre = await createProSubscriptionCheckout(workspaceId, payerEmail, deferredStartDate(ws.plan, sub?.currentPeriodEnd));
+  const pre = await createProSubscriptionCheckout(workspaceId, payerEmail, deferredStartDate(ws.plan, sub?.currentPeriodEnd, new Date(), ws.trialEndsAt));
   if (sub?.status === "PENDING" && sub.externalId !== pre.id) await cancelPreapproval(sub.externalId).catch(() => {});
   await db.subscription.upsert({
     where: { workspaceId },
@@ -99,7 +103,7 @@ export async function applyPreapproval(pre: Preapproval, now = new Date()): Prom
   // cancelada, o Mercado Pago ainda pode mostrar uma "próxima cobrança" que não vai acontecer.
   const nextPayment = pre.next_payment_date ? new Date(pre.next_payment_date) : null;
   const paidUntil = status === "AUTHORIZED" ? (nextPayment ?? current?.currentPeriodEnd ?? null) : (current?.currentPeriodEnd ?? null);
-  const plan = planFor(status, paidUntil, now);
+  const plan = planFor(status, paidUntil, now, ws.trialEndsAt);
 
   await db.$transaction([
     db.subscription.upsert({
@@ -160,27 +164,49 @@ export async function resyncSubscriptions() {
   return changed;
 }
 
-// Rebaixa para Grátis quem cancelou e já passou do período pago. O worker roda isso de hora em hora.
+// Tira o Pro de quem cancelou e já passou do período pago (volta ao teste, se ainda estiver nele,
+// ou fica sem plano). O worker roda isso de hora em hora.
 export async function expireEndedSubscriptions(now = new Date()) {
   const ended = await db.subscription.findMany({
     where: { status: { not: "AUTHORIZED" }, currentPeriodEnd: { lte: now }, workspace: { plan: "PRO" } },
-    select: { workspaceId: true },
+    select: { workspaceId: true, workspace: { select: { trialEndsAt: true } } },
   });
-  if (!ended.length) return 0;
-  const r = await db.workspace.updateMany({ where: { id: { in: ended.map((s) => s.workspaceId) } }, data: { plan: "FREE" } });
-  for (const s of ended) await onPlanChanged(s.workspaceId, "PRO", "FREE");
-  return r.count;
+  for (const s of ended) {
+    const plan = planFor("CANCELLED", null, now, s.workspace.trialEndsAt);
+    await db.workspace.update({ where: { id: s.workspaceId }, data: { plan } });
+    await onPlanChanged(s.workspaceId, "PRO", plan);
+  }
+  return ended.length;
 }
 
-// O que o workspace tem a mais do que o plano Grátis permite (para avisar antes/depois de rebaixar).
-// Nada é apagado: só fica bloqueado criar empresas/contas novas até voltar ao limite.
-export async function overFreeLimits(workspaceId: string, limits: { maxCompanies: number; maxSocialAccounts: number }) {
-  const [companies, accounts] = await Promise.all([
-    db.company.count({ where: { workspaceId } }),
-    db.socialAccount.count({ where: { company: { workspaceId } } }),
-  ]);
-  return {
-    companies: Math.max(0, companies - limits.maxCompanies),
-    accounts: Math.max(0, accounts - limits.maxSocialAccounts),
-  };
+// Fim do teste grátis: quem não assinou fica sem plano. Nada é apagado; os posts agendados ficam
+// retidos (o worker não publica) até a pessoa assinar e mandar de novo.
+export async function expireTrials(now = new Date()) {
+  const ended = await db.workspace.findMany({
+    where: { plan: "TRIAL", OR: [{ trialEndsAt: null }, { trialEndsAt: { lte: now } }] },
+    select: { id: true },
+  });
+  for (const w of ended) {
+    await db.workspace.update({ where: { id: w.id }, data: { plan: "INACTIVE" } });
+    await onPlanChanged(w.id, "TRIAL", "INACTIVE");
+  }
+  return ended.length;
+}
+
+// Aviso por e-mail quando faltam 3 dias (ou menos) para o teste acabar. Uma vez por conta.
+export const TRIAL_REMINDER_DAYS = 3;
+export async function sendTrialReminders(now = new Date()) {
+  const soon = await db.workspace.findMany({
+    where: {
+      plan: "TRIAL",
+      trialReminderSentAt: null,
+      trialEndsAt: { gt: now, lte: new Date(now.getTime() + TRIAL_REMINDER_DAYS * 86_400_000) },
+    },
+    select: { id: true, trialEndsAt: true },
+  });
+  for (const w of soon) {
+    await db.workspace.update({ where: { id: w.id }, data: { trialReminderSentAt: now } });
+    await onTrialEndingSoon(w.id, w.trialEndsAt!);
+  }
+  return soon.length;
 }

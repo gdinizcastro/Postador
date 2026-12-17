@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { captionAiAction } from "@/app/app/publicacoes/ia-actions";
-import type { Platform } from "@/generated/prisma/enums";
+import type { Plan, Platform } from "@/generated/prisma/enums";
 
-export type AiInfo = { enabled: boolean; used: number; limit: number; plan: "FREE" | "PRO" };
+export type AiInfo = { enabled: boolean; used: number; limit: number; plan: Plan };
 type Result = { main: string; perPlatform: Partial<Record<Platform, string>> };
 
 const TONE_OPTIONS = [
@@ -53,7 +53,7 @@ export function CaptionAssistant({ ai, caption, platforms, onResult }: {
   const usageLine = !ai.enabled
     ? "O assistente de legendas ainda não está disponível."
     : left === 0
-      ? ai.plan === "FREE"
+      ? ai.plan !== "PRO"
         ? <>Você usou as {usage.limit} legendas com IA do mês. <a href="/app/plano" className="text-brand">Assine o Pro</a> para ter mais.</>
         : <>Você usou as {usage.limit} legendas com IA do mês. O limite renova no dia 1º.</>
       : `${left} de ${usage.limit} usos da IA restantes este mês.`;

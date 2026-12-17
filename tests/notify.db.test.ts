@@ -1,7 +1,7 @@
 // E-mails e listas do Brevo: API mockada (nada sai para a internet). Precisa de PostgreSQL.
 import assert from "node:assert/strict";
 import { after, afterEach, beforeEach, test } from "node:test";
-import { applyPreapproval, expireEndedSubscriptions } from "@/lib/billing";
+import { applyPreapproval, expireEndedSubscriptions, expireTrials, sendTrialReminders } from "@/lib/billing";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { sendEmail } from "@/lib/email/brevo";
@@ -44,9 +44,9 @@ test("sem BREVO_API_KEY nada é enviado", async () => {
   assert.equal(sent.length, 0);
 });
 
-test("cadastro: entra na lista Clientes grátis e recebe boas-vindas", async () => {
+test("cadastro: entra na lista Clientes grátis e recebe boas-vindas com a data do fim do teste", async () => {
   const sent = mockBrevo();
-  await onSignup({ email: "novo@teste.local", name: "Maria Silva" });
+  await onSignup({ email: "novo@teste.local", name: "Maria Silva" }, new Date("2026-12-31T15:00:00Z"));
   const contact = sent.find((s) => s.url.endsWith("/contacts"))!;
   assert.deepEqual(contact.body.listIds, [11]);
   assert.deepEqual(contact.body.unlinkListIds, [22]);
@@ -54,11 +54,13 @@ test("cadastro: entra na lista Clientes grátis e recebe boas-vindas", async () 
   const mail = sent.find((s) => s.url.endsWith("/smtp/email"))!;
   assert.match(String(mail.body.subject), /Boas-vindas/);
   assert.match(String(mail.body.htmlContent), /Olá, Maria!/);
+  assert.match(String(mail.body.htmlContent), /31\/12\/2026/);
+  assert.match(String(mail.body.htmlContent), /Não pedimos cartão/);
 });
 
 test("falha do Brevo não derruba o cadastro", async () => {
   mockBrevo(500);
-  await onSignup({ email: "novo@teste.local", name: null });
+  await onSignup({ email: "novo@teste.local", name: null }, new Date());
 });
 
 const pre = (workspaceId: string, over: Partial<Preapproval> = {}): Preapproval => ({
@@ -67,7 +69,7 @@ const pre = (workspaceId: string, over: Partial<Preapproval> = {}): Preapproval 
 });
 
 test("assinou o Pro: vai para Clientes pagantes e recebe confirmação; renovação não repete", async () => {
-  const { workspace, user } = await seedWorkspace({ plan: "FREE" });
+  const { workspace, user } = await seedWorkspace({ plan: "TRIAL" });
   const sent = mockBrevo();
   await applyPreapproval(pre(workspace.id));
   const contact = sent.find((s) => s.url.endsWith("/contacts"))!;
@@ -81,8 +83,8 @@ test("assinou o Pro: vai para Clientes pagantes e recebe confirmação; renovaç
   assert.equal(sent.length, 0);
 });
 
-test("cancelou: avisa a data; ao expirar volta para Clientes grátis", async () => {
-  const { workspace } = await seedWorkspace({ plan: "FREE" });
+test("cancelou: avisa a data; ao expirar volta para Clientes grátis e fica sem plano", async () => {
+  const { workspace } = await seedWorkspace({ plan: "INACTIVE" });
   mockBrevo();
   await applyPreapproval(pre(workspace.id));
   let sent = mockBrevo();
@@ -94,5 +96,18 @@ test("cancelou: avisa a data; ao expirar volta para Clientes grátis", async () 
   sent = mockBrevo();
   await expireEndedSubscriptions();
   assert.deepEqual(sent.find((s) => s.url.endsWith("/contacts"))!.body.listIds, [11]);
-  assert.ok(sent.some((s) => /plano Grátis/.test(String(s.body.subject))));
+  assert.ok(sent.some((s) => /Pro terminou/.test(String(s.body.subject))));
+});
+
+test("teste grátis: aviso 3 dias antes e e-mail quando acaba", async () => {
+  const { workspace } = await seedWorkspace({ plan: "TRIAL", trialEndsAt: new Date(Date.now() + 2 * DAY) });
+  let sent = mockBrevo();
+  await sendTrialReminders();
+  assert.ok(sent.some((s) => /acaba em breve/.test(String(s.body.subject))));
+
+  await db.workspace.update({ where: { id: workspace.id }, data: { trialEndsAt: new Date(Date.now() - 1000) } });
+  sent = mockBrevo();
+  await expireTrials();
+  assert.ok(sent.some((s) => /teste grátis do Postador terminou/.test(String(s.body.subject))));
+  assert.deepEqual(sent.find((s) => s.url.endsWith("/contacts"))!.body.listIds, [11]);
 });

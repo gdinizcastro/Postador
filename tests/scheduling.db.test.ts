@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { after, afterEach, test } from "node:test";
 import { db } from "@/lib/db";
 import { LimitError } from "@/lib/limits";
-import { PLANS } from "@/lib/plans";
+import type { Plan } from "@/generated/prisma/enums";
 import { releaseMedia, saveUpload } from "@/lib/media";
 import { cancelPost, createPost, PostError, reschedulePost, retryPost } from "@/lib/posts";
 import { closeQueue, publishQueue } from "@/lib/queue";
@@ -23,7 +23,7 @@ after(async () => {
   await db.$disconnect();
 });
 
-async function newPost(opts: { platforms?: ("FACEBOOK" | "INSTAGRAM" | "TIKTOK" | "X")[]; when?: Date; plan?: "FREE" | "PRO" } = {}) {
+async function newPost(opts: { platforms?: ("FACEBOOK" | "INSTAGRAM" | "TIKTOK" | "X")[]; when?: Date; plan?: Plan } = {}) {
   const s = await seedWorkspace({ plan: opts.plan, platforms: opts.platforms });
   const media = await seedMedia(s.workspace.id);
   const post = await createPost(s.workspace.id, {
@@ -147,38 +147,48 @@ test("um cliente não mexe na publicação de outro", async () => {
   await assert.rejects(reschedulePost(other.workspace.id, post.id, new Date()), PostError);
 });
 
-test("validações ao agendar: X até 280 caracteres, conta de outra empresa, agendamentos simultâneos do grátis", async () => {
-  const s = await seedWorkspace({ plan: "FREE", platforms: ["FACEBOOK", "X"] });
+test("validações ao agendar: X até 280 caracteres e conta de outra empresa", async () => {
+  const s = await seedWorkspace({ plan: "PRO", platforms: ["FACEBOOK", "X"] });
   const media = await seedMedia(s.workspace.id);
   const base = { companyId: s.company.id, createdById: s.user.id, mediaId: media.id, scheduledAt: new Date(Date.now() + 3600_000) };
   await assert.rejects(createPost(s.workspace.id, { ...base, caption: "a".repeat(281), accountIds: [s.accounts.X.id] }), /280/);
   const other = await seedWorkspace({ platforms: ["FACEBOOK"] });
   await assert.rejects(createPost(s.workspace.id, { ...base, caption: "oi", accountIds: [other.accounts.FACEBOOK.id] }), PostError);
+});
 
-  const max = PLANS.FREE.maxScheduledAtOnce;
-  const ids: string[] = [];
-  for (let i = 0; i < max; i++) {
-    const p = await createPost(s.workspace.id, { ...base, caption: `post ${i}`, accountIds: [s.accounts.FACEBOOK.id] });
-    createdPosts.push(p.id);
-    ids.push(p.id);
-  }
-  await assert.rejects(createPost(s.workspace.id, { ...base, caption: "excedente", accountIds: [s.accounts.FACEBOOK.id] }), LimitError);
-  // Agendamentos simultâneos: quando um post é publicado, a vaga libera.
-  await db.post.update({ where: { id: ids[0] }, data: { status: "DONE" } });
-  const p = await createPost(s.workspace.id, { ...base, caption: "na vaga liberada", accountIds: [s.accounts.FACEBOOK.id] });
-  createdPosts.push(p.id);
-  await assert.rejects(createPost(s.workspace.id, { ...base, caption: "excedente 2", accountIds: [s.accounts.FACEBOOK.id] }), LimitError);
+test("sem plano: não agenda; post já agendado fica retido (nada publicado nem apagado) até assinar", async () => {
+  const { workspace, post, media } = await newPost({ plan: "TRIAL", platforms: ["FACEBOOK"] });
+  await db.workspace.update({ where: { id: workspace.id }, data: { plan: "INACTIVE" } });
+
+  // Não cria post novo.
+  await assert.rejects(newPost({ plan: "INACTIVE", platforms: ["FACEBOOK"] }), (e) => e instanceof LimitError && /Assine o Pro/.test(e.message));
+
+  // Na hora marcada, o worker não chama nenhuma rede: o post fica como não publicado, com o motivo.
+  const calls = mockFetch(happyRoutes());
+  await processPost(post.id, { lastAttempt: false });
+  assert.equal(calls.length, 0);
+  assert.equal((await db.post.findUniqueOrThrow({ where: { id: post.id } })).status, "FAILED");
+  const [t] = await targetsOf(post.id);
+  assert.equal(t.status, "FAILED");
+  assert.match(t.error ?? "", /teste grátis ou a assinatura terminou/);
+  assert.ok(await db.media.findUnique({ where: { id: media.id } }), "mídia guardada");
+  await assert.rejects(retryPost(workspace.id, post.id), LimitError);
+
+  // Assinou: "Tentar de novo" volta a funcionar.
+  await db.workspace.update({ where: { id: workspace.id }, data: { plan: "PRO" } });
+  await retryPost(workspace.id, post.id);
+  assert.equal((await db.post.findUniqueOrThrow({ where: { id: post.id } })).status, "SCHEDULED");
 });
 
 test("validações ao agendar: Bluesky até 300, Threads até 500, YouTube só vídeo", async () => {
-  const s = await seedWorkspace({ plan: "FREE", platforms: ["BLUESKY", "THREADS", "YOUTUBE"] });
+  const s = await seedWorkspace({ plan: "TRIAL", platforms: ["BLUESKY", "THREADS", "YOUTUBE"] });
   const image = await seedMedia(s.workspace.id);
   const video = await seedMedia(s.workspace.id, "VIDEO");
   const base = { companyId: s.company.id, createdById: s.user.id, scheduledAt: new Date(Date.now() + 3600_000) };
   await assert.rejects(createPost(s.workspace.id, { ...base, mediaId: image.id, caption: "a".repeat(301), accountIds: [s.accounts.BLUESKY.id] }), /300/);
   await assert.rejects(createPost(s.workspace.id, { ...base, mediaId: image.id, caption: "a".repeat(501), accountIds: [s.accounts.THREADS.id] }), /500/);
   await assert.rejects(createPost(s.workspace.id, { ...base, mediaId: image.id, caption: "oi", accountIds: [s.accounts.YOUTUBE.id] }), /só aceita vídeo/);
-  // Plano grátis aceita as redes gratuitas; emojis contam como 1 no Bluesky.
+  // O teste grátis aceita essas redes; emojis contam como 1 no Bluesky.
   const p = await createPost(s.workspace.id, { ...base, mediaId: video.id, caption: "👍🏽".repeat(300),
     accountIds: [s.accounts.BLUESKY.id, s.accounts.YOUTUBE.id] });
   createdPosts.push(p.id);

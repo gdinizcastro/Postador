@@ -2,7 +2,7 @@
 // Tudo aqui é "melhor esforço": uma falha no Brevo nunca derruba o cadastro, o webhook ou o worker.
 import { db } from "./db";
 import { sendEmail, setContactList, type Email } from "./email/brevo";
-import { backToFreeEmail, proActivatedEmail, subscriptionCancelledEmail, welcomeEmail } from "./email/templates";
+import { proActivatedEmail, proEndedEmail, subscriptionCancelledEmail, trialEndedEmail, trialEndingEmail, welcomeEmail } from "./email/templates";
 import type { Plan } from "@/generated/prisma/enums";
 
 type Person = { email: string; name?: string | null };
@@ -25,9 +25,10 @@ async function ownerOf(workspaceId: string): Promise<Person | null> {
   return m?.user ?? null;
 }
 
-export async function onSignup(user: Person) {
+// Lista "FREE" do Brevo = quem ainda não paga (em teste ou sem plano); "PAID" = assinantes.
+export async function onSignup(user: Person, trialEndsAt: Date) {
   await safe("lista do cadastro", () => setContactList(user, "FREE"));
-  await safe("e-mail de boas-vindas", () => mail(user, welcomeEmail(user.name)));
+  await safe("e-mail de boas-vindas", () => mail(user, welcomeEmail(user.name, trialEndsAt)));
 }
 
 export async function onPlanChanged(workspaceId: string, from: Plan, to: Plan) {
@@ -35,7 +36,16 @@ export async function onPlanChanged(workspaceId: string, from: Plan, to: Plan) {
   const owner = await ownerOf(workspaceId);
   if (!owner) return;
   await safe("lista ao mudar de plano", () => setContactList(owner, to === "PRO" ? "PAID" : "FREE"));
-  await safe("e-mail de mudança de plano", () => mail(owner, to === "PRO" ? proActivatedEmail(owner.name) : backToFreeEmail(owner.name)));
+  const email = to === "PRO" ? proActivatedEmail(owner.name)
+    : to === "INACTIVE" ? (from === "TRIAL" ? trialEndedEmail(owner.name) : proEndedEmail(owner.name))
+    : null; // PRO → TRIAL (cancelou dentro do período de teste): sem e-mail
+  if (email) await safe("e-mail de mudança de plano", () => mail(owner, email));
+}
+
+export async function onTrialEndingSoon(workspaceId: string, endsAt: Date) {
+  const owner = await ownerOf(workspaceId);
+  if (!owner) return;
+  await safe("e-mail de aviso do fim do teste", () => mail(owner, trialEndingEmail(owner.name, endsAt)));
 }
 
 export async function onSubscriptionCancelled(workspaceId: string, until: Date | null) {

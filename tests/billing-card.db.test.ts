@@ -28,7 +28,7 @@ test("daysLeft: arredonda para cima e nunca fica negativo", () => {
 });
 
 test("assinar com cartão: cria a assinatura já autorizada com o token e libera o Pro", async () => {
-  const { workspace } = await seedWorkspace({ plan: "FREE" });
+  const { workspace } = await seedWorkspace({ plan: "INACTIVE" });
   let body: Record<string, unknown> = {};
   mockFetch([[/\/preapproval$/, (_u, init) => { body = JSON.parse(String(init?.body)); return pre(workspace.id); }]]);
   assert.equal(await subscribeWithCard(workspace.id, "cliente@gmail.com", "tok-123", { brand: "visa", lastFour: "4242" }), "PRO");
@@ -44,14 +44,14 @@ test("assinar com cartão: cria a assinatura já autorizada com o token e libera
 });
 
 test("assinar com cartão: cartão recusado não muda nada e não pode assinar duas vezes", async () => {
-  const { workspace } = await seedWorkspace({ plan: "FREE" });
+  const { workspace } = await seedWorkspace({ plan: "INACTIVE" });
   mockFetch([[/\/preapproval$/, () => new Response(JSON.stringify({ message: "CC_VAL_433 Credit card validation has failed" }), { status: 400 })]]);
   await assert.rejects(subscribeWithCard(workspace.id, "c@gmail.com", "tok"), (e) => {
     assert.match(cardErrorMessage(e), /recusado/);
     return e instanceof MercadoPagoError;
   });
   assert.equal(await db.subscription.findUnique({ where: { workspaceId: workspace.id } }), null);
-  assert.equal(await planOf(workspace.id), "FREE");
+  assert.equal(await planOf(workspace.id), "INACTIVE");
 
   await db.subscription.create({ data: { workspaceId: workspace.id, externalId: `${workspace.id}-x`, status: "AUTHORIZED" } });
   await assert.rejects(subscribeWithCard(workspace.id, "c@gmail.com", "tok"), BillingError);
@@ -82,12 +82,12 @@ test("trocar cartão: atualiza o token no Mercado Pago e reativa assinatura paus
 });
 
 test("trocar cartão sem assinatura ativa é recusado", async () => {
-  const { workspace } = await seedWorkspace({ plan: "FREE" });
+  const { workspace } = await seedWorkspace({ plan: "INACTIVE" });
   await assert.rejects(changeCard(workspace.id, "tok"), BillingError);
 });
 
 test("pagar com a conta Mercado Pago: cria assinatura pendente e devolve o link do Mercado Pago", async () => {
-  const { workspace } = await seedWorkspace({ plan: "FREE" });
+  const { workspace } = await seedWorkspace({ plan: "INACTIVE" });
   let body: Record<string, unknown> = {};
   mockFetch([[/\/preapproval$/, (_u, init) => { body = JSON.parse(String(init?.body)); return pre(workspace.id, { status: "pending", init_point: "https://mp/checkout" }); }]]);
   assert.equal(await subscribeWithMpAccount(workspace.id, "conta@mp.com"), "https://mp/checkout");
@@ -95,5 +95,5 @@ test("pagar com a conta Mercado Pago: cria assinatura pendente e devolve o link 
   assert.equal(body.card_token_id, undefined);
   const sub = await db.subscription.findUniqueOrThrow({ where: { workspaceId: workspace.id } });
   assert.equal(sub.status, "PENDING");
-  assert.equal(await planOf(workspace.id), "FREE");
+  assert.equal(await planOf(workspace.id), "INACTIVE");
 });

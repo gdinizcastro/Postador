@@ -5,7 +5,7 @@ import path from "node:path";
 import { encrypt } from "@/lib/crypto";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
-import type { Platform } from "@/generated/prisma/enums";
+import type { Plan, Platform } from "@/generated/prisma/enums";
 
 // ---------- fetch falso ----------
 
@@ -50,11 +50,16 @@ export const happyRoutes = (): [RegExp, Handler][] => [
 
 export const TEST_EMAIL_DOMAIN = "@posts.teste.local";
 
-export async function seedWorkspace(opts: { plan?: "FREE" | "PRO"; platforms?: Platform[] } = {}) {
+export async function seedWorkspace(opts: { plan?: Plan; trialEndsAt?: Date | null; platforms?: Platform[] } = {}) {
   const id = crypto.randomUUID();
   const user = await db.user.create({ data: { id, name: "Teste", email: `${id}${TEST_EMAIL_DOMAIN}` } });
   const workspace = await db.workspace.create({
-    data: { name: "WS", plan: opts.plan ?? "PRO", memberships: { create: { userId: user.id, role: "OWNER" } } },
+    data: {
+      name: "WS", plan: opts.plan ?? "PRO",
+      // Em teste grátis sem data informada: 14 dias a partir de agora.
+      trialEndsAt: opts.trialEndsAt !== undefined ? opts.trialEndsAt : opts.plan === "TRIAL" ? new Date(Date.now() + 14 * 86_400_000) : null,
+      memberships: { create: { userId: user.id, role: "OWNER" } },
+    },
   });
   const company = await db.company.create({ data: { name: "Loja", workspaceId: workspace.id } });
   const accounts = {} as Record<Platform, Awaited<ReturnType<typeof db.socialAccount.create>>>;

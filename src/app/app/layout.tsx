@@ -16,7 +16,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const [companies, active, open] = await Promise.all([
     listCompanies(workspace.id),
     getActiveCompany(workspace.id),
-    Number.isFinite(plan.maxScheduledAtOnce) ? countOpenPosts(workspace.id) : Promise.resolve(null),
+    plan.maxScheduledAtOnce > 0 && Number.isFinite(plan.maxScheduledAtOnce) ? countOpenPosts(workspace.id) : Promise.resolve(null),
   ]);
   const usedPct = open === null ? 0 : Math.min(100, Math.round((open / plan.maxScheduledAtOnce) * 100));
   return (
@@ -54,7 +54,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </aside>
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
-        {plan.upgradeBanner && <UpgradeBanner />}
+        {plan.upgradeBanner && <UpgradeBanner plan={workspace.plan} trialEndsAt={workspace.trialEndsAt} />}
         <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 md:px-9">{children}</main>
       </div>
     </div>

@@ -7,5 +7,5 @@ export const LEGAL = {
   contactEmail: "contato@postador.site",
   // Nome que aparece na fatura do cartão (conta do Mercado Pago do CNPJ).
   billingName: "GC Tecnologia",
-  updatedAt: "13 de dezembro de 2026",
+  updatedAt: "17 de dezembro de 2026",
 };

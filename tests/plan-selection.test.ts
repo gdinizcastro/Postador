@@ -8,8 +8,11 @@ import type { DiscoveredAccount } from "@/lib/social/types";
 const acc = (platform: DiscoveredAccount["platform"], externalId: string): DiscoveredAccount =>
   ({ platform, externalId, name: `${platform} ${externalId}`, accessToken: "t" });
 
-test("plano grátis recusa X e para no limite de contas", () => {
-  const r = selectAccountsWithinPlan(PLANS.FREE, 1, new Set(), [
+// Plano com limite de contas (hoje nenhum plano tem; a regra continua valendo se voltar a ter).
+const limited = { ...PLANS.TRIAL, maxSocialAccounts: 3 };
+
+test("teste grátis recusa X e para no limite de contas", () => {
+  const r = selectAccountsWithinPlan(limited, 1, new Set(), [
     acc("FACEBOOK", "1"), acc("INSTAGRAM", "2"), acc("FACEBOOK", "3"), acc("X", "4"),
   ]);
   assert.deepEqual(r.accepted.map((a) => a.externalId), ["1", "2"]);
@@ -18,9 +21,14 @@ test("plano grátis recusa X e para no limite de contas", () => {
 });
 
 test("reconectar conta existente não conta no limite", () => {
-  const r = selectAccountsWithinPlan(PLANS.FREE, 3, new Set(["FACEBOOK:1"]), [acc("FACEBOOK", "1"), acc("FACEBOOK", "9")]);
+  const r = selectAccountsWithinPlan(limited, 3, new Set(["FACEBOOK:1"]), [acc("FACEBOOK", "1"), acc("FACEBOOK", "9")]);
   assert.deepEqual(r.accepted.map((a) => a.externalId), ["1"]);
   assert.equal(r.skipped.length, 1);
+});
+
+test("Pro não tem limite de contas", () => {
+  const r = selectAccountsWithinPlan(PLANS.PRO, 500, new Set(), [acc("FACEBOOK", "1"), acc("INSTAGRAM", "2")]);
+  assert.equal(r.accepted.length, 2);
 });
 
 test("ignora contas repetidas na mesma resposta", () => {

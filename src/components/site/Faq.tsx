@@ -1,14 +1,18 @@
 import { LEGAL } from "@/lib/legal";
-import { PLANS } from "@/lib/plans";
+import { PLANS, TRIAL_DAYS } from "@/lib/plans";
 
 const ITEMS = [
-  { q: "O plano Grátis é grátis mesmo?", a: "Sim. Não pede cartão e não expira. Você só paga se quiser passar para o Pro.", open: true },
+  {
+    q: "Como funciona o teste grátis?",
+    a: `Você usa tudo do ${PLANS.PRO.label} por ${TRIAL_DAYS.PRO} dias, sem cadastrar cartão de crédito. Nada é cobrado automaticamente: no fim do teste, você escolhe se assina. Se não assinar, nada é apagado, mas as publicações param até você assinar.`,
+    open: true,
+  },
   {
     q: "Como aparece a cobrança no cartão?",
     a: `O ${PLANS.PRO.label} é cobrado todo mês pelo Mercado Pago. Na fatura, a cobrança aparece como “${LEGAL.billingName}”, a empresa responsável pelo ${LEGAL.product}.`,
     open: true,
   },
-  { q: "Posso cancelar quando quiser?", a: "Sim, sem multa. Cancele na tela Plano. Você continua no Pro até o fim do mês pago e depois volta para o Grátis." },
+  { q: "Posso cancelar quando quiser?", a: "Sim, sem multa. Cancele na tela Plano. Você continua no Pro até o fim do mês pago. Depois, nada é apagado, mas as publicações param até você assinar de novo." },
   { q: "Facebook e Instagram saem juntos?", a: "Saem na mesma hora, mas cada um é publicado direto na sua rede, sem o recurso de compartilhar do Facebook." },
   { q: "O Instagram precisa ser conta profissional?", a: "Sim. A Meta só permite publicar por aplicativos em contas profissionais (Criador ou Empresa) ligadas a uma Página do Facebook." },
   { q: "Meus dados ficam seguros?", a: "Não guardamos a senha das suas redes. As permissões de acesso ficam criptografadas e você pode desconectar a qualquer momento." },

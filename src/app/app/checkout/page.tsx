@@ -41,7 +41,7 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/app/che
   const pro = PLANS.PRO;
   const now = new Date();
   // Quem cancelou mas ainda tem dias pagos só é cobrado quando eles acabarem.
-  const firstCharge = deferredStartDate(workspace.plan, sub?.currentPeriodEnd, now) ?? now;
+  const firstCharge = deferredStartDate(workspace.plan, sub?.currentPeriodEnd, now, workspace.trialEndsAt) ?? now;
   const chargesToday = firstCharge === now;
   const statement = env.MERCADOPAGO_STATEMENT_NAME;
 
@@ -80,7 +80,11 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/app/che
           </div>
 
           {!chargesToday && (
-            <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm">Você ainda tem Pro pago até {fmt(firstCharge)}. Nada é cobrado hoje: a primeira cobrança acontece nessa data.</p>
+            <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm">
+              {workspace.plan === "TRIAL"
+                ? `Seu teste grátis vai até ${fmt(firstCharge)}. Nada é cobrado hoje: a primeira cobrança acontece nessa data.`
+                : `Você ainda tem Pro pago até ${fmt(firstCharge)}. Nada é cobrado hoje: a primeira cobrança acontece nessa data.`}
+            </p>
           )}
           <p className="mt-4 text-xs leading-relaxed text-black/50">
             Sem fidelidade: cancele quando quiser em Meus dados e continue no Pro até o fim do período pago.
