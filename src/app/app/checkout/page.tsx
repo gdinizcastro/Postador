@@ -74,7 +74,7 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/app/che
               {fmt(firstCharge)} a {fmt(addMonth(firstCharge))}
             </Line>
             <Line label="Próximas cobranças">todo dia {firstCharge.toLocaleDateString("pt-BR", { day: "numeric", timeZone: "America/Sao_Paulo" })}, até você cancelar</Line>
-            <Line label="Nome na fatura do cartão">{statement ?? "Mercado Pago · Postador.site"}</Line>
+            <Line label="Nome na fatura do cartão">{statement}</Line>
             <Line label="Cliente">{user.email}</Line>
             <Line label={chargesToday ? "Total hoje" : `Total em ${fmt(firstCharge)}`} strong>{formatBRL(pro.priceBRL)}</Line>
           </div>
