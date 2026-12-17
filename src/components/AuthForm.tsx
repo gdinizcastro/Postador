@@ -7,10 +7,41 @@ import { authClient } from "@/lib/auth-client";
 
 const input = "w-full rounded-lg border border-black/15 px-3 py-2 outline-none focus:border-brand";
 
-export function AuthForm({ mode }: { mode: "entrar" | "cadastrar" }) {
+export function AuthForm({ mode, next = "/app" }: { mode: "entrar" | "cadastrar"; next?: string }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // Conta com verificação em duas etapas: depois da senha, pede o código do app autenticador.
+  const [needsCode, setNeedsCode] = useState(false);
+
+  async function onCode(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    const code = String(new FormData(e.currentTarget).get("code")).replace(/\s/g, "");
+    const res = code.length > 6
+      ? await authClient.twoFactor.verifyBackupCode({ code })
+      : await authClient.twoFactor.verifyTotp({ code });
+    setLoading(false);
+    if (res.error) return setError("Código inválido. Confira o app autenticador e tente de novo.");
+    router.push(next);
+    router.refresh();
+  }
+
+  if (needsCode)
+    return (
+      <form onSubmit={onCode} className="flex flex-col gap-4">
+        <h1 className="text-2xl font-semibold">Verificação em duas etapas</h1>
+        <p className="text-sm text-black/60">Digite o código de 6 números do seu app autenticador (ou um código de reserva).</p>
+        <label className="text-sm">Código
+          <input name="code" inputMode="numeric" autoComplete="one-time-code" autoFocus required className={`${input} tracking-[0.3em]`} />
+        </label>
+        {error && <p className="text-sm text-red-600">{error}</p>}
+        <button disabled={loading} className="rounded-xl bg-brand py-2.5 font-semibold text-white hover:bg-brand-dark disabled:opacity-60">
+          {loading ? "Aguarde…" : "Confirmar"}
+        </button>
+      </form>
+    );
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -24,7 +55,8 @@ export function AuthForm({ mode }: { mode: "entrar" | "cadastrar" }) {
       : await authClient.signIn.email({ email, password });
     setLoading(false);
     if (res.error) return setError(res.error.message ?? "Não foi possível continuar.");
-    router.push("/app");
+    if (res.data && "twoFactorRedirect" in res.data && res.data.twoFactorRedirect) return setNeedsCode(true);
+    router.push(next);
     router.refresh();
   }
 
@@ -43,7 +75,7 @@ export function AuthForm({ mode }: { mode: "entrar" | "cadastrar" }) {
       <button disabled={loading} className="rounded-xl bg-brand font-semibold py-2.5 font-medium text-white hover:bg-brand-dark disabled:opacity-60">
         {loading ? "Aguarde…" : mode === "cadastrar" ? "Começar teste grátis" : "Entrar"}
       </button>
-      <button type="button" onClick={() => authClient.signIn.social({ provider: "google", callbackURL: "/app" })}
+      <button type="button" onClick={() => authClient.signIn.social({ provider: "google", callbackURL: next })}
         className="rounded-full border border-black/15 py-2.5 text-sm font-medium">
         Continuar com Google
       </button>

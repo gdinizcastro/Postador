@@ -18,6 +18,10 @@ const schema = z.object({
   S3_ACCESS_KEY_ID: z.string().optional(),
   S3_SECRET_ACCESS_KEY: z.string().optional(),
 
+  // E-mails com acesso ao painel de administração (/admin), separados por vírgula.
+  // Também exige verificação em duas etapas (app autenticador) ativa na conta.
+  ADMIN_EMAILS: z.string().default(""),
+
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
 

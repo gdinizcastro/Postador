@@ -23,6 +23,14 @@ model User {
   sessions      Session[]
   accounts      Account[]
   memberships   Membership[]
+  // Verificação em duas etapas (plugin twoFactor do Better Auth)
+  twoFactorEnabled Boolean?    @default(false)
+  twoFactors       TwoFactor[]
+  // Painel de administração (plugin admin do Better Auth): papel e bloqueio de acesso
+  role          String?
+  banned        Boolean?     @default(false)
+  banReason     String?
+  banExpires    DateTime?
 
   @@map("user")
 }
@@ -35,6 +43,7 @@ model Session {
   updatedAt DateTime @updatedAt
   ipAddress String?
   userAgent String?
+  impersonatedBy String?
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -73,6 +82,34 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+// Segredo do app autenticador (TOTP) e códigos de reserva, cifrados pelo Better Auth.
+model TwoFactor {
+  id                      String    @id
+  secret                  String
+  backupCodes             String
+  userId                  String
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verified                Boolean?  @default(true)
+  failedVerificationCount Int?      @default(0)
+  lockedUntil             DateTime?
+
+  @@index([secret])
+  @@index([userId])
+  @@map("twoFactor")
+}
+
+// Registro do que foi feito no painel de administração.
+model AdminLog {
+  id        String   @id @default(cuid())
+  adminId   String
+  action    String
+  targetId  String?
+  detail    String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }
 
 // ---------- Tenancy e planos ----------

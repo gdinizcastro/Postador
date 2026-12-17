@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
+import { admin, twoFactor } from "better-auth/plugins";
 import { db } from "./db";
 import { env, BASE_URL } from "./env";
 import { sendEmail } from "./email/brevo";
@@ -47,5 +48,11 @@ export const auth = betterAuth({
       },
     },
   },
-  plugins: [nextCookies()],
+  plugins: [
+    // Verificação em duas etapas por app autenticador (obrigatória para o painel de administração).
+    twoFactor({ issuer: "Postador" }),
+    // Bloqueio de acesso (usuário desativado não entra) e criação de usuários pelo painel de administração.
+    admin({ bannedUserMessage: "Sua conta está desativada. Fale com contato@postador.site." }),
+    nextCookies(),
+  ],
 });

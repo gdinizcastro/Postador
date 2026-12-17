@@ -1,0 +1,27 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { IconHome, IconShield, IconUser } from "@/components/site/icons";
+
+const ITEMS = [
+  { href: "/admin", label: "Visão geral", Icon: IconHome },
+  { href: "/admin/usuarios", label: "Usuários", Icon: IconUser },
+  { href: "/admin/seguranca", label: "Segurança", Icon: IconShield },
+];
+
+export function AdminNav() {
+  const path = usePathname();
+  const isActive = (href: string) => (href === "/admin" ? path === "/admin" : path === href || path.startsWith(href + "/"));
+  return (
+    <nav className="flex flex-wrap gap-0.5 md:flex-col">
+      {ITEMS.map(({ href, label, Icon }) => (
+        <Link key={href} href={href} aria-current={isActive(href) ? "page" : undefined}
+          className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] transition-colors ${isActive(href) ? "bg-white/10 font-semibold text-white" : "text-white/65 hover:bg-white/5 hover:text-white"}`}>
+          <Icon className={`size-5 ${isActive(href) ? "text-brand-light" : ""}`} />
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
