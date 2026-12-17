@@ -100,6 +100,11 @@ model Workspace {
   trialEndsAt  DateTime?
   // Quando foi enviado o aviso "seu teste acaba em 3 dias" (evita mandar de novo).
   trialReminderSentAt DateTime?
+  // Pro pago por Pix (sem renovação automática): até quando está pago.
+  pixPaidUntil DateTime?
+  // Vencimento já avisado por e-mail (o aviso sai 3 dias antes, uma vez por período).
+  pixReminderSentFor DateTime?
+  pixPayments  PixPayment[]
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   memberships  Membership[]
@@ -143,6 +148,35 @@ model Subscription {
   cardLastFour     String?
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
+}
+
+enum PixStatus {
+  PENDING
+  APPROVED
+  EXPIRED
+  REFUNDED
+}
+
+// Cobrança avulsa por Pix (1 mês de Pro). Pix não renova sozinho: avisamos por e-mail antes de vencer.
+model PixPayment {
+  id           String    @id @default(cuid())
+  workspaceId  String
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  externalId   String    @unique // id do pagamento no Mercado Pago
+  status       PixStatus @default(PENDING)
+  amountCents  Int
+  months       Int       @default(1)
+  qrCode       String // código "copia e cola"
+  qrCodeBase64 String // imagem do QR Code (PNG em base64)
+  ticketUrl    String?
+  expiresAt    DateTime
+  paidAt       DateTime?
+  periodEnd    DateTime? // Pro pago até esta data, depois de aprovado
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([workspaceId, status])
+  @@index([status, expiresAt])
 }
 
 // ---------- Domínio: empresas, contas de rede e publicações ----------

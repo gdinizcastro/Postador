@@ -44,6 +44,9 @@ export default async function ContaPage({ searchParams }: PageProps<"/app/conta"
   const isPro = plan === "PRO";
   const active = sub?.status === "AUTHORIZED";
   const paused = sub?.status === "PAUSED";
+  const pixUntil = ctx.workspace.pixPaidUntil && ctx.workspace.pixPaidUntil > new Date() ? ctx.workspace.pixPaidUntil : null;
+  // Pro só por Pix (sem cartão ativo): mostra o vencimento e o botão de renovar.
+  const byPix = isPro && !active && !paused && !!pixUntil;
   const paidUntil = isPro ? sub?.currentPeriodEnd ?? null : null;
   const left = daysLeft(paidUntil);
   const card = sub?.cardLastFour
@@ -67,7 +70,20 @@ export default async function ContaPage({ searchParams }: PageProps<"/app/conta"
 
         <Section title="Assinatura">
           <Row label="Plano">{PLANS[plan].label}{isPro ? ` · ${formatBRL(PLANS.PRO.priceBRL)}/mês` : ""}</Row>
-          {isPro && sub && (
+          {byPix && pixUntil && (
+            <>
+              <Row label="Forma de pagamento">Pix (sem renovação automática)</Row>
+              <Row label="Pago até">{fmt(pixUntil)} ({daysLeft(pixUntil) === 1 ? "falta 1 dia" : `faltam ${daysLeft(pixUntil)} dias`})</Row>
+              {owner && (
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  <Link href="/app/checkout?metodo=pix" className="cta rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-dark">Renovar com Pix</Link>
+                  <Link href="/app/checkout" className="text-sm text-brand underline">Prefiro renovação automática no cartão</Link>
+                </div>
+              )}
+              <p className="mt-3 text-sm text-black/60">Mandamos um e-mail 3 dias antes de vencer. Renovando antes, o novo mês começa no vencimento.</p>
+            </>
+          )}
+          {isPro && sub && !byPix && (
             <>
               <Row label="Situação">
                 {active ? <span className="text-emerald-700">Ativa</span>
@@ -92,7 +108,7 @@ export default async function ContaPage({ searchParams }: PageProps<"/app/conta"
               <Link href="/app/plano" className="text-brand underline">Assinar o Pro</Link>
             </p>
           )}
-          {isPro && !active && !paused && (
+          {isPro && !active && !paused && !byPix && (
             <p className="mt-4 text-sm text-black/60">
               Nenhuma nova cobrança será feita. Depois de {paidUntil ? fmt(paidUntil) : "o fim do período"} a conta fica sem plano (as publicações param), sem apagar nada.{" "}
               <Link href="/app/plano" className="text-brand underline">Assinar de novo</Link>

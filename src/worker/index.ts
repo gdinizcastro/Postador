@@ -2,6 +2,7 @@
 // Pega os posts da fila na hora marcada e publica em cada rede de forma independente.
 import { Worker } from "bullmq";
 import { expireEndedSubscriptions, expireTrials, resyncSubscriptions, sendTrialReminders } from "../lib/billing";
+import { expirePixPeriods, resyncPixPayments, sendPixReminders } from "../lib/pix";
 import { db } from "../lib/db";
 import { env } from "../lib/env";
 import { JOB_ATTEMPTS, PUBLISH_QUEUE, redis, type PublishJob } from "../lib/queue";
@@ -24,15 +25,20 @@ reconcile()
   .then((r) => console.log(`[worker] aguardando publicações… (${r.requeued} recolocada(s) na fila, ${r.orphans} upload(s) abandonado(s) apagado(s))`))
   .catch((e) => console.error("[worker] falha ao conferir a fila:", e));
 
-// De hora em hora: confere assinaturas no Mercado Pago, encerra as canceladas no fim do período
-// pago, avisa quem está a 3 dias do fim do teste e encerra os testes que acabaram.
+// De hora em hora: confere assinaturas e cobranças Pix no Mercado Pago, encerra o que venceu
+// (cartão cancelado, Pix não renovado, teste grátis) e manda os avisos de 3 dias antes.
 const run = (what: string, fn: () => Promise<number>) =>
   fn()
     .then((n) => n && console.log(`[worker] ${what}: ${n}`))
     .catch((e) => console.error(`[worker] falha em ${what}:`, e));
 const expire = async () => {
-  if (env.MERCADOPAGO_ACCESS_TOKEN) await run("assinaturas conferidas", resyncSubscriptions);
+  if (env.MERCADOPAGO_ACCESS_TOKEN) {
+    await run("assinaturas conferidas", resyncSubscriptions);
+    await run("cobranças Pix conferidas", () => resyncPixPayments());
+  }
   await run("assinaturas encerradas", () => expireEndedSubscriptions());
+  await run("avisos de renovação do Pix enviados", () => sendPixReminders());
+  await run("períodos Pix encerrados", () => expirePixPeriods());
   await run("avisos de fim do teste enviados", () => sendTrialReminders());
   await run("testes grátis encerrados", () => expireTrials());
 };

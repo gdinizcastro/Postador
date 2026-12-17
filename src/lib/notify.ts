@@ -2,7 +2,7 @@
 // Tudo aqui é "melhor esforço": uma falha no Brevo nunca derruba o cadastro, o webhook ou o worker.
 import { db } from "./db";
 import { sendEmail, setContactList, type Email } from "./email/brevo";
-import { proActivatedEmail, proEndedEmail, subscriptionCancelledEmail, trialEndedEmail, trialEndingEmail, welcomeEmail } from "./email/templates";
+import { pixPaidEmail, pixRenewalEmail, proActivatedEmail, proEndedEmail, subscriptionCancelledEmail, trialEndedEmail, trialEndingEmail, welcomeEmail } from "./email/templates";
 import type { Plan } from "@/generated/prisma/enums";
 
 type Person = { email: string; name?: string | null };
@@ -52,4 +52,18 @@ export async function onSubscriptionCancelled(workspaceId: string, until: Date |
   const owner = await ownerOf(workspaceId);
   if (!owner) return;
   await safe("e-mail de cancelamento", () => mail(owner, subscriptionCancelledEmail(owner.name, until)));
+}
+
+// Pix aprovado: entra na lista de pagantes e recebe a confirmação com a data de vencimento.
+export async function onPixPaid(workspaceId: string, from: Plan, paidUntil: Date) {
+  const owner = await ownerOf(workspaceId);
+  if (!owner) return;
+  if (from !== "PRO") await safe("lista ao pagar Pix", () => setContactList(owner, "PAID"));
+  await safe("e-mail de Pix aprovado", () => mail(owner, pixPaidEmail(owner.name, paidUntil)));
+}
+
+export async function onPixRenewalDue(workspaceId: string, paidUntil: Date) {
+  const owner = await ownerOf(workspaceId);
+  if (!owner) return;
+  await safe("e-mail de renovação do Pix", () => mail(owner, pixRenewalEmail(owner.name, paidUntil)));
 }

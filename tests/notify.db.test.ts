@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { sendEmail } from "@/lib/email/brevo";
 import type { Preapproval } from "@/lib/mercadopago";
-import { onSignup } from "@/lib/notify";
+import { onPixPaid, onPixRenewalDue, onSignup } from "@/lib/notify";
 import { cleanup, mockFetch, restoreFetch, seedWorkspace } from "./helpers";
 
 const DAY = 86_400_000;
@@ -110,4 +110,19 @@ test("teste grátis: aviso 3 dias antes e e-mail quando acaba", async () => {
   await expireTrials();
   assert.ok(sent.some((s) => /teste grátis do Postador terminou/.test(String(s.body.subject))));
   assert.deepEqual(sent.find((s) => s.url.endsWith("/contacts"))!.body.listIds, [11]);
+});
+
+test("Pix: confirmação com a data e aviso de renovação com link para pagar", async () => {
+  const { workspace } = await seedWorkspace({ plan: "TRIAL" });
+  const until = new Date("2027-01-20T15:00:00Z");
+  let sent = mockBrevo();
+  await onPixPaid(workspace.id, "TRIAL", until);
+  assert.deepEqual(sent.find((s) => s.url.endsWith("/contacts"))!.body.listIds, [22]);
+  assert.match(String(sent.find((s) => s.url.endsWith("/smtp/email"))!.body.htmlContent), /20\/01\/2027/);
+
+  sent = mockBrevo();
+  await onPixRenewalDue(workspace.id, until);
+  const mail = sent.find((s) => s.url.endsWith("/smtp/email"))!;
+  assert.match(String(mail.body.subject), /renove com Pix/);
+  assert.match(String(mail.body.htmlContent), /\/app\/checkout\?metodo=pix/);
 });

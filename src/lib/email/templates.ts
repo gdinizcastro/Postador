@@ -79,6 +79,33 @@ export function proActivatedEmail(name?: string | null) {
   };
 }
 
+export function pixPaidEmail(name: string | null | undefined, paidUntil: Date) {
+  const pro = PLANS.PRO;
+  return {
+    subject: `Pix confirmado: seu ${pro.label} está ativo`,
+    ...layout("Pagamento por Pix confirmado", [
+      { p: esc(hello(name)) },
+      { p: `Recebemos seu Pix de ${formatBRL(pro.priceBRL)}. Seu ${pro.label} está pago até <strong>${fmtDate(paidUntil)}</strong>.` },
+      { p: "O Pix não renova sozinho: 3 dias antes do vencimento, mandamos um e-mail para você renovar com um clique." },
+      { button: { label: "Abrir o painel", url: `${BASE_URL}/app` } },
+    ]),
+  };
+}
+
+export function pixRenewalEmail(name: string | null | undefined, paidUntil: Date) {
+  const pro = PLANS.PRO;
+  return {
+    subject: `Seu ${pro.label} vence em ${fmtDate(paidUntil)}: renove com Pix`,
+    ...layout(`Seu ${pro.label} vence em 3 dias`, [
+      { p: esc(hello(name)) },
+      { p: `Seu ${pro.label}, pago por Pix, vence em <strong>${fmtDate(paidUntil)}</strong>. Renove agora para suas publicações continuarem saindo sem parar.` },
+      { p: `São ${formatBRL(pro.priceBRL)} por mais 1 mês, contados a partir do vencimento: você não perde nenhum dia.` },
+      { button: { label: "Renovar com Pix", url: `${BASE_URL}/app/checkout?metodo=pix` } },
+      { p: "Prefere não se preocupar todo mês? No cartão de crédito, a renovação é automática." },
+    ]),
+  };
+}
+
 export function subscriptionCancelledEmail(name: string | null | undefined, until: Date | null) {
   return {
     subject: "Sua assinatura do Pro foi cancelada",

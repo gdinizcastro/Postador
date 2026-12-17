@@ -12,6 +12,10 @@ const ITEMS = [
     a: `O ${PLANS.PRO.label} é cobrado todo mês pelo Mercado Pago. Na fatura, a cobrança aparece como “${LEGAL.billingName}”, a empresa responsável pelo ${LEGAL.product}.`,
     open: true,
   },
+  {
+    q: "Posso pagar com Pix?",
+    a: "Sim. O Pix paga 1 mês por vez e não renova sozinho: 3 dias antes de vencer, mandamos um e-mail para você renovar. No cartão de crédito, a renovação é automática.",
+  },
   { q: "Posso cancelar quando quiser?", a: "Sim, sem multa. Cancele na tela Plano. Você continua no Pro até o fim do mês pago. Depois, nada é apagado, mas as publicações param até você assinar de novo." },
   { q: "Facebook e Instagram saem juntos?", a: "Saem na mesma hora, mas cada um é publicado direto na sua rede, sem o recurso de compartilhar do Facebook." },
   { q: "O Instagram precisa ser conta profissional?", a: "Sim. A Meta só permite publicar por aplicativos em contas profissionais (Criador ou Empresa) ligadas a uma Página do Facebook." },

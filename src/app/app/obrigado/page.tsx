@@ -19,15 +19,18 @@ const NEXT_STEPS = [
 ];
 
 // Página de agradecimento depois do checkout (cartão no site ou volta da página do Mercado Pago).
-export default async function ObrigadoPage() {
+export default async function ObrigadoPage({ searchParams }: PageProps<"/app/obrigado">) {
+  const viaPix = (await searchParams).pix === "1";
   const ctx = await requireWorkspace();
   // Quem volta do Mercado Pago pode chegar antes do aviso (webhook): confere direto na API.
   const refreshed = await refreshPendingSubscription(ctx.workspace.id);
   const plan = refreshed ?? ctx.workspace.plan;
   const sub = await db.subscription.findUnique({ where: { workspaceId: ctx.workspace.id } });
-  if (!sub) redirect("/app/plano");
+  const pixUntil = ctx.workspace.pixPaidUntil;
+  if (!sub && !pixUntil) redirect("/app/plano");
 
-  const confirmed = plan === "PRO" && sub.status === "AUTHORIZED";
+  const paidByPix = viaPix || (sub?.status !== "AUTHORIZED" && !!pixUntil);
+  const confirmed = plan === "PRO" && (paidByPix ? !!pixUntil && pixUntil > new Date() : sub?.status === "AUTHORIZED");
   const pro = PLANS.PRO;
   const firstName = ctx.user.name?.split(" ")[0];
 
@@ -75,15 +78,21 @@ export default async function ObrigadoPage() {
           <h2 className="text-lg font-bold">Resumo</h2>
           <dl className="mt-3 divide-y divide-black/5 text-sm">
             <div className="flex justify-between gap-4 py-2.5"><dt className="text-black/60">Plano</dt><dd className="font-medium">{pro.label} mensal</dd></div>
-            <div className="flex justify-between gap-4 py-2.5"><dt className="text-black/60">Valor</dt><dd className="font-medium">{formatBRL(pro.priceBRL)}/mês</dd></div>
-            {confirmed && sub.currentPeriodEnd && (
+            <div className="flex justify-between gap-4 py-2.5"><dt className="text-black/60">Valor</dt><dd className="font-medium">{formatBRL(pro.priceBRL)}{paidByPix ? "" : "/mês"}</dd></div>
+            <div className="flex justify-between gap-4 py-2.5"><dt className="text-black/60">Forma de pagamento</dt><dd className="font-medium">{paidByPix ? "Pix" : "Cartão de crédito"}</dd></div>
+            {confirmed && paidByPix && pixUntil && (
+              <div className="flex justify-between gap-4 py-2.5"><dt className="text-black/60">Pago até</dt><dd className="font-medium">{fmt(pixUntil)}</dd></div>
+            )}
+            {confirmed && !paidByPix && sub?.currentPeriodEnd && (
               <div className="flex justify-between gap-4 py-2.5"><dt className="text-black/60">Próxima cobrança</dt><dd className="font-medium">{fmt(sub.currentPeriodEnd)}</dd></div>
             )}
-            <div className="flex justify-between gap-4 py-2.5"><dt className="text-black/60">Nome na fatura</dt><dd className="font-medium">{env.MERCADOPAGO_STATEMENT_NAME}</dd></div>
+            {!paidByPix && <div className="flex justify-between gap-4 py-2.5"><dt className="text-black/60">Nome na fatura</dt><dd className="font-medium">{env.MERCADOPAGO_STATEMENT_NAME}</dd></div>}
             <div className="flex justify-between gap-4 py-2.5"><dt className="text-black/60">Recibo enviado para</dt><dd className="font-medium">{ctx.user.email}</dd></div>
           </dl>
           <p className="mt-3 text-xs leading-relaxed text-black/50">
-            Sem fidelidade: gerencie ou cancele quando quiser em <Link href="/app/conta" className="underline">Meus dados</Link>.
+            {paidByPix
+              ? <>O Pix não renova sozinho: 3 dias antes de vencer, mandamos um e-mail para você renovar. Acompanhe em <Link href="/app/conta" className="underline">Meus dados</Link>.</>
+              : <>Sem fidelidade: gerencie ou cancele quando quiser em <Link href="/app/conta" className="underline">Meus dados</Link>.</>}
           </p>
         </div>
 

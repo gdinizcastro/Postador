@@ -1,8 +1,10 @@
 import { handleWebhook } from "@/lib/billing";
-import { verifyWebhookSignature } from "@/lib/mercadopago";
+import { getPayment, verifyWebhookSignature } from "@/lib/mercadopago";
+import { applyPixPayment } from "@/lib/pix";
 
 // Webhook de assinaturas. Configure no painel do Mercado Pago (Suas integrações → Webhooks):
 // URL https://postador.site/api/webhooks/mercadopago, evento "Planos e assinaturas".
+// Os pagamentos por Pix avisam nesta mesma URL (notification_url de cada cobrança, tipo "payment").
 export async function POST(req: Request) {
   const url = new URL(req.url);
   const body = await req.json().catch(() => ({}));
@@ -23,7 +25,8 @@ export async function POST(req: Request) {
   }
 
   try {
-    await handleWebhook(type, dataId);
+    if (type === "payment") await applyPixPayment(await getPayment(dataId));
+    else await handleWebhook(type, dataId);
   } catch (e) {
     // Erro na API do Mercado Pago: devolve 500 para eles reenviarem o aviso mais tarde.
     console.error("[mercadopago] falha ao processar aviso", type, dataId, e);

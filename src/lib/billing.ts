@@ -11,9 +11,11 @@ export const STATUS: Record<Preapproval["status"], SubscriptionStatus> = {
 // Pro enquanto a assinatura está autorizada. Cancelada (ou pausada, ou trocando de cartão):
 // continua Pro até o fim do período já pago (currentPeriodEnd). Depois disso, se ainda está no
 // teste grátis volta ao teste; senão fica sem plano (INACTIVE).
-export function planFor(status: SubscriptionStatus, paidUntil: Date | null, now = new Date(), trialEndsAt?: Date | null): Plan {
+// pixPaidUntil: Pro pago por Pix (avulso), que vale junto com o cartão.
+export function planFor(status: SubscriptionStatus, paidUntil: Date | null, now = new Date(), trialEndsAt?: Date | null, pixPaidUntil?: Date | null): Plan {
   if (status === "AUTHORIZED") return "PRO";
   if (paidUntil && paidUntil > now) return "PRO";
+  if (pixPaidUntil && pixPaidUntil > now) return "PRO";
   return trialEndsAt && trialEndsAt > now ? "TRIAL" : "INACTIVE";
 }
 
@@ -25,6 +27,10 @@ export function deferredStartDate(plan: Plan, paidUntil: Date | null | undefined
   if (plan === "TRIAL" && trialEndsAt && trialEndsAt > now) return trialEndsAt;
   return undefined;
 }
+
+// Fim do que já está pago, somando cartão e Pix.
+export const paidUntilOf = (card?: Date | null, pix?: Date | null) =>
+  card && pix ? (card > pix ? card : pix) : (card ?? pix ?? null);
 
 export type CardInfo = { brand?: string | null; lastFour?: string | null };
 const cardData = (card?: CardInfo) => ({
@@ -47,7 +53,7 @@ export async function subscribeWithCard(workspaceId: string, payerEmail: string,
   const sub = ws.subscription;
   if (sub?.status === "AUTHORIZED") throw new BillingError("Sua assinatura Pro já está ativa.");
   // Quem cancelou mas ainda tem dias pagos só começa a pagar de novo quando eles acabarem.
-  const pre = await createProSubscription(workspaceId, payerEmail, cardToken, deferredStartDate(ws.plan, sub?.currentPeriodEnd, new Date(), ws.trialEndsAt));
+  const pre = await createProSubscription(workspaceId, payerEmail, cardToken, deferredStartDate(ws.plan, paidUntilOf(sub?.currentPeriodEnd, ws.pixPaidUntil), new Date(), ws.trialEndsAt));
   // Um checkout antigo (do fluxo com conta Mercado Pago) que ficou pela metade é cancelado.
   if (sub?.status === "PENDING" && sub.externalId !== pre.id) await cancelPreapproval(sub.externalId).catch(() => {});
   await db.subscription.upsert({
@@ -64,7 +70,7 @@ export async function subscribeWithMpAccount(workspaceId: string, payerEmail: st
   const ws = await db.workspace.findUniqueOrThrow({ where: { id: workspaceId }, include: { subscription: true } });
   const sub = ws.subscription;
   if (sub?.status === "AUTHORIZED") throw new BillingError("Sua assinatura Pro já está ativa.");
-  const pre = await createProSubscriptionCheckout(workspaceId, payerEmail, deferredStartDate(ws.plan, sub?.currentPeriodEnd, new Date(), ws.trialEndsAt));
+  const pre = await createProSubscriptionCheckout(workspaceId, payerEmail, deferredStartDate(ws.plan, paidUntilOf(sub?.currentPeriodEnd, ws.pixPaidUntil), new Date(), ws.trialEndsAt));
   if (sub?.status === "PENDING" && sub.externalId !== pre.id) await cancelPreapproval(sub.externalId).catch(() => {});
   await db.subscription.upsert({
     where: { workspaceId },
@@ -103,7 +109,7 @@ export async function applyPreapproval(pre: Preapproval, now = new Date()): Prom
   // cancelada, o Mercado Pago ainda pode mostrar uma "próxima cobrança" que não vai acontecer.
   const nextPayment = pre.next_payment_date ? new Date(pre.next_payment_date) : null;
   const paidUntil = status === "AUTHORIZED" ? (nextPayment ?? current?.currentPeriodEnd ?? null) : (current?.currentPeriodEnd ?? null);
-  const plan = planFor(status, paidUntil, now, ws.trialEndsAt);
+  const plan = planFor(status, paidUntil, now, ws.trialEndsAt, ws.pixPaidUntil);
 
   await db.$transaction([
     db.subscription.upsert({
@@ -168,7 +174,9 @@ export async function resyncSubscriptions() {
 // ou fica sem plano). O worker roda isso de hora em hora.
 export async function expireEndedSubscriptions(now = new Date()) {
   const ended = await db.subscription.findMany({
-    where: { status: { not: "AUTHORIZED" }, currentPeriodEnd: { lte: now }, workspace: { plan: "PRO" } },
+    // Quem ainda tem dias pagos por Pix continua Pro (o Pix vence pelo próprio prazo).
+    where: { status: { not: "AUTHORIZED" }, currentPeriodEnd: { lte: now },
+      workspace: { plan: "PRO", OR: [{ pixPaidUntil: null }, { pixPaidUntil: { lte: now } }] } },
     select: { workspaceId: true, workspace: { select: { trialEndsAt: true } } },
   });
   for (const s of ended) {

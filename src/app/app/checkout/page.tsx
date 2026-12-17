@@ -5,12 +5,12 @@ import { Reveal } from "@/components/billing/Reveal";
 import { Flash } from "@/components/Flash";
 import { planFeatures } from "@/components/PlanCard";
 import { IconCheck, IconLock } from "@/components/site/icons";
-import { deferredStartDate } from "@/lib/billing";
+import { deferredStartDate, paidUntilOf } from "@/lib/billing";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { PLANS, formatBRL } from "@/lib/plans";
 import { requireWorkspace } from "@/lib/session";
-import { subscribeProWithCard, subscribeProWithMpAccount } from "../plano/actions";
+import { payWithPix, subscribeProWithCard, subscribeProWithMpAccount } from "../plano/actions";
 
 export const metadata = { title: "Checkout" };
 
@@ -40,9 +40,14 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/app/che
 
   const pro = PLANS.PRO;
   const now = new Date();
-  // Quem cancelou mas ainda tem dias pagos só é cobrado quando eles acabarem.
-  const firstCharge = deferredStartDate(workspace.plan, sub?.currentPeriodEnd, now, workspace.trialEndsAt) ?? now;
+  const pix = q.metodo === "pix";
+  // Cartão: quem ainda tem dias pagos (cartão cancelado, Pix ou teste grátis) só é cobrado quando eles acabarem.
+  const firstCharge = deferredStartDate(workspace.plan, paidUntilOf(sub?.currentPeriodEnd, workspace.pixPaidUntil), now, workspace.trialEndsAt) ?? now;
   const chargesToday = firstCharge === now;
+  // Pix: paga hoje; o mês começa no fim do que já estiver pago (ou do teste grátis).
+  const pixStart = [workspace.pixPaidUntil, workspace.plan === "PRO" ? sub?.currentPeriodEnd : null, workspace.plan === "TRIAL" ? workspace.trialEndsAt : null]
+    .reduce<Date>((a, d) => (d && d > a ? d : a), now);
+  const periodStart = pix ? pixStart : firstCharge;
   const statement = env.MERCADOPAGO_STATEMENT_NAME;
 
   return (
@@ -67,27 +72,41 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/app/che
           <div className="mt-4 divide-y divide-black/5">
             <Line label="Plano">{pro.label} mensal</Line>
             <Line label="Valor">{formatBRL(pro.priceBRL)}/mês</Line>
+            <Line label="Forma de pagamento">{pix ? "Pix" : "Cartão de crédito"}</Line>
             <Line label="Prazo contratado">
-              1 mês, renovado automaticamente
+              {pix ? "1 mês, sem renovação automática" : "1 mês, renovado automaticamente"}
             </Line>
             <Line label="Período">
-              {fmt(firstCharge)} a {fmt(addMonth(firstCharge))}
+              {fmt(periodStart)} a {fmt(addMonth(periodStart))}
             </Line>
-            <Line label="Próximas cobranças">todo dia {firstCharge.toLocaleDateString("pt-BR", { day: "numeric", timeZone: "America/Sao_Paulo" })}, até você cancelar</Line>
-            <Line label="Nome na fatura do cartão">{statement}</Line>
+            {pix ? (
+              <Line label="Renovação">aviso por e-mail 3 dias antes de vencer</Line>
+            ) : (
+              <>
+                <Line label="Próximas cobranças">todo dia {firstCharge.toLocaleDateString("pt-BR", { day: "numeric", timeZone: "America/Sao_Paulo" })}, até você cancelar</Line>
+                <Line label="Nome na fatura do cartão">{statement}</Line>
+              </>
+            )}
             <Line label="Cliente">{user.email}</Line>
-            <Line label={chargesToday ? "Total hoje" : `Total em ${fmt(firstCharge)}`} strong>{formatBRL(pro.priceBRL)}</Line>
+            <Line label={pix || chargesToday ? "Total hoje" : `Total em ${fmt(firstCharge)}`} strong>{formatBRL(pro.priceBRL)}</Line>
           </div>
 
-          {!chargesToday && (
+          {pix && periodStart > now && (
             <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm">
-              {workspace.plan === "TRIAL"
+              Você já tem acesso até {fmt(periodStart)}. O mês pago agora começa nessa data: você não perde nenhum dia.
+            </p>
+          )}
+          {!pix && !chargesToday && (
+            <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm">
+              {workspace.plan === "TRIAL" && firstCharge === workspace.trialEndsAt
                 ? `Seu teste grátis vai até ${fmt(firstCharge)}. Nada é cobrado hoje: a primeira cobrança acontece nessa data.`
                 : `Você ainda tem Pro pago até ${fmt(firstCharge)}. Nada é cobrado hoje: a primeira cobrança acontece nessa data.`}
             </p>
           )}
           <p className="mt-4 text-xs leading-relaxed text-black/50">
-            Sem fidelidade: cancele quando quiser em Meus dados e continue no Pro até o fim do período pago.
+            {pix
+              ? "Sem fidelidade: o Pix paga 1 mês por vez e você renova só se quiser."
+              : "Sem fidelidade: cancele quando quiser em Meus dados e continue no Pro até o fim do período pago."}
             Ao assinar, você concorda com os <Link href="/termos" className="underline">Termos de Serviço</Link>.
           </p>
         </section>
@@ -95,7 +114,34 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/app/che
         {/* Pagamento */}
         <section className="rounded-3xl border border-black/10 bg-white p-6 md:p-8">
           <h2 className="flex items-center gap-2 text-lg font-bold"><IconLock className="size-4 text-emerald-600" /> Pagamento seguro</h2>
-          <p className="mt-1 text-sm text-black/60">Cartão de crédito. Não precisa ter conta no Mercado Pago: os dados do cartão vão direto para o Mercado Pago e não ficam com o Postador.</p>
+          <div className="mt-4 grid grid-cols-2 gap-2 rounded-2xl bg-paper p-1.5" role="tablist" aria-label="Forma de pagamento">
+            {[
+              { href: "/app/checkout", on: !pix, t: "Cartão de crédito", d: "renova sozinho" },
+              { href: "/app/checkout?metodo=pix", on: pix, t: "Pix", d: "1 mês por vez" },
+            ].map((m) => (
+              <Link key={m.t} href={m.href} role="tab" aria-selected={m.on} replace scroll={false}
+                className={`rounded-xl px-3 py-2.5 text-center ${m.on ? "bg-white font-bold shadow-sm ring-1 ring-black/10" : "text-black/60 hover:text-black"}`}>
+                <span className="block text-[15px]">{m.t}</span>
+                <span className="block text-xs font-normal text-black/50">{m.d}</span>
+              </Link>
+            ))}
+          </div>
+
+          {pix ? (
+            <div className="mt-5">
+              <p className="text-sm text-black/65">
+                Gere o QR Code e pague no app do seu banco. O {pro.label} é liberado assim que o Pix for confirmado, normalmente em segundos.
+              </p>
+              <p className="mt-2 text-sm text-black/65">
+                O Pix não renova sozinho: <strong className="text-black">3 dias antes de vencer, mandamos um e-mail</strong> para você renovar.
+              </p>
+              <form action={payWithPix} className="mt-5">
+                <button className="cta w-full rounded-xl bg-brand py-3.5 font-bold text-white hover:bg-brand-dark">Gerar Pix de {formatBRL(pro.priceBRL)}</button>
+              </form>
+            </div>
+          ) : (
+          <>
+          <p className="mt-4 text-sm text-black/60">Não precisa ter conta no Mercado Pago: os dados do cartão vão direto para o Mercado Pago e não ficam com o Postador.</p>
           <div className="mt-4">
             {env.MERCADOPAGO_PUBLIC_KEY ? (
               <CardForm
@@ -125,6 +171,8 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/app/che
               </form>
             </Reveal>
           </div>
+          </>
+          )}
         </section>
       </div>
     </div>
