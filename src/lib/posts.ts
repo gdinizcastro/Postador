@@ -2,7 +2,7 @@
 // Toda função recebe o workspace para garantir que um cliente nunca mexe no post de outro.
 import { db } from "./db";
 import { assertActivePlan, assertCanSchedule, LimitError } from "./limits";
-import { releaseMedia } from "./media";
+import { EXPIRED_MEDIA_MESSAGE, releaseMedia } from "./media";
 import { enqueuePost, removePostJob } from "./queue";
 import type { PublishOptions } from "./social/types";
 import { ACTIVE_PLATFORMS } from "./features";
@@ -95,7 +95,7 @@ export async function createPost(workspaceId: string, input: CreatePostInput) {
 }
 
 async function findPost(workspaceId: string, postId: string) {
-  const post = await db.post.findFirst({ where: { id: postId, company: { workspaceId } }, include: { targets: true } });
+  const post = await db.post.findFirst({ where: { id: postId, company: { workspaceId } }, include: { targets: true, media: { select: { expiredAt: true } } } });
   if (!post) throw new PostError("Publicação não encontrada.");
   return post;
 }
@@ -128,6 +128,7 @@ export async function retryPost(workspaceId: string, postId: string, targetId?: 
   if (post.status === "PUBLISHING") throw new PostError("Esta publicação está sendo enviada agora.");
   const failed = post.targets.filter((t) => t.status === "FAILED" && (!targetId || t.id === targetId));
   if (failed.length === 0) throw new PostError("Não há nada com erro para tentar de novo.");
+  if (post.media.expiredAt) throw new PostError(EXPIRED_MEDIA_MESSAGE);
   try {
     await removePostJob(post.id);
   } catch (e) {

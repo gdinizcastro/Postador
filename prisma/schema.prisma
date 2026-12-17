@@ -264,6 +264,7 @@ model Media {
   kind        MediaKind
   size        Int
   createdAt   DateTime  @default(now())
+  expiredAt   DateTime? // arquivo apagado por prazo (post com erro parado há 30 dias)
   posts       Post[]
 }
 

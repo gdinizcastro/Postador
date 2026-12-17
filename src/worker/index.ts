@@ -4,6 +4,7 @@ import { Worker } from "bullmq";
 import { expireEndedSubscriptions, expireTrials, resyncSubscriptions, sendTrialReminders } from "../lib/billing";
 import { expirePixPeriods, resyncPixPayments, sendPixReminders } from "../lib/pix";
 import { db } from "../lib/db";
+import { cleanupMedia } from "../lib/media";
 import { env } from "../lib/env";
 import { JOB_ATTEMPTS, PUBLISH_QUEUE, redis, type PublishJob } from "../lib/queue";
 import { processPost, reconcile } from "./process-post";
@@ -26,7 +27,8 @@ reconcile()
   .catch((e) => console.error("[worker] falha ao conferir a fila:", e));
 
 // De hora em hora: confere assinaturas e cobranças Pix no Mercado Pago, encerra o que venceu
-// (cartão cancelado, Pix não renovado, teste grátis) e manda os avisos de 3 dias antes.
+// (cartão cancelado, Pix não renovado, teste grátis), manda os avisos de 3 dias antes
+// e apaga mídias que ninguém vai mais usar.
 const run = (what: string, fn: () => Promise<number>) =>
   fn()
     .then((n) => n && console.log(`[worker] ${what}: ${n}`))
@@ -41,6 +43,7 @@ const expire = async () => {
   await run("períodos Pix encerrados", () => expirePixPeriods());
   await run("avisos de fim do teste enviados", () => sendTrialReminders());
   await run("testes grátis encerrados", () => expireTrials());
+  await run("mídias antigas apagadas", () => cleanupMedia());
 };
 expire();
 const expireTimer = setInterval(expire, 60 * 60_000);

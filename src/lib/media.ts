@@ -79,3 +79,36 @@ export async function releaseMedia(mediaId: string) {
   await removeFile(media.fileName);
   if (total === 0) await db.media.delete({ where: { id: mediaId } });
 }
+
+// Prazos de limpeza: upload que nunca virou post (24 h) e mídia de post com erro parado (30 dias).
+export const ORPHAN_MEDIA_HOURS = 24;
+export const FAILED_MEDIA_DAYS = 30;
+export const EXPIRED_MEDIA_MESSAGE =
+  `A mídia desta publicação foi apagada ${FAILED_MEDIA_DAYS} dias depois do erro. Crie uma nova publicação para enviar de novo.`;
+
+// De hora em hora (worker): apaga uploads abandonados e a mídia de posts com erro sem nova tentativa há 30 dias.
+// O post com erro continua no histórico; só o arquivo sai (Media.expiredAt marca isso).
+export async function cleanupMedia(now = new Date()) {
+  const orphans = await db.media.findMany({
+    where: { posts: { none: {} }, createdAt: { lt: new Date(now.getTime() - ORPHAN_MEDIA_HOURS * 3600_000) } },
+    select: { id: true },
+  });
+  for (const m of orphans) await releaseMedia(m.id);
+
+  const cutoff = new Date(now.getTime() - FAILED_MEDIA_DAYS * 86400_000);
+  const stale = await db.media.findMany({
+    where: {
+      expiredAt: null,
+      posts: {
+        some: { status: { in: ["FAILED", "PARTIAL"] } },
+        every: { status: { in: ["DONE", "FAILED", "PARTIAL"] }, updatedAt: { lt: cutoff } },
+      },
+    },
+    select: { id: true, fileName: true },
+  });
+  for (const m of stale) {
+    await removeFile(m.fileName);
+    await db.media.update({ where: { id: m.id }, data: { expiredAt: now } });
+  }
+  return orphans.length + stale.length;
+}
