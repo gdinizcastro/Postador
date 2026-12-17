@@ -57,6 +57,29 @@ export function createProSubscription(workspaceId: string, payerEmail: string, c
   });
 }
 
+// Alternativa para quem prefere pagar com a conta Mercado Pago: cria a assinatura pendente e
+// devolve o link (init_point) da página do Mercado Pago. Aqui payerEmail PRECISA ser o e-mail da
+// conta Mercado Pago de quem paga (sem plano associado, o Mercado Pago recusa outro e-mail).
+export function createProSubscriptionCheckout(workspaceId: string, payerEmail: string, startDate?: Date) {
+  return mp<Preapproval>("/preapproval", {
+    method: "POST",
+    body: JSON.stringify({
+      reason: "Postador.site Pro",
+      external_reference: workspaceId,
+      payer_email: payerEmail,
+      back_url: `${BASE_URL}/app/plano?retorno=1`,
+      status: "pending",
+      auto_recurring: {
+        frequency: 1,
+        frequency_type: "months",
+        transaction_amount: PLANS.PRO.priceBRL,
+        currency_id: "BRL",
+        ...(startDate ? { start_date: startDate.toISOString() } : {}),
+      },
+    }),
+  });
+}
+
 // Troca o cartão de uma assinatura. Se ela estava pausada (ex.: cartão anterior recusado), reativa.
 export const updatePreapprovalCard = (id: string, cardToken: string, reactivate = false) =>
   mp<Preapproval>(`/preapproval/${id}`, {

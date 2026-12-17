@@ -38,6 +38,8 @@ const schema = z.object({
   MERCADOPAGO_WEBHOOK_SECRET: z.string().optional(),
   // Public Key (mesma tela das credenciais): o formulário de cartão no site usa para gerar o token do cartão.
   MERCADOPAGO_PUBLIC_KEY: z.string().optional(),
+  // Nome que aparece na fatura do cartão (configurado na conta do Mercado Pago). Só é exibido no checkout.
+  MERCADOPAGO_STATEMENT_NAME: z.preprocess((v) => (v === "" ? undefined : v), z.string().optional()),
   // Legendas com IA (API da Claude). Sem a chave, o assistente aparece desativado.
   ANTHROPIC_API_KEY: z.string().optional(),
   // Haiku é o mais econômico; para mais qualidade use claude-sonnet-5-5 ou claude-opus-5-5.

@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { withQuery } from "@/lib/action-result";
-import { applyPreapproval, BillingError, changeCard, subscribeWithCard, type CardInfo } from "@/lib/billing";
+import { applyPreapproval, BillingError, changeCard, subscribeWithCard, subscribeWithMpAccount, type CardInfo } from "@/lib/billing";
 import { db } from "@/lib/db";
 import { cancelPreapproval, cardErrorMessage, MercadoPagoError } from "@/lib/mercadopago";
 import { requireWorkspace } from "@/lib/session";
@@ -35,6 +35,26 @@ export async function subscribeProWithCard(d: CardSubmit): Promise<CardResult> {
   if (!EMAIL.test(email)) return { ok: false, error: "Informe um e-mail válido." };
   if (!d.token) return { ok: false, error: "Preencha os dados do cartão." };
   return runCard("criar assinatura", () => subscribeWithCard(workspace.id, email, d.token, card(d)));
+}
+
+// Alternativa: pagar com a conta Mercado Pago (vai para a página do Mercado Pago).
+export async function subscribeProWithMpAccount(form: FormData) {
+  const { workspace, role } = await requireWorkspace();
+  if (role !== "OWNER") fail("Só o dono da conta pode assinar.", "/app/checkout");
+  const payerEmail = String(form.get("payerEmail") ?? "").trim().toLowerCase();
+  if (!EMAIL.test(payerEmail)) fail("Informe o e-mail da sua conta Mercado Pago.", "/app/checkout");
+  let url: string;
+  try {
+    url = await subscribeWithMpAccount(workspace.id, payerEmail);
+  } catch (e) {
+    if (e instanceof BillingError) return fail(e.message, "/app/checkout");
+    console.error("[mercadopago] falha ao criar assinatura (conta MP)", e, e instanceof MercadoPagoError ? JSON.stringify(e.body) : "");
+    // 400 "User bad request": o e-mail não é de uma conta Mercado Pago (ou é o da conta que recebe).
+    if (e instanceof MercadoPagoError && e.status === 400)
+      return fail(`O Mercado Pago não encontrou uma conta com o e-mail ${payerEmail}. Confira o e-mail ou pague com cartão.`, "/app/checkout");
+    return fail("Não foi possível abrir o Mercado Pago agora. Tente de novo em alguns minutos.", "/app/checkout");
+  }
+  redirect(url);
 }
 
 export async function changeCardAction(d: CardSubmit): Promise<CardResult> {
