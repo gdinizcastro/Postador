@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CompanySwitcher } from "@/components/CompanySwitcher";
 import { Logo } from "@/components/Logo";
 import { SignOutButton } from "@/components/SignOutButton";
+import { UpgradeBanner } from "@/components/UpgradeBanner";
 import { PLANS } from "@/lib/plans";
 import { listCompanies } from "@/lib/companies";
 import { getActiveCompany, requireWorkspace } from "@/lib/session";
@@ -32,6 +33,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         </div>
       </header>
+      {PLANS[workspace.plan].upgradeBanner && <UpgradeBanner />}
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-10">{children}</main>
     </>
   );

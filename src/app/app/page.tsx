@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { countOpenPosts } from "@/lib/limits";
 import { PLANS } from "@/lib/plans";
 import { requireWorkspace } from "@/lib/session";
 
@@ -11,12 +12,12 @@ export default async function Dashboard() {
   const [companies, accounts, scheduled] = await Promise.all([
     db.company.count({ where: { workspaceId: workspace.id } }),
     db.socialAccount.count({ where: { company: { workspaceId: workspace.id } } }),
-    db.post.count({ where: { company: { workspaceId: workspace.id }, status: "SCHEDULED" } }),
+    countOpenPosts(workspace.id),
   ]);
   const stats = [
     { label: "Empresas", value: `${companies} / ${plan.maxCompanies}` },
     { label: "Contas conectadas", value: `${accounts} / ${plan.maxSocialAccounts}` },
-    { label: "Agendadas", value: String(scheduled) },
+    { label: "Agendadas", value: Number.isFinite(plan.maxScheduledAtOnce) ? `${scheduled} / ${plan.maxScheduledAtOnce}` : String(scheduled) },
   ];
   return (
     <div>

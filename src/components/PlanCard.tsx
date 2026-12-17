@@ -3,7 +3,9 @@ import { formatBRL } from "@/lib/plans";
 import { PLATFORM_LABEL } from "@/lib/format";
 
 export function PlanCard({ plan, highlight, children }: { plan: PlanLimits; highlight?: boolean; children?: React.ReactNode }) {
-  const posts = Number.isFinite(plan.maxScheduledPerMonth) ? `${plan.maxScheduledPerMonth} publicações por mês` : "Publicações ilimitadas (uso justo)";
+  const posts = Number.isFinite(plan.maxScheduledAtOnce)
+    ? `${plan.maxScheduledAtOnce} agendamentos ao mesmo tempo (a vaga libera quando publica)`
+    : "Agendamentos ilimitados (uso justo)";
   return (
     <div className={`rounded-2xl border p-6 flex flex-col gap-4 bg-white ${highlight ? "border-brand shadow-lg" : "border-black/10"}`}>
       <div>

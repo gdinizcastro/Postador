@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { after, afterEach, test } from "node:test";
 import { db } from "@/lib/db";
 import { LimitError } from "@/lib/limits";
+import { PLANS } from "@/lib/plans";
 import { releaseMedia, saveUpload } from "@/lib/media";
 import { cancelPost, createPost, PostError, reschedulePost, retryPost } from "@/lib/posts";
 import { closeQueue, publishQueue } from "@/lib/queue";
@@ -146,7 +147,7 @@ test("um cliente não mexe na publicação de outro", async () => {
   await assert.rejects(reschedulePost(other.workspace.id, post.id, new Date()), PostError);
 });
 
-test("validações ao agendar: X até 280 caracteres, conta de outra empresa, limite do plano grátis", async () => {
+test("validações ao agendar: X até 280 caracteres, conta de outra empresa, agendamentos simultâneos do grátis", async () => {
   const s = await seedWorkspace({ plan: "FREE", platforms: ["FACEBOOK", "X"] });
   const media = await seedMedia(s.workspace.id);
   const base = { companyId: s.company.id, createdById: s.user.id, mediaId: media.id, scheduledAt: new Date(Date.now() + 3600_000) };
@@ -154,11 +155,19 @@ test("validações ao agendar: X até 280 caracteres, conta de outra empresa, li
   const other = await seedWorkspace({ platforms: ["FACEBOOK"] });
   await assert.rejects(createPost(s.workspace.id, { ...base, caption: "oi", accountIds: [other.accounts.FACEBOOK.id] }), PostError);
 
-  for (let i = 0; i < 15; i++) {
+  const max = PLANS.FREE.maxScheduledAtOnce;
+  const ids: string[] = [];
+  for (let i = 0; i < max; i++) {
     const p = await createPost(s.workspace.id, { ...base, caption: `post ${i}`, accountIds: [s.accounts.FACEBOOK.id] });
     createdPosts.push(p.id);
+    ids.push(p.id);
   }
-  await assert.rejects(createPost(s.workspace.id, { ...base, caption: "16º", accountIds: [s.accounts.FACEBOOK.id] }), LimitError);
+  await assert.rejects(createPost(s.workspace.id, { ...base, caption: "excedente", accountIds: [s.accounts.FACEBOOK.id] }), LimitError);
+  // Agendamentos simultâneos: quando um post é publicado, a vaga libera.
+  await db.post.update({ where: { id: ids[0] }, data: { status: "DONE" } });
+  const p = await createPost(s.workspace.id, { ...base, caption: "na vaga liberada", accountIds: [s.accounts.FACEBOOK.id] });
+  createdPosts.push(p.id);
+  await assert.rejects(createPost(s.workspace.id, { ...base, caption: "excedente 2", accountIds: [s.accounts.FACEBOOK.id] }), LimitError);
 });
 
 test("validações ao agendar: Bluesky até 300, Threads até 500, YouTube só vídeo", async () => {
