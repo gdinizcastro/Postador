@@ -6,11 +6,7 @@ www.postador.site {
 postador.site {
 	encode zstd gzip
 
-	# Mídia servida direto do volume (Instagram/TikTok baixam daqui), sem passar pelo Node.
-	handle_path /media/* {
-		root * /srv/media
-		file_server
-	}
+	# /media (Instagram/TikTok baixam daqui) é servido pelo app, que lê do servidor de arquivos.
 
 	reverse_proxy app:3000
 }

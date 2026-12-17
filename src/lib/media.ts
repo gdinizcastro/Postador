@@ -1,4 +1,4 @@
-// Mídia das publicações: guardada em disco (UPLOAD_DIR) até ser publicada e depois apagada.
+// Mídia das publicações: guardada (servidor de arquivos ou disco, ver storage.ts) até ser publicada e depois apagada.
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -7,6 +7,7 @@ import { pipeline } from "node:stream/promises";
 import { db } from "./db";
 import { env } from "./env";
 import { LimitError } from "./limits";
+import { removeFile, storeFile } from "./storage";
 
 // Formatos aceitos. O Instagram só publica foto em JPEG; PNG serve para Facebook, Threads, Bluesky, X e TikTok.
 // O YouTube só recebe vídeo; o Pinterest não aceita WEBM.
@@ -30,9 +31,11 @@ export async function saveUpload(opts: {
 }) {
   const type = MEDIA_TYPES[opts.mime];
   if (!type) throw new LimitError("Formato não suportado. Envie JPEG, PNG, MP4, MOV ou WEBM.");
-  fs.mkdirSync(env.UPLOAD_DIR, { recursive: true });
   const fileName = crypto.randomBytes(18).toString("base64url") + type.ext;
-  const full = mediaPath(fileName);
+  // Primeiro num arquivo temporário (conta o tamanho e corta o que passa do limite).
+  const partsDir = path.resolve(env.UPLOAD_DIR, ".parts");
+  fs.mkdirSync(partsDir, { recursive: true });
+  const full = path.join(partsDir, fileName);
 
   let size = 0;
   const limiter = new Transform({
@@ -56,6 +59,7 @@ export async function saveUpload(opts: {
     fs.rmSync(full, { force: true });
     throw new LimitError("Arquivo vazio.");
   }
+  await storeFile(full, fileName, opts.mime);
   return db.media.create({
     data: { workspaceId: opts.workspaceId, fileName, mime: opts.mime, kind: type.kind, size },
   });
@@ -72,6 +76,6 @@ export async function releaseMedia(mediaId: string) {
     db.post.count({ where: { mediaId } }),
   ]);
   if (pending > 0) return;
-  fs.rmSync(mediaPath(media.fileName), { force: true });
+  await removeFile(media.fileName);
   if (total === 0) await db.media.delete({ where: { id: mediaId } });
 }
