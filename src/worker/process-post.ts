@@ -1,6 +1,7 @@
 // Publicação de um post agendado. Separado do index.ts para poder ser testado sem Redis.
 import { db } from "../lib/db";
 import { releaseMedia } from "../lib/media";
+import { dropLocalCopy, localCopy } from "../lib/storage";
 import { enqueuePost, publishQueue } from "../lib/queue";
 import { loadAccount, mediaFile, publishTo } from "../lib/social";
 import type { PublishOptions } from "../lib/social/types";
@@ -36,7 +37,9 @@ export async function processPost(postId: string, opts: { lastAttempt: boolean }
   }
   await db.post.update({ where: { id: postId }, data: { status: "PUBLISHING" } });
 
-  const media = mediaFile(post.media);
+  // As redes leem do disco: se a mídia mora no servidor de arquivos, baixa uma cópia temporária.
+  const media = mediaFile(post.media, await localCopy(post.media.fileName));
+  try {
   await Promise.all(pending.map(async (t) => {
     try {
       const acc = await loadAccount(t.socialAccount);
@@ -50,6 +53,9 @@ export async function processPost(postId: string, opts: { lastAttempt: boolean }
         error: (e as Error).message || "Erro desconhecido", attempts: { increment: 1 } } });
     }
   }));
+  } finally {
+    dropLocalCopy(post.media.fileName);
+  }
 
   const targets = await db.postTarget.findMany({ where: { postId } });
   const count = (s: string) => targets.filter((t) => t.status === s).length;

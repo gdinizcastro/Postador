@@ -12,9 +12,10 @@ import { pinterestRefresh, publishPinterest } from "./pinterest";
 import type { ConnectedAccount, DiscoveredAccount, MediaFile, PublishOptions, PublishResult } from "./types";
 import type { Media, SocialAccount } from "@/generated/prisma/client";
 
-export function mediaFile(m: Media): MediaFile {
+// filePath: cópia local para as redes lerem (ver localCopy em storage.ts).
+export function mediaFile(m: Media, filePath = path.resolve(env.UPLOAD_DIR, m.fileName)): MediaFile {
   return {
-    path: path.resolve(env.UPLOAD_DIR, m.fileName),
+    path: filePath,
     name: m.fileName,
     mime: m.mime,
     kind: m.kind === "VIDEO" ? "video" : "image",

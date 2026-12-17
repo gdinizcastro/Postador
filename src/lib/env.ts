@@ -10,6 +10,13 @@ const schema = z.object({
   // Chave de 32 bytes em base64 para criptografar tokens das redes: `openssl rand -base64 32`
   TOKEN_ENCRYPTION_KEY: z.string().min(40),
   UPLOAD_DIR: z.string().default("./uploads"),
+  // Servidor de arquivos (S3 compatível: Garage no VPS de arquivos). Sem S3_BUCKET, as mídias
+  // ficam no disco (UPLOAD_DIR), como antes.
+  S3_ENDPOINT: z.preprocess((v) => (v === "" ? undefined : v), z.string().url().optional()),
+  S3_REGION: z.string().default("garage"),
+  S3_BUCKET: z.preprocess((v) => (v === "" ? undefined : v), z.string().optional()),
+  S3_ACCESS_KEY_ID: z.string().optional(),
+  S3_SECRET_ACCESS_KEY: z.string().optional(),
 
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
