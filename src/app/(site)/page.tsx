@@ -3,6 +3,7 @@ import { Faq } from "@/components/site/Faq";
 import { HeroAnimation } from "@/components/site/HeroAnimation";
 import { HowItWorks } from "@/components/site/HowItWorks";
 import { PlansSection } from "@/components/site/PlansSection";
+import { StatsSection } from "@/components/site/StatsSection";
 import { IconBuilding, IconCalendar, IconCheck, IconClock, IconLayers, IconPlay, IconShield, IconSparkle } from "@/components/site/icons";
 import { ACTIVE_PLATFORMS, networksText } from "@/lib/features";
 import { PLATFORM_LABEL } from "@/lib/format";
@@ -81,6 +82,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <StatsSection />
 
       {/* Antes e depois */}
       <section className="bg-[#F2F5FA]">

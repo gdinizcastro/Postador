@@ -6,7 +6,7 @@ import { requireWorkspace } from "@/lib/session";
 import type { AiCaptionMode, Platform } from "@/generated/prisma/enums";
 import { ACTIVE_PLATFORMS } from "@/lib/features";
 
-const MODES: AiCaptionMode[] = ["GENERATE", "ADAPT", "FIX"];
+const MODES: AiCaptionMode[] = ["GENERATE", "ADAPT", "FIX", "HASHTAGS"];
 const PLATFORMS: Platform[] = ACTIVE_PLATFORMS;
 
 export type CaptionAiState =
