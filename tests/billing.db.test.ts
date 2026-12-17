@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { after, afterEach, test } from "node:test";
-import { applyPreapproval, expireEndedSubscriptions, handleWebhook, planFor, refreshPendingSubscription, resyncSubscriptions } from "@/lib/billing";
+import { applyPreapproval, deferredStartDate, expireEndedSubscriptions, handleWebhook, planFor, refreshPendingSubscription, resyncSubscriptions } from "@/lib/billing";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { verifyWebhookSignature, type Preapproval } from "@/lib/mercadopago";
@@ -21,6 +21,15 @@ afterEach(restoreFetch);
 after(async () => {
   await cleanup();
   await db.$disconnect();
+});
+
+test("deferredStartDate: só adia a 1ª cobrança para quem ainda é Pro", () => {
+  const now = new Date("2026-12-17T12:00:00Z");
+  const jan14 = new Date("2027-01-14T00:00:00Z");
+  assert.equal(deferredStartDate("PRO", jan14, now), jan14);
+  assert.equal(deferredStartDate("FREE", jan14, now), undefined); // ex.: assinatura de teste cancelada à mão
+  assert.equal(deferredStartDate("PRO", new Date("2026-12-01T00:00:00Z"), now), undefined);
+  assert.equal(deferredStartDate("PRO", null, now), undefined);
 });
 
 test("planFor: autorizada é Pro; cancelada fica Pro só até o fim do período pago", () => {

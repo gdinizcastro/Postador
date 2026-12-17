@@ -15,6 +15,13 @@ export function planFor(status: SubscriptionStatus, paidUntil: Date | null, now 
   return paidUntil && paidUntil > now ? "PRO" : "FREE";
 }
 
+// Data da 1ª cobrança ao assinar: só adia para o fim do período pago se o workspace AINDA é Pro
+// (cancelou mas tem dias pagos). Se já voltou ao Grátis (ex.: assinatura de teste apagada à mão),
+// cobra na hora: senão o Mercado Pago mostra os dias restantes como "dias grátis".
+export function deferredStartDate(plan: Plan, paidUntil: Date | null | undefined, now = new Date()) {
+  return plan === "PRO" && paidUntil && paidUntil > now ? paidUntil : undefined;
+}
+
 // Aplica no banco o estado real de uma assinatura buscada na API do Mercado Pago.
 // Devolve o plano resultante, ou null se o aviso era de uma assinatura antiga e foi ignorado.
 export async function applyPreapproval(pre: Preapproval, now = new Date()): Promise<Plan | null> {
