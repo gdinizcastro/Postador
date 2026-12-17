@@ -11,11 +11,23 @@ export function AppIcon({ size = 32, className = "" }: { size?: number; classNam
   );
 }
 
-/** Logo completo (símbolo + "Postador"). */
-export function Logo() {
+/**
+ * Logo completo. Em fundo claro usa a imagem oficial (símbolo + "Postador" grafite).
+ * Em fundo escuro (onDark) usa o símbolo num quadrado branco + "Postador" em branco, no mesmo estilo do logo.
+ */
+export function Logo({ onDark = false, href = "/" }: { onDark?: boolean; href?: string }) {
   return (
-    <Link href="/" className="flex items-center" aria-label="Postador.site — início">
-      <Image src="/postador-logo.png" alt="Postador.site" width={153} height={40} priority className="h-10 w-auto" />
+    <Link href={href} className="flex items-center gap-2.5" aria-label="Postador.site — início">
+      {onDark ? (
+        <>
+          <span className="flex size-10 items-center justify-center rounded-xl bg-white">
+            <AppIcon size={36} />
+          </span>
+          <span className="text-2xl font-black italic tracking-tight text-white">Postador</span>
+        </>
+      ) : (
+        <Image src="/postador-logo.png" alt="Postador.site" width={153} height={40} priority className="h-10 w-auto" />
+      )}
     </Link>
   );
 }

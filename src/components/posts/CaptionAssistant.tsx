@@ -90,7 +90,7 @@ export function CaptionAssistant({ ai, caption, platforms, onResult }: {
               </select>
             </label>
             <button type="button" disabled={disabled || !brief.trim()} onClick={() => run("GENERATE")}
-              className="rounded-full bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-50">
+              className="rounded-xl bg-brand font-semibold px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-50">
               Gerar legenda
             </button>
           </div>

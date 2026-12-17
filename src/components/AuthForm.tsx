@@ -40,7 +40,7 @@ export function AuthForm({ mode }: { mode: "entrar" | "cadastrar" }) {
         <Link href="/esqueci-senha" className="-mt-2 self-end text-xs text-black/60 hover:text-brand">Esqueci minha senha</Link>
       )}
       {error && <p className="text-sm text-red-600">{error}</p>}
-      <button disabled={loading} className="rounded-full bg-brand py-2.5 font-medium text-white hover:bg-brand-dark disabled:opacity-60">
+      <button disabled={loading} className="rounded-xl bg-brand font-semibold py-2.5 font-medium text-white hover:bg-brand-dark disabled:opacity-60">
         {loading ? "Aguarde…" : mode === "cadastrar" ? "Criar conta grátis" : "Entrar"}
       </button>
       <button type="button" onClick={() => authClient.signIn.social({ provider: "google", callbackURL: "/app" })}

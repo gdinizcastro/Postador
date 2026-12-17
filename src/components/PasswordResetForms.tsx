@@ -6,7 +6,7 @@ import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 
 const input = "w-full rounded-lg border border-black/15 px-3 py-2 outline-none focus:border-brand";
-const button = "rounded-full bg-brand py-2.5 font-medium text-white hover:bg-brand-dark disabled:opacity-60";
+const button = "rounded-xl bg-brand font-semibold py-2.5 font-medium text-white hover:bg-brand-dark disabled:opacity-60";
 
 export function ForgotPasswordForm() {
   const [sent, setSent] = useState(false);

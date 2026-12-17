@@ -1,40 +1,62 @@
 import Link from "next/link";
+import { AppNav } from "@/components/AppNav";
 import { CompanySwitcher } from "@/components/CompanySwitcher";
 import { Logo } from "@/components/Logo";
 import { SignOutButton } from "@/components/SignOutButton";
 import { UpgradeBanner } from "@/components/UpgradeBanner";
+import { IconPlane } from "@/components/site/icons";
 import { PLANS } from "@/lib/plans";
 import { listCompanies } from "@/lib/companies";
+import { countOpenPosts } from "@/lib/limits";
 import { getActiveCompany, requireWorkspace } from "@/lib/session";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, workspace } = await requireWorkspace();
-  const [companies, active] = await Promise.all([listCompanies(workspace.id), getActiveCompany(workspace.id)]);
+  const plan = PLANS[workspace.plan];
+  const [companies, active, open] = await Promise.all([
+    listCompanies(workspace.id),
+    getActiveCompany(workspace.id),
+    Number.isFinite(plan.maxScheduledAtOnce) ? countOpenPosts(workspace.id) : Promise.resolve(null),
+  ]);
+  const usedPct = open === null ? 0 : Math.min(100, Math.round((open / plan.maxScheduledAtOnce) * 100));
   return (
-    <>
-      <header className="border-b border-black/10 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-8">
-            <Logo />
+    <div className="flex min-h-full flex-1 flex-col md:flex-row">
+      {/* Menu lateral (no celular vira barra no topo) */}
+      <div className="bg-night md:w-64 md:flex-none">
+        <aside className="flex flex-col gap-5 px-4 py-5 text-white md:sticky md:top-0 md:h-screen md:overflow-y-auto">
+          <div className="flex items-center justify-between gap-3 px-1">
+            <Logo onDark href="/app" />
+            <div className="md:hidden"><SignOutButton onDark /></div>
+          </div>
+          <div className="px-1">
             <CompanySwitcher companies={companies.map((c) => ({ id: c.id, name: c.name }))} activeId={active?.id ?? null} />
-            <nav className="flex gap-5 text-sm">
-              <Link href="/app" className="hover:text-brand">Painel</Link>
-              <Link href="/app/publicacoes" className="hover:text-brand">Publicações</Link>
-              <Link href="/app/calendario" className="hover:text-brand">Calendário</Link>
-              <Link href="/app/contas" className="hover:text-brand">Contas</Link>
-              <Link href="/app/empresas" className="hover:text-brand">Empresas</Link>
-              <Link href="/app/plano" className="hover:text-brand">Plano</Link>
-            </nav>
           </div>
-          <div className="flex items-center gap-4 text-sm">
-            <span className="rounded-full bg-paper px-3 py-1 text-xs font-medium">{PLANS[workspace.plan].label}</span>
-            <span className="text-black/60">{user.name}</span>
-            <SignOutButton />
+          <Link href="/app/publicacoes/nova" className="cta mx-1 flex items-center justify-center gap-2 rounded-xl bg-brand py-3 font-bold text-white hover:bg-brand-dark">
+            <IconPlane /> Nova publicação
+          </Link>
+          <AppNav />
+          <div className="mt-auto hidden flex-col gap-3 md:flex">
+            {open !== null && (
+              <Link href="/app/plano" className="rounded-xl bg-night-2 p-3.5 text-[13px] text-white/70 hover:bg-white/10">
+                <span className="flex justify-between"><span>Plano {plan.label}</span><strong className="text-white">{open} / {plan.maxScheduledAtOnce}</strong></span>
+                <span className="mt-2 block h-1.5 rounded-full bg-white/15"><span className="block h-1.5 rounded-xl bg-brand" style={{ width: `${usedPct}%` }} /></span>
+                <span className="mt-2 block">agendamentos em uso</span>
+              </Link>
+            )}
+            <div className="flex items-center justify-between gap-2 px-1 text-sm">
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="flex size-8 flex-none items-center justify-center rounded-full bg-white/10 font-semibold">{(user.name || user.email).slice(0, 1).toUpperCase()}</span>
+                <span className="truncate text-white/80">{user.name}</span>
+              </span>
+              <SignOutButton onDark />
+            </div>
           </div>
-        </div>
-      </header>
-      {PLANS[workspace.plan].upgradeBanner && <UpgradeBanner />}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-10">{children}</main>
-    </>
+        </aside>
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col">
+        {plan.upgradeBanner && <UpgradeBanner />}
+        <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 md:px-9">{children}</main>
+      </div>
+    </div>
   );
 }

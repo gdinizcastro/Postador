@@ -67,7 +67,7 @@ export default async function PlanoPage({ searchParams }: PageProps<"/app/plano"
                 />
                 <span className="mt-1 block text-xs text-black/50">Precisa ser o mesmo e-mail com que você entra no Mercado Pago, senão o pagamento é recusado.</span>
               </label>
-              <button className="w-full rounded-full bg-brand py-2.5 font-medium text-white hover:bg-brand-dark">Assinar com Mercado Pago</button>
+              <button className="w-full rounded-xl bg-brand font-semibold py-2.5 font-medium text-white hover:bg-brand-dark">Assinar com Mercado Pago</button>
             </form>
           ) : (
             <p className="mt-auto text-sm text-black/60">Só o dono da conta pode alterar o plano.</p>

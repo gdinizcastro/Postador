@@ -1,25 +1,40 @@
 import Link from "next/link";
-import { Logo } from "@/components/Logo";
+import { Logo, AppIcon } from "@/components/Logo";
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <header className="mx-auto w-full max-w-5xl flex items-center justify-between px-6 py-5">
-        <Logo />
-        <nav className="flex items-center gap-5 text-sm">
-          <Link href="/precos" className="hover:text-brand">Preços</Link>
-          <Link href="/entrar" className="hover:text-brand">Entrar</Link>
-          <Link href="/cadastrar" className="rounded-full bg-ink px-4 py-2 text-white hover:bg-black">Começar grátis</Link>
-        </nav>
+      <div className="bg-brand px-4 py-2 text-center text-sm font-medium text-white">
+        Plano Grátis para sempre, sem cartão de crédito.{" "}
+        <Link href="/cadastrar" className="font-bold underline underline-offset-2">Criar minha conta</Link>
+      </div>
+      <header className="bg-dots text-white">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4">
+          <Logo onDark />
+          <nav className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[15px]">
+            <Link href="/#vantagens" className="hidden text-white/75 hover:text-white md:inline">Vantagens</Link>
+            <Link href="/#como-funciona" className="hidden text-white/75 hover:text-white md:inline">Como funciona</Link>
+            <Link href="/precos" className="text-white/75 hover:text-white">Planos</Link>
+            <Link href="/precos#duvidas" className="hidden text-white/75 hover:text-white md:inline">Dúvidas</Link>
+            <Link href="/entrar" className="font-semibold text-white">Entrar</Link>
+            <Link href="/cadastrar" className="cta rounded-xl bg-brand px-5 py-3 font-extrabold tracking-wide text-white hover:bg-brand-dark">TESTE GRÁTIS</Link>
+          </nav>
+        </div>
       </header>
       <main className="flex-1">{children}</main>
-      <footer className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-10 text-sm text-black/50">
-        <span>© {new Date().getFullYear()} Postador.site</span>
-        <nav className="flex gap-5">
-          <Link href="/termos" className="hover:text-black">Termos de Serviço</Link>
-          <Link href="/privacidade" className="hover:text-black">Privacidade</Link>
-          <Link href="/exclusao-de-dados" className="hover:text-black">Exclusão de dados</Link>
-        </nav>
+      <footer className="bg-night text-white/60">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-9 text-sm">
+          <div className="flex items-center gap-3">
+            <span className="flex size-8 items-center justify-center rounded-lg bg-white"><AppIcon size={28} /></span>
+            <span>© {new Date().getFullYear()} Postador.site · GC Tecnologia · <a href="mailto:contato@postador.site" className="hover:text-white">contato@postador.site</a></span>
+          </div>
+          <nav className="flex flex-wrap gap-5">
+            <Link href="/precos" className="hover:text-white">Planos</Link>
+            <Link href="/termos" className="hover:text-white">Termos de Serviço</Link>
+            <Link href="/privacidade" className="hover:text-white">Privacidade</Link>
+            <Link href="/exclusao-de-dados" className="hover:text-white">Exclusão de dados</Link>
+          </nav>
+        </div>
       </footer>
     </>
   );
