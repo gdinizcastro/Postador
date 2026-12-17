@@ -119,7 +119,18 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, m
       )}
 
       <fieldset>
-        <legend className="text-sm font-medium">Onde publicar</legend>
+        <div className="flex items-center justify-between gap-3">
+          <legend className="text-sm font-medium">Onde publicar</legend>
+          {company.accounts.length > 1 && (() => {
+            const all = company.accounts.every((a) => selected.includes(a.id));
+            return (
+              <button type="button" onClick={() => setSelected(all ? [] : company.accounts.map((a) => a.id))}
+                className="rounded-full border border-brand/30 px-3 py-1 text-xs font-semibold text-brand hover:bg-brand-soft">
+                {all ? "Limpar seleção" : "Selecionar todas"}
+              </button>
+            );
+          })()}
+        </div>
         {company.accounts.length === 0
           ? <p className="mt-2 text-sm text-black/60">Esta empresa ainda não tem contas conectadas. <a href="/app/contas" className="text-brand">Conectar contas</a></p>
           : (
