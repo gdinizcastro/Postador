@@ -1,0 +1,128 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { CardForm } from "@/components/billing/CardForm";
+import { Reveal } from "@/components/billing/Reveal";
+import { Flash } from "@/components/Flash";
+import { planFeatures } from "@/components/PlanCard";
+import { IconCheck, IconLock } from "@/components/site/icons";
+import { deferredStartDate } from "@/lib/billing";
+import { db } from "@/lib/db";
+import { env } from "@/lib/env";
+import { PLANS, formatBRL } from "@/lib/plans";
+import { requireWorkspace } from "@/lib/session";
+import { subscribeProWithCard, subscribeProWithMpAccount } from "../plano/actions";
+
+export const metadata = { title: "Checkout" };
+
+const fmt = (d: Date) => d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+const addMonth = (d: Date) => {
+  const n = new Date(d);
+  n.setMonth(n.getMonth() + 1);
+  return n;
+};
+
+function Line({ label, children, strong }: { label: string; children: React.ReactNode; strong?: boolean }) {
+  return (
+    <div className={`flex justify-between gap-4 py-2.5 text-sm ${strong ? "text-base font-bold" : ""}`}>
+      <span className={strong ? "" : "text-black/60"}>{label}</span>
+      <span className="text-right font-medium">{children}</span>
+    </div>
+  );
+}
+
+// Página de checkout do Pro: resumo da compra à esquerda, cartão (formulário do Mercado Pago) à direita.
+export default async function CheckoutPage({ searchParams }: PageProps<"/app/checkout">) {
+  const q = await searchParams;
+  const { user, workspace, role } = await requireWorkspace();
+  if (role !== "OWNER") redirect("/app/plano?erro=S%C3%B3+o+dono+da+conta+pode+assinar.");
+  const sub = await db.subscription.findUnique({ where: { workspaceId: workspace.id } });
+  if (sub?.status === "AUTHORIZED") redirect("/app/conta");
+
+  const pro = PLANS.PRO;
+  const now = new Date();
+  // Quem cancelou mas ainda tem dias pagos só é cobrado quando eles acabarem.
+  const firstCharge = deferredStartDate(workspace.plan, sub?.currentPeriodEnd, now) ?? now;
+  const chargesToday = firstCharge === now;
+  const statement = env.MERCADOPAGO_STATEMENT_NAME;
+
+  return (
+    <div className="max-w-5xl">
+      <Link href="/app/plano" className="text-sm text-black/55 hover:text-black">← Voltar aos planos</Link>
+      <h1 className="mt-3 text-2xl font-semibold">Finalizar assinatura</h1>
+      <Flash erro={q.erro} />
+
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        {/* Resumo da compra */}
+        <section className="rounded-3xl border border-black/10 bg-white p-6 md:p-8">
+          <h2 className="text-lg font-bold">Resumo da compra</h2>
+          <div className="mt-4 rounded-2xl bg-paper p-4">
+            <p className="font-bold">Postador.site {pro.label}</p>
+            <ul className="mt-3 space-y-2 text-sm text-black/75">
+              {planFeatures(pro).map((f) => (
+                <li key={f} className="flex gap-2"><IconCheck className="mt-0.5 size-4 flex-none text-brand" />{f}</li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="mt-4 divide-y divide-black/5">
+            <Line label="Plano">{pro.label} mensal</Line>
+            <Line label="Valor">{formatBRL(pro.priceBRL)}/mês</Line>
+            <Line label="Prazo contratado">
+              1 mês, renovado automaticamente
+            </Line>
+            <Line label="Período">
+              {fmt(firstCharge)} a {fmt(addMonth(firstCharge))}
+            </Line>
+            <Line label="Próximas cobranças">todo dia {firstCharge.toLocaleDateString("pt-BR", { day: "numeric", timeZone: "America/Sao_Paulo" })}, até você cancelar</Line>
+            <Line label="Nome na fatura do cartão">{statement ?? "Mercado Pago · Postador.site"}</Line>
+            <Line label="Cliente">{user.email}</Line>
+            <Line label={chargesToday ? "Total hoje" : `Total em ${fmt(firstCharge)}`} strong>{formatBRL(pro.priceBRL)}</Line>
+          </div>
+
+          {!chargesToday && (
+            <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm">Você ainda tem Pro pago até {fmt(firstCharge)}. Nada é cobrado hoje: a primeira cobrança acontece nessa data.</p>
+          )}
+          <p className="mt-4 text-xs leading-relaxed text-black/50">
+            Sem fidelidade: cancele quando quiser em Meus dados e continue no Pro até o fim do período pago.
+            Ao assinar, você concorda com os <Link href="/termos" className="underline">Termos de Serviço</Link>.
+          </p>
+        </section>
+
+        {/* Pagamento */}
+        <section className="rounded-3xl border border-black/10 bg-white p-6 md:p-8">
+          <h2 className="flex items-center gap-2 text-lg font-bold"><IconLock className="size-4 text-emerald-600" /> Pagamento seguro</h2>
+          <p className="mt-1 text-sm text-black/60">Cartão de crédito. Não precisa ter conta no Mercado Pago: os dados do cartão vão direto para o Mercado Pago e não ficam com o Postador.</p>
+          <div className="mt-4">
+            {env.MERCADOPAGO_PUBLIC_KEY ? (
+              <CardForm
+                publicKey={env.MERCADOPAGO_PUBLIC_KEY}
+                amount={pro.priceBRL}
+                email={user.email}
+                submitLabel={chargesToday ? `Pagar ${formatBRL(pro.priceBRL)} e assinar` : "Assinar o Pro"}
+                action={subscribeProWithCard}
+                successUrl="/app/conta?ok=Pagamento+aprovado.+Seu+plano+Pro+est%C3%A1+ativo!"
+              />
+            ) : (
+              <p className="text-sm text-black/60">Pagamento indisponível no momento. Tente de novo mais tarde.</p>
+            )}
+          </div>
+
+          {/* Alternativa: pagar pela conta Mercado Pago (saldo, cartões salvos lá) */}
+          <div className="mt-6 border-t border-black/5 pt-5">
+            <p className="mb-3 text-sm text-black/60">Tem conta no Mercado Pago e prefere usar ela?</p>
+            <Reveal label="Pagar com minha conta Mercado Pago">
+              <form action={subscribeProWithMpAccount} className="space-y-3">
+                <label className="block text-sm">
+                  <span className="text-black/70">E-mail da sua conta Mercado Pago</span>
+                  <input type="email" name="payerEmail" required defaultValue={user.email} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2" />
+                  <span className="mt-1 block text-xs text-black/50">Precisa ser o e-mail com que você entra no Mercado Pago. Você vai para a página do Mercado Pago para confirmar.</span>
+                </label>
+                <button className="w-full rounded-xl border-2 border-[#00b1ea] py-2.5 font-semibold text-[#0a5f87] hover:bg-[#00b1ea]/10">Continuar no Mercado Pago</button>
+              </form>
+            </Reveal>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

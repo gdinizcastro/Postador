@@ -1,7 +1,7 @@
 // Regras de cobrança: liga o estado da assinatura no Mercado Pago ao plano do workspace.
 import { db } from "./db";
 import { onPlanChanged, onSubscriptionCancelled } from "./notify";
-import { cancelPreapproval, createProSubscription, getAuthorizedPayment, getPreapproval, updatePreapprovalCard, type Preapproval } from "./mercadopago";
+import { cancelPreapproval, createProSubscription, createProSubscriptionCheckout, getAuthorizedPayment, getPreapproval, updatePreapprovalCard, type Preapproval } from "./mercadopago";
 import type { Plan, SubscriptionStatus } from "@/generated/prisma/enums";
 
 export const STATUS: Record<Preapproval["status"], SubscriptionStatus> = {
@@ -52,6 +52,23 @@ export async function subscribeWithCard(workspaceId: string, payerEmail: string,
     update: { externalId: pre.id, status: "PENDING", ...cardData(card) },
   });
   return applyPreapproval(pre);
+}
+
+// Pagar com a conta Mercado Pago: cria a assinatura pendente e devolve o link do Mercado Pago.
+// O Pro é liberado quando o Mercado Pago avisa (webhook) ou quando a tela Plano confere a API.
+export async function subscribeWithMpAccount(workspaceId: string, payerEmail: string) {
+  const ws = await db.workspace.findUniqueOrThrow({ where: { id: workspaceId }, include: { subscription: true } });
+  const sub = ws.subscription;
+  if (sub?.status === "AUTHORIZED") throw new BillingError("Sua assinatura Pro já está ativa.");
+  const pre = await createProSubscriptionCheckout(workspaceId, payerEmail, deferredStartDate(ws.plan, sub?.currentPeriodEnd));
+  if (sub?.status === "PENDING" && sub.externalId !== pre.id) await cancelPreapproval(sub.externalId).catch(() => {});
+  await db.subscription.upsert({
+    where: { workspaceId },
+    create: { workspaceId, externalId: pre.id, status: "PENDING", ...cardData() },
+    update: { externalId: pre.id, status: "PENDING", ...cardData() },
+  });
+  if (!pre.init_point) throw new Error("Mercado Pago não devolveu o link de pagamento");
+  return pre.init_point;
 }
 
 // Troca o cartão da assinatura atual (ativa ou pausada por pagamento recusado).

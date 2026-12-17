@@ -1,7 +1,7 @@
 // Checkout transparente (cartão digitado no site): API do Mercado Pago mockada. Precisa de PostgreSQL.
 import assert from "node:assert/strict";
 import { after, afterEach, test } from "node:test";
-import { BillingError, changeCard, daysLeft, subscribeWithCard } from "@/lib/billing";
+import { BillingError, changeCard, daysLeft, subscribeWithCard, subscribeWithMpAccount } from "@/lib/billing";
 import { db } from "@/lib/db";
 import { cardErrorMessage, MercadoPagoError, type Preapproval } from "@/lib/mercadopago";
 import { cleanup, mockFetch, restoreFetch, seedWorkspace } from "./helpers";
@@ -84,4 +84,16 @@ test("trocar cartão: atualiza o token no Mercado Pago e reativa assinatura paus
 test("trocar cartão sem assinatura ativa é recusado", async () => {
   const { workspace } = await seedWorkspace({ plan: "FREE" });
   await assert.rejects(changeCard(workspace.id, "tok"), BillingError);
+});
+
+test("pagar com a conta Mercado Pago: cria assinatura pendente e devolve o link do Mercado Pago", async () => {
+  const { workspace } = await seedWorkspace({ plan: "FREE" });
+  let body: Record<string, unknown> = {};
+  mockFetch([[/\/preapproval$/, (_u, init) => { body = JSON.parse(String(init?.body)); return pre(workspace.id, { status: "pending", init_point: "https://mp/checkout" }); }]]);
+  assert.equal(await subscribeWithMpAccount(workspace.id, "conta@mp.com"), "https://mp/checkout");
+  assert.equal(body.status, "pending");
+  assert.equal(body.card_token_id, undefined);
+  const sub = await db.subscription.findUniqueOrThrow({ where: { workspaceId: workspace.id } });
+  assert.equal(sub.status, "PENDING");
+  assert.equal(await planOf(workspace.id), "FREE");
 });
