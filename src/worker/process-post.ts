@@ -9,6 +9,7 @@ import type { PublishOptions } from "../lib/social/types";
 import { isActivePlan } from "../lib/plans";
 
 export const HELD_MESSAGE = "Não publicado: o teste grátis ou a assinatura terminou. Assine o Pro e clique em Tentar de novo.";
+export const DISABLED_MESSAGE = "Não publicado: a conta está desativada. Fale com contato@postador.site.";
 
 export class RetryableError extends Error {}
 
@@ -33,10 +34,15 @@ export async function processPost(postId: string, opts: { lastAttempt: boolean }
 
   // Sem plano ativo (teste ou assinatura acabou): o post fica retido, nada é publicado nem apagado.
   // Aparece como "não publicado" com o motivo; depois de assinar, a pessoa usa "Tentar de novo".
-  const ws = await db.workspace.findFirst({ where: { companies: { some: { id: post.companyId } } }, select: { plan: true } });
-  if (ws && !isActivePlan(ws.plan)) {
+  // Conta desativada no painel de administração (todos os donos bloqueados): também fica retido.
+  const ws = await db.workspace.findFirst({
+    where: { companies: { some: { id: post.companyId } } },
+    select: { plan: true, memberships: { where: { role: "OWNER" }, select: { user: { select: { banned: true } } } } },
+  });
+  const disabled = !!ws && ws.memberships.length > 0 && ws.memberships.every((m) => m.user.banned);
+  if (ws && (disabled || !isActivePlan(ws.plan))) {
     await db.$transaction([
-      db.postTarget.updateMany({ where: { postId, status: "PENDING" }, data: { status: "FAILED", error: HELD_MESSAGE } }),
+      db.postTarget.updateMany({ where: { postId, status: "PENDING" }, data: { status: "FAILED", error: disabled ? DISABLED_MESSAGE : HELD_MESSAGE } }),
       db.post.update({ where: { id: postId }, data: { status: post.targets.some((t) => t.status === "PUBLISHED") ? "PARTIAL" : "FAILED" } }),
     ]);
     return;

@@ -18,24 +18,34 @@ export async function prepareInstagramImage(media: MediaFile): Promise<{ media: 
   const none = { media, cleanup: async () => {} };
   if (media.kind !== "image") return none;
   const sharp = (await import("sharp")).default;
-  const src = sharp(media.path).rotate(); // respeita a orientação da câmera (EXIF)
+  sharp.cache(false); // o worker tem pouca memória: não guarda imagens já processadas
+  // Reduz primeiro (lado maior até 2160 px), respeitando a orientação da câmera (EXIF): fotos
+  // enormes não pesam na memória do worker no resto do ajuste.
+  const reduced = await sharp(media.path, { limitInputPixels: 100_000_000 })
+    .rotate()
+    .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true })
+    .toBuffer({ resolveWithObject: true })
+    .catch(() => null);
   // Arquivo que o sharp não lê: segue como está e o Instagram diz o que achar.
-  const meta = await sharp(media.path).rotate().toBuffer({ resolveWithObject: true }).then((r) => r.info).catch(() => null);
-  if (!meta) return none;
-  const frame = instagramFrame(meta.width, meta.height);
+  if (!reduced) return none;
+  const frame = instagramFrame(reduced.info.width, reduced.info.height);
   if (!frame && media.mime === "image/jpeg") return none;
 
   let out: Buffer;
   if (frame) {
-    const original = await src.toBuffer();
-    const background = await sharp(original).resize(frame.width, frame.height, { fit: "cover" }).blur(40).modulate({ brightness: 0.85 }).toBuffer();
+    // Fundo: a própria foto ampliada e desfocada (feita pequena e ampliada, que gasta bem menos).
+    const background = await sharp(reduced.data)
+      .resize(Math.ceil(frame.width / 8), Math.ceil(frame.height / 8), { fit: "cover" })
+      .blur(6)
+      .modulate({ brightness: 0.85 })
+      .resize(frame.width, frame.height)
+      .toBuffer();
     out = await sharp(background)
-      .composite([{ input: original, gravity: "centre" }])
-      .toBuffer()
-      .then((b) => sharp(b).resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true }))
-      .then((img) => img.jpeg({ quality: 90, mozjpeg: true }).toBuffer());
+      .composite([{ input: reduced.data, gravity: "centre" }])
+      .jpeg({ quality: 90, mozjpeg: true })
+      .toBuffer();
   } else {
-    out = await src.flatten({ background: "#ffffff" }).resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 92, mozjpeg: true }).toBuffer(); // PNG → JPEG
+    out = await sharp(reduced.data).flatten({ background: "#ffffff" }).jpeg({ quality: 92, mozjpeg: true }).toBuffer(); // PNG → JPEG
   }
   const name = `${path.parse(media.name).name}-ig${crypto.randomBytes(3).toString("hex")}.jpg`;
   // Mesmo disco do UPLOAD_DIR (sem servidor de arquivos, storeFile só move o arquivo).
