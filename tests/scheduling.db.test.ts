@@ -105,6 +105,15 @@ test("falha numa rede não impede as outras; tenta de novo só a que falhou", as
   assert.equal(fileExists(media.fileName), false);
 });
 
+test("erro que não se resolve sozinho (proporção da foto) vira erro na hora, sem novas tentativas", async () => {
+  const { post } = await newPost({ platforms: ["INSTAGRAM"] });
+  mockFetch([[/instagram-1\/media$/, () => apiError("The aspect ratio is not supported.")], ...happyRoutes()]);
+  await assert.rejects(processPost(post.id, { lastAttempt: false }), /1 de 1/);
+  const [t] = await targetsOf(post.id);
+  assert.equal(t.status, "FAILED");
+  assert.equal((await db.post.findUniqueOrThrow({ where: { id: post.id } })).status, "FAILED");
+});
+
 test("tudo falhando na última tentativa: post FAILED", async () => {
   const { post } = await newPost({ platforms: ["FACEBOOK"] });
   mockFetch([[/photos/, () => apiError("(#200) Permissão negada")]]);

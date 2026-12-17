@@ -6,9 +6,10 @@ import { IconImage, IconTrash, IconUpload, IconVideo } from "@/components/site/i
 const sizeText = (b: number) => (b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 
 // Área grande para escolher (ou arrastar) a foto ou o vídeo, com a prévia dentro dela.
-export function MediaPicker({ accept, maxUploadMB, file, preview, onPick, onVideoDuration }: {
+export function MediaPicker({ accept, maxUploadMB, file, preview, onPick, onVideoDuration, onImageSize }: {
   accept: string; maxUploadMB: number; file: File | null; preview: string | null;
   onPick: (f: File | null) => void; onVideoDuration: (sec: number | null) => void;
+  onImageSize?: (size: { width: number; height: number } | null) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
@@ -51,7 +52,8 @@ export function MediaPicker({ accept, maxUploadMB, file, preview, onPick, onVide
             {isVideo
               ? <video src={preview} controls muted onLoadedMetadata={(e) => onVideoDuration(e.currentTarget.duration || null)} className="max-h-96 rounded-xl" />
               // eslint-disable-next-line @next/next/no-img-element
-              : <img src={preview} alt="Prévia da foto" className="max-h-96 rounded-xl" />}
+              : <img src={preview} alt="Prévia da foto" className="max-h-96 rounded-xl"
+                  onLoad={(e) => onImageSize?.({ width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight })} />}
           </div>
           <div className="flex flex-wrap items-center gap-3 p-4">
             <span className="flex size-10 flex-none items-center justify-center rounded-xl bg-brand text-white">
