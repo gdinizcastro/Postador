@@ -1,5 +1,6 @@
 // Regras de cobrança: liga o estado da assinatura no Mercado Pago ao plano do workspace.
 import { db } from "./db";
+import { onPlanChanged, onSubscriptionCancelled } from "./notify";
 import { getAuthorizedPayment, getPreapproval, type Preapproval } from "./mercadopago";
 import type { Plan, SubscriptionStatus } from "@/generated/prisma/enums";
 
@@ -42,6 +43,10 @@ export async function applyPreapproval(pre: Preapproval, now = new Date()): Prom
     }),
     db.workspace.update({ where: { id: workspaceId }, data: { plan } }),
   ]);
+  await onPlanChanged(workspaceId, ws.plan, plan);
+  // Cancelou agora, mas continua Pro até o fim do período pago: avisa a data.
+  if (status === "CANCELLED" && current?.status !== "CANCELLED" && current?.externalId === pre.id && plan === "PRO")
+    await onSubscriptionCancelled(workspaceId, paidUntil);
   return plan;
 }
 
@@ -97,6 +102,7 @@ export async function expireEndedSubscriptions(now = new Date()) {
   });
   if (!ended.length) return 0;
   const r = await db.workspace.updateMany({ where: { id: { in: ended.map((s) => s.workspaceId) } }, data: { plan: "FREE" } });
+  for (const s of ended) await onPlanChanged(s.workspaceId, "PRO", "FREE");
   return r.count;
 }
 

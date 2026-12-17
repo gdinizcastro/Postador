@@ -63,6 +63,7 @@ export default function Privacidade() {
       <ul>
         <li><strong>Redes sociais</strong> ({networksText()}): recebem o conteúdo que você mandou publicar nelas.</li>
         <li><strong>Mercado Pago:</strong> processa os pagamentos das assinaturas.</li>
+        <li><strong>Brevo:</strong> envia os e-mails da conta (boas-vindas, recuperação de senha e avisos do plano) e guarda seu nome, e-mail e tipo de plano para isso.</li>
         <li><strong>Anthropic (Claude):</strong> quando você usa o assistente de legendas com IA, o texto que você escreve (descrição ou legenda) é enviado à API da Claude só para gerar a resposta. Não enviamos fotos, vídeos nem dados das suas contas.</li>
         <li><strong>Provedor de hospedagem</strong> (servidor onde o sistema roda) e <strong>Google</strong>, se você usar o login com Google.</li>
         <li>Autoridades, quando exigido por lei ou ordem judicial.</li>
