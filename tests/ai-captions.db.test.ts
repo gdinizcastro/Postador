@@ -94,9 +94,9 @@ test("corrigir ortografia devolve só a legenda principal", async () => {
   assert.match((calls[0] as { messages: { content: string }[] }).messages[0].content, /Promoçao valida ate sabado/);
 });
 
-test("plano Grátis tem limite mensal; erro da API não gasta uso", async () => {
-  const { workspace, user } = await seedWorkspace({ plan: "FREE" });
-  const limit = PLANS.FREE.aiCaptionsPerMonth;
+test("limite mensal de legendas; erro da API não gasta uso", async () => {
+  const { workspace, user } = await seedWorkspace({ plan: "TRIAL" });
+  const limit = PLANS.TRIAL.aiCaptionsPerMonth;
   const ok = { main: "ok", perPlatform: [] };
 
   // Uma falha da API (ex.: 500) não conta.
@@ -107,24 +107,36 @@ test("plano Grátis tem limite mensal; erro da API não gasta uso", async () => 
   );
   assert.equal((await usageOf(workspace.id)).length, 0);
 
-  fakeClaude(...Array.from({ length: limit }, () => ok));
-  for (let i = 0; i < limit; i++) await generateCaption(workspace.id, user.id, { mode: "FIX", caption: "oi", platforms: [] });
+  // Já gastou quase tudo no mês: o último uso passa, o seguinte não.
+  await db.aiUsage.createMany({ data: Array.from({ length: limit - 1 }, () => ({ workspaceId: workspace.id, mode: "FIX" as const })) });
+  fakeClaude(ok);
+  await generateCaption(workspace.id, user.id, { mode: "FIX", caption: "oi", platforms: [] });
 
   const calls = fakeClaude(ok);
   await assert.rejects(
     generateCaption(workspace.id, user.id, { mode: "FIX", caption: "oi", platforms: [] }),
-    (e) => e instanceof LimitError && /Assine o Pro/.test(e.message),
+    (e) => e instanceof LimitError && /renova no dia 1º/.test(e.message),
   );
   assert.equal(calls.length, 0, "não chama a API depois do limite");
   assert.equal((await usageOf(workspace.id)).length, limit);
 });
 
+test("sem plano não usa as legendas com IA", async () => {
+  const { workspace, user } = await seedWorkspace({ plan: "INACTIVE" });
+  const calls = fakeClaude({ main: "ok", perPlatform: [] });
+  await assert.rejects(
+    generateCaption(workspace.id, user.id, { mode: "FIX", caption: "oi", platforms: [] }),
+    (e) => e instanceof LimitError && /Assine o Pro/.test(e.message),
+  );
+  assert.equal(calls.length, 0);
+});
+
 test("usos do mês passado não contam no limite", async () => {
-  const { workspace, user } = await seedWorkspace({ plan: "FREE" });
+  const { workspace, user } = await seedWorkspace({ plan: "TRIAL" });
   const lastMonth = new Date();
   lastMonth.setMonth(lastMonth.getMonth() - 1, 1);
   await db.aiUsage.createMany({
-    data: Array.from({ length: PLANS.FREE.aiCaptionsPerMonth }, () => ({ workspaceId: workspace.id, mode: "FIX" as const, createdAt: lastMonth })),
+    data: Array.from({ length: PLANS.TRIAL.aiCaptionsPerMonth }, () => ({ workspaceId: workspace.id, mode: "FIX" as const, createdAt: lastMonth })),
   });
   fakeClaude({ main: "ok", perPlatform: [] });
   const r = await generateCaption(workspace.id, user.id, { mode: "FIX", caption: "oi", platforms: [] });

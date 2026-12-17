@@ -77,9 +77,13 @@ model Verification {
 
 // ---------- Tenancy e planos ----------
 
+// TRIAL = teste grátis do Pro (sem cartão), até trialEndsAt.
+// INACTIVE = sem plano ativo (teste ou assinatura acabou): vê tudo, mas não cria nem publica nada.
+// (O antigo plano Grátis acabou em 17/12/2026.)
 enum Plan {
-  FREE
+  TRIAL
   PRO
+  INACTIVE
 }
 
 enum Role {
@@ -91,7 +95,11 @@ enum Role {
 model Workspace {
   id           String        @id @default(cuid())
   name         String
-  plan         Plan          @default(FREE)
+  plan         Plan          @default(TRIAL)
+  // Fim do teste grátis (definido no cadastro). Um teste por conta.
+  trialEndsAt  DateTime?
+  // Quando foi enviado o aviso "seu teste acaba em 3 dias" (evita mandar de novo).
+  trialReminderSentAt DateTime?
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   memberships  Membership[]

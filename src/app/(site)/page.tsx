@@ -6,6 +6,7 @@ import { PlansSection } from "@/components/site/PlansSection";
 import { IconBuilding, IconCalendar, IconCheck, IconClock, IconLayers, IconPlay, IconShield, IconSparkle } from "@/components/site/icons";
 import { ACTIVE_PLATFORMS, networksText } from "@/lib/features";
 import { PLATFORM_LABEL } from "@/lib/format";
+import { TRIAL_DAYS } from "@/lib/plans";
 import type { Platform } from "@/generated/prisma/enums";
 
 // Ordem em que as redes aparecem no site.
@@ -20,7 +21,7 @@ const ADVANTAGES = [
   { t: "Seguro e sem complicação", d: "Não guardamos a senha das suas redes. Você desconecta quando quiser.", Icon: IconShield, color: "#1F2328", bg: "#F1F2F4" },
 ];
 
-const TRUST = ["Grátis para sempre", "Sem cartão de crédito", "Pronto em 1 minuto"];
+const TRUST = [`${TRIAL_DAYS.PRO} dias grátis`, "Sem cartão de crédito", "Pronto em 1 minuto"];
 
 export default function Home() {
   const platforms = ORDER.filter((p) => ACTIVE_PLATFORMS.includes(p));
@@ -122,7 +123,7 @@ export default function Home() {
       <section className="bg-brand text-white">
         <div className="mx-auto max-w-4xl px-6 py-24 text-center">
           <h2 className="text-4xl font-black leading-tight tracking-tight md:text-5xl">Sua próxima semana de posts pode ficar pronta hoje.</h2>
-          <p className="mt-4 text-lg text-white/85">Crie a conta em 1 minuto. Grátis para sempre, sem cartão.</p>
+          <p className="mt-4 text-lg text-white/85">Crie a conta em 1 minuto e teste grátis por {TRIAL_DAYS.PRO} dias, sem cartão.</p>
           <Link href="/cadastrar" className="mt-9 inline-block rounded-2xl bg-white px-11 py-5 text-xl font-black tracking-wide text-brand shadow-[0_16px_40px_rgba(0,0,0,.25)] transition-transform hover:-translate-y-0.5 md:text-2xl">TESTE GRÁTIS</Link>
         </div>
       </section>

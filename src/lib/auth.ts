@@ -6,6 +6,7 @@ import { env, BASE_URL } from "./env";
 import { sendEmail } from "./email/brevo";
 import { resetPasswordEmail } from "./email/templates";
 import { onSignup } from "./notify";
+import { trialEnd } from "./plans";
 
 export const auth = betterAuth({
   baseURL: BASE_URL,
@@ -30,15 +31,18 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
-        // Todo usuário novo ganha um workspace próprio no plano grátis.
+        // Todo usuário novo ganha um workspace próprio em teste grátis do Pro (sem cartão).
         after: async (user) => {
+          const trialEndsAt = trialEnd();
           await db.workspace.create({
             data: {
               name: user.name ? `Workspace de ${user.name}` : "Meu workspace",
+              plan: "TRIAL",
+              trialEndsAt,
               memberships: { create: { userId: user.id, role: "OWNER" } },
             },
           });
-          await onSignup(user);
+          await onSignup(user, trialEndsAt);
         },
       },
     },

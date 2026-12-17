@@ -41,7 +41,7 @@ export function AuthForm({ mode }: { mode: "entrar" | "cadastrar" }) {
       )}
       {error && <p className="text-sm text-red-600">{error}</p>}
       <button disabled={loading} className="rounded-xl bg-brand font-semibold py-2.5 font-medium text-white hover:bg-brand-dark disabled:opacity-60">
-        {loading ? "Aguarde…" : mode === "cadastrar" ? "Criar conta grátis" : "Entrar"}
+        {loading ? "Aguarde…" : mode === "cadastrar" ? "Começar teste grátis" : "Entrar"}
       </button>
       <button type="button" onClick={() => authClient.signIn.social({ provider: "google", callbackURL: "/app" })}
         className="rounded-full border border-black/15 py-2.5 text-sm font-medium">
@@ -50,7 +50,7 @@ export function AuthForm({ mode }: { mode: "entrar" | "cadastrar" }) {
       <p className="text-center text-sm text-black/60">
         {mode === "cadastrar"
           ? <>Já tem conta? <Link href="/entrar" className="text-brand">Entrar</Link></>
-          : <>Não tem conta? <Link href="/cadastrar" className="text-brand">Criar grátis</Link></>}
+          : <>Não tem conta? <Link href="/cadastrar" className="text-brand">Testar grátis</Link></>}
       </p>
     </form>
   );

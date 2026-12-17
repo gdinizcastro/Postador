@@ -1,7 +1,7 @@
 // Worker de publicação: roda em processo separado (`npm run worker`).
 // Pega os posts da fila na hora marcada e publica em cada rede de forma independente.
 import { Worker } from "bullmq";
-import { expireEndedSubscriptions, resyncSubscriptions } from "../lib/billing";
+import { expireEndedSubscriptions, expireTrials, resyncSubscriptions, sendTrialReminders } from "../lib/billing";
 import { db } from "../lib/db";
 import { env } from "../lib/env";
 import { JOB_ATTEMPTS, PUBLISH_QUEUE, redis, type PublishJob } from "../lib/queue";
@@ -24,13 +24,18 @@ reconcile()
   .then((r) => console.log(`[worker] aguardando publicações… (${r.requeued} recolocada(s) na fila, ${r.orphans} upload(s) abandonado(s) apagado(s))`))
   .catch((e) => console.error("[worker] falha ao conferir a fila:", e));
 
-// Assinaturas canceladas: volta para o Grátis quando acaba o período já pago.
-const expire = () =>
-  (env.MERCADOPAGO_ACCESS_TOKEN ? resyncSubscriptions() : Promise.resolve(0))
-    .catch((e) => console.error("[worker] falha ao conferir assinaturas:", e))
-    .then(() => expireEndedSubscriptions())
-    .then((n) => n && console.log(`[worker] ${n} assinatura(s) encerrada(s): plano Grátis`))
-    .catch((e) => console.error("[worker] falha ao encerrar assinaturas:", e));
+// De hora em hora: confere assinaturas no Mercado Pago, encerra as canceladas no fim do período
+// pago, avisa quem está a 3 dias do fim do teste e encerra os testes que acabaram.
+const run = (what: string, fn: () => Promise<number>) =>
+  fn()
+    .then((n) => n && console.log(`[worker] ${what}: ${n}`))
+    .catch((e) => console.error(`[worker] falha em ${what}:`, e));
+const expire = async () => {
+  if (env.MERCADOPAGO_ACCESS_TOKEN) await run("assinaturas conferidas", resyncSubscriptions);
+  await run("assinaturas encerradas", () => expireEndedSubscriptions());
+  await run("avisos de fim do teste enviados", () => sendTrialReminders());
+  await run("testes grátis encerrados", () => expireTrials());
+};
 expire();
 const expireTimer = setInterval(expire, 60 * 60_000);
 
