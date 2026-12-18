@@ -40,6 +40,7 @@ export default function PublicarPage() {
           kicker: "Sem atalhos",
           title: "Facebook e Instagram publicados de forma independente",
           text: "Nada de “compartilhar no Instagram” a partir do Facebook. Cada rede recebe a própria publicação, no formato dela, e você acompanha uma por uma.",
+          bullets: ["Ideal para contas com restrição da Meta, em que o Facebook e o Instagram não podem compartilhar posts entre si", "Legenda e formato próprios em cada rede"],
           visual: <IndependentVisual />,
         },
         {
