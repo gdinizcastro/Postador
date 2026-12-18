@@ -1,0 +1,59 @@
+import type { Metadata } from "next";
+import { FeaturePage } from "@/components/site/features/FeaturePage";
+import { AiHero, AnalysisVisual, CaptionAiVisual, ImagesVisual, VideoVisual } from "@/components/site/features/visuals/ia";
+import { TIERS } from "@/lib/plans";
+
+export const metadata: Metadata = {
+  title: "Funções de IA para redes sociais",
+  description: "Legendas e hashtags com IA, imagens e vídeos curtos criados a partir de uma descrição e análise da concorrência. Tudo dentro do Postador.",
+  alternates: { canonical: "/funcionalidades/inteligencia-artificial" },
+};
+
+export default function IaPage() {
+  const { PRO, PRO_AI } = TIERS;
+  return (
+    <FeaturePage
+      slug="inteligencia-artificial"
+      eyebrow="Inteligência artificial"
+      title={<>A IA escreve, cria e pesquisa. <span className="text-brand-light">Você só aprova.</span></>}
+      lead="Legendas no tom da sua marca, hashtags, imagens, vídeos curtos e uma análise do que a concorrência está postando. Tudo no mesmo lugar onde você agenda."
+      hero={<AiHero />}
+      blocks={[
+        {
+          kicker: "Legendas e hashtags",
+          title: "Legendas prontas no tom certo",
+          text: "Descreva o post e escolha o tom: descontraído, profissional, divertido, inspirador ou promocional. A IA escreve, adapta para cada rede, corrige a ortografia e sugere hashtags.",
+          bullets: [`${PRO.aiCaptionsPerMonth} usos por mês já no plano ${PRO.label}`, "Uma versão para cada rede com um clique", "Você escolhe quais hashtags entram"],
+          visual: <CaptionAiVisual />,
+        },
+        {
+          kicker: "Imagens",
+          title: "Imagens novas a partir de uma frase",
+          text: "Sem banco de imagens nem designer para tudo: descreva a cena e a IA cria a imagem, que já fica pronta para usar no post.",
+          bullets: [`${PRO.aiImagesPerMonth} imagens por mês no ${PRO.label}`, `${PRO_AI.aiImagesPerMonth} imagens por mês no ${PRO_AI.label}`],
+          visual: <ImagesVisual />,
+        },
+        {
+          kicker: "Vídeos",
+          title: "Vídeos curtos para Reels, TikTok e Shorts",
+          text: "A IA cria um vídeo vertical de 8 segundos a partir da sua descrição. Leva alguns minutos e você pode sair da página enquanto ele fica pronto.",
+          bullets: [`${PRO_AI.aiVideosPerMonth} vídeos por mês no ${PRO_AI.label}`, "Formato em pé, pronto para as redes de vídeo"],
+          visual: <VideoVisual />,
+        },
+        {
+          kicker: "Concorrência",
+          title: "Descubra o que funciona para a concorrência",
+          text: "Diga quem você quer analisar e a IA pesquisa o que é público na internet: o que mais funciona, com que frequência postam e onde estão as oportunidades para você.",
+          bullets: [`${PRO_AI.aiAnalysesPerMonth} análises por mês no ${PRO_AI.label}`, "Relatório em português, direto ao ponto"],
+          visual: <AnalysisVisual />,
+        },
+      ]}
+      faq={[
+        { q: "Em quais planos tem IA?", a: `As legendas com IA estão em todos os planos. O ${PRO.label} também cria ${PRO.aiImagesPerMonth} imagens por mês. Vídeos, análise da concorrência e mais imagens ficam no ${PRO_AI.label}.` },
+        { q: "O que acontece quando acaba o limite do mês?", a: "A função volta no mês seguinte. Criações que dão erro não contam no limite." },
+        { q: "Posso publicar direto o que a IA criou?", a: "Pode, mas confira antes: a IA pode errar. Você sempre revisa a legenda e a mídia antes de agendar." },
+      ]}
+      closing="Deixe a IA fazer a parte chata dos seus posts."
+    />
+  );
+}

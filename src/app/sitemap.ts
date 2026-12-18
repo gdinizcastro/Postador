@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { FEATURES, featureHref } from "@/components/site/features/catalog";
 
 // Endereço oficial do site (fixo: o sitemap precisa sempre apontar para o domínio público).
 const SITE = "https://postador.site";
@@ -8,6 +9,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const pages: { path: string; priority: number; changeFrequency: "weekly" | "monthly" | "yearly" }[] = [
     { path: "/", priority: 1, changeFrequency: "weekly" },
     { path: "/precos", priority: 0.9, changeFrequency: "monthly" },
+    { path: "/funcionalidades", priority: 0.8, changeFrequency: "monthly" },
+    ...FEATURES.map((f) => ({ path: featureHref(f.slug), priority: 0.8, changeFrequency: "monthly" as const })),
     { path: "/cadastrar", priority: 0.8, changeFrequency: "monthly" },
     { path: "/entrar", priority: 0.5, changeFrequency: "yearly" },
     { path: "/termos", priority: 0.3, changeFrequency: "yearly" },
