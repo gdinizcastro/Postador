@@ -32,16 +32,19 @@ export type Tone = keyof typeof TONES;
 
 export type CaptionRequest = {
   mode: AiCaptionMode;
-  brief?: string; // GENERATE: sobre o que é o post
+  brief?: string; // GENERATE: sobre o que é o post (HASHTAGS: usado se não houver legenda)
   tone?: Tone;
-  caption?: string; // ADAPT e FIX: legenda atual
+  caption?: string; // ADAPT, FIX e HASHTAGS: legenda atual
   platforms: Platform[]; // redes escolhidas (para GENERATE e ADAPT)
 };
 
 export type CaptionResult = {
   main: string;
   perPlatform: Partial<Record<Platform, string>>;
+  hashtags?: string[]; // só no modo HASHTAGS
 };
+
+export const MAX_HASHTAGS = 15;
 
 const PLATFORM_RULES: Record<Platform, string> = {
   FACEBOOK: "Facebook: pode ser um pouco mais longo e conversado; no máximo 2 hashtags.",
@@ -92,6 +95,16 @@ function buildPrompt(req: CaptionRequest): string {
         `<legenda>\n${req.caption}\n</legenda>`,
         `Coloque a legenda corrigida em "main" e deixe "perPlatform" vazio.`,
       ].join("\n\n");
+    case "HASHTAGS": {
+      const where = platforms.length ? ` Redes onde o post vai sair: ${platforms.join(", ")}.` : "";
+      return [
+        `Sugira hashtags para o post abaixo.${where}`,
+        `<post>\n${req.caption?.trim() || req.brief}\n</post>`,
+        `Regras: de 10 a ${MAX_HASHTAGS} hashtags em português do Brasil (pode usar termos em inglês muito populares no Brasil), sem acentos, sem espaços e sem pontuação dentro da hashtag, todas em minúsculas.`,
+        `Misture hashtags bem específicas do assunto com algumas mais amplas do nicho e, se fizer sentido, da cidade ou região citada. Não repita hashtags que já estão no texto. Não use hashtags genéricas demais (ex.: #love, #instagood, #follow, #fyp).`,
+        `Coloque as hashtags em "main", separadas por um espaço, cada uma começando com #, da mais relevante para a menos relevante. Deixe "perPlatform" vazio.`,
+      ].join("\n\n");
+    }
     default:
       throw new AiError("Pedido inválido.");
   }
@@ -109,9 +122,27 @@ export const fitX = (text: string) => fitChars(text, X_MAX_CHARS);
 
 const MAX_CHARS: Partial<Record<Platform, number>> = { X: X_MAX_CHARS, BLUESKY: BLUESKY_MAX_CHARS, THREADS: THREADS_MAX_CHARS };
 
+// Limpa a lista da IA: tira acentos e símbolos, repetidas e as que já estão na legenda.
+export function normalizeHashtags(raw: string, caption = ""): string[] {
+  const already = new Set((caption.match(/#[\p{L}\p{N}_]+/gu) ?? []).map((t) => t.toLowerCase()));
+  const out: string[] = [];
+  for (const word of raw.split(/[\s,;]+/)) {
+    const clean = word.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9_]/g, "");
+    if (clean.length < 2 || /^\d+$/.test(clean)) continue;
+    const tag = `#${clean}`;
+    if (already.has(tag) || out.includes(tag)) continue;
+    out.push(tag);
+    if (out.length >= MAX_HASHTAGS) break;
+  }
+  return out;
+}
+
 function validate(req: CaptionRequest) {
-  const text = req.mode === "GENERATE" ? req.brief : req.caption;
-  if (!text?.trim()) throw new AiError(req.mode === "GENERATE" ? "Conte em poucas palavras sobre o que é o post." : "Escreva a legenda primeiro.");
+  const text = req.mode === "GENERATE" ? req.brief : req.mode === "HASHTAGS" ? req.caption?.trim() || req.brief : req.caption;
+  if (!text?.trim()) throw new AiError(
+    req.mode === "GENERATE" ? "Conte em poucas palavras sobre o que é o post."
+      : req.mode === "HASHTAGS" ? "Escreva a legenda primeiro, para a IA saber do que se trata o post."
+        : "Escreva a legenda primeiro.");
   if (text.length > MAX_INPUT_CHARS) throw new AiError(`O texto passa de ${MAX_INPUT_CHARS} caracteres.`);
   if (req.mode === "ADAPT" && req.platforms.length === 0) throw new AiError("Escolha pelo menos uma conta para adaptar.");
   if (req.tone && !(req.tone in TONES)) throw new AiError("Tom inválido.");
@@ -220,14 +251,24 @@ export async function generateCaption(
   if (response.stop_reason === "refusal" || !out || response.stop_reason === "max_tokens") {
     await db.aiUsage.delete({ where: { id: usage.id } });
     throw new AiError(response.stop_reason === "refusal"
-      ? "A IA não conseguiu escrever essa legenda. Tente descrever de outro jeito."
+      ? (req.mode === "HASHTAGS" ? "A IA não conseguiu sugerir hashtags para esse post." : "A IA não conseguiu escrever essa legenda. Tente descrever de outro jeito.")
       : "A resposta da IA veio incompleta. Tente de novo.");
+  }
+
+  // Hashtags: se nada aproveitável sobrar depois da limpeza, também não conta no limite.
+  const hashtags = req.mode === "HASHTAGS" ? normalizeHashtags(out.main, req.caption) : null;
+  if (hashtags && !hashtags.length) {
+    await db.aiUsage.delete({ where: { id: usage.id } });
+    throw new AiError("A IA não encontrou hashtags para esse post. Tente de novo.");
   }
 
   await db.aiUsage.update({
     where: { id: usage.id },
     data: { inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens },
   });
+
+  const { used, limit } = await aiUsageThisMonth(workspaceId);
+  if (hashtags) return { main: hashtags.join(" "), perPlatform: {}, hashtags, used, limit };
 
   const allowed = new Set(req.mode === "FIX" ? [] : req.platforms);
   const perPlatform: Partial<Record<Platform, string>> = {};
@@ -236,6 +277,5 @@ export async function generateCaption(
     const max = MAX_CHARS[platform];
     perPlatform[platform] = max ? fitChars(text, max) : text.trim();
   }
-  const { used, limit } = await aiUsageThisMonth(workspaceId);
   return { main: out.main.trim(), perPlatform, used, limit };
 }

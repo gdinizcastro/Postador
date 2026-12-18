@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { after, afterEach, test } from "node:test";
 import Anthropic from "@anthropic-ai/sdk";
-import { AiError, fitX, generateCaption, setClaudeClientForTests, supportsServerFallback, X_MAX_CHARS } from "@/lib/ai-captions";
+import { AiError, fitX, generateCaption, normalizeHashtags, setClaudeClientForTests, supportsServerFallback, X_MAX_CHARS } from "@/lib/ai-captions";
 import { db } from "@/lib/db";
 import { LimitError } from "@/lib/limits";
 import { TIERS, TRIALS } from "@/lib/plans";
@@ -172,4 +172,33 @@ test("fallback do servidor só vai para modelos que aceitam", () => {
   assert.equal(supportsServerFallback("claude-haiku-5-5"), false);
   assert.equal(supportsServerFallback("claude-sonnet-5-5"), true);
   assert.equal(supportsServerFallback("claude-opus-5-5"), true);
+});
+
+test("sugere hashtags: limpa, tira repetidas e as que já estão na legenda, e conta 1 uso", async () => {
+  const { workspace, user } = await seedWorkspace({ plan: "PRO" });
+  const calls = fakeClaude({ main: "#BoloDePote #confeitária #bolodepote #doces, #12 #docesartesanais", perPlatform: [] });
+  const r = await generateCaption(workspace.id, user.id, {
+    mode: "HASHTAGS", caption: "Bolo de pote de morango hoje! #doces", platforms: ["INSTAGRAM"],
+  });
+  assert.deepEqual(r.hashtags, ["#bolodepote", "#confeitaria", "#docesartesanais"]);
+  assert.equal(r.main, "#bolodepote #confeitaria #docesartesanais");
+  assert.deepEqual(r.perPlatform, {});
+  assert.match((calls[0] as { messages: { content: string }[] }).messages[0].content, /Bolo de pote de morango/);
+  const [u] = await usageOf(workspace.id);
+  assert.equal(u.mode, "HASHTAGS");
+});
+
+test("hashtags: sem legenda pede o texto; resposta vazia não gasta uso", async () => {
+  const { workspace, user } = await seedWorkspace({ plan: "PRO" });
+  await assert.rejects(
+    generateCaption(workspace.id, user.id, { mode: "HASHTAGS", caption: " ", platforms: [] }),
+    (e) => e instanceof AiError && /legenda primeiro/.test(e.message),
+  );
+  fakeClaude({ main: "# ## !!", perPlatform: [] });
+  await assert.rejects(
+    generateCaption(workspace.id, user.id, { mode: "HASHTAGS", caption: "Promoção", platforms: [] }),
+    (e) => e instanceof AiError && /não encontrou hashtags/.test(e.message),
+  );
+  assert.equal((await usageOf(workspace.id)).length, 0);
+  assert.equal(normalizeHashtags("#a #ok").join(), "#ok", "ignora hashtag curta demais");
 });

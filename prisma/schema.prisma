@@ -403,6 +403,7 @@ enum AiCaptionMode {
   GENERATE
   ADAPT
   FIX
+  HASHTAGS
   // Estúdio de IA (Pro + IA): contam em limites próprios, não no de legendas.
   IMAGE
   VIDEO

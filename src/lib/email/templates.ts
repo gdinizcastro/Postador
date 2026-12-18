@@ -3,6 +3,7 @@ import { BASE_URL } from "../env";
 import { CYCLE_LABEL, priceOf, TIERS, TRIAL_DAYS, formatBRL } from "../plans";
 import type { BillingCycle, PlanTier } from "@/generated/prisma/enums";
 
+// E-mails do teste e do fim do plano falam do Pro (o plano de entrada).
 const PLANS = { PRO: TIERS.PRO };
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
