@@ -59,7 +59,7 @@ Modelo: `User → Membership (papel) → Workspace (paga o plano) → Company (e
 - **Teste grátis sem cartão:** Pro 14 dias; Pro + IA 7 dias (IA reduzida: 10 imagens, 2 vídeos, 3 análises); Agência 3 dias. Fim do teste = posts retidos, nada apagado, dados guardados 90 dias.
 - **Pro R$49,90/mês** (anual R$499): 3 empresas, contas ilimitadas, upload 250 MB, 10 imagens IA/mês. Oferta Google Ads `PRO50` = 50% nos 3 primeiros meses (página `/oferta`, noindex, sem link no site).
 - **Pro + IA R$155,90** (anual R$1.559): 10 empresas, 60 imagens, 15 vídeos 8s, 20 análises, 500 MB, MCP.
-- **Agência R$298,90** (anual R$2.989): 15 empresas, 500 legendas, 100 imagens, 25 vídeos, 40 análises, equipe até 15, aprovação por e-mail (WhatsApp em breve), MCP.
+- **Agência R$339,90** (anual R$3.399): 15 empresas, 500 legendas, 100 imagens, 25 vídeos, 40 análises, equipe até 15, aprovação por e-mail (WhatsApp em breve), MCP.
 - Anual = 10 mensalidades. Nenhuma IA ilimitada. X fora de todos os planos.
 
 ## 4. Infra e deploy

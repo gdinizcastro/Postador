@@ -15,8 +15,8 @@ after(async () => {
 
 test("Agência: grade de 14/12 e preço anual = 10 mensalidades", () => {
   const a = TIERS.AGENCY;
-  assert.equal(a.priceBRL, 298.9);
-  assert.equal(priceOf("AGENCY", "YEARLY"), 2989);
+  assert.equal(a.priceBRL, 339.9);
+  assert.equal(priceOf("AGENCY", "YEARLY"), 3399);
   assert.deepEqual(
     [a.maxCompanies, a.aiCaptionsPerMonth, a.aiImagesPerMonth, a.aiVideosPerMonth, a.aiAnalysesPerMonth, a.maxTeamMembers],
     [15, 500, 100, 25, 40, 15],
