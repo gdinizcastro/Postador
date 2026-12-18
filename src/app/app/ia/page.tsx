@@ -4,7 +4,7 @@ import { IconImage, IconSparkle, IconTrash, IconVideo } from "@/components/site/
 import { AutoRefresh } from "@/components/studio/AutoRefresh";
 import { SimpleMarkdown } from "@/components/studio/SimpleMarkdown";
 import {
-  analysisConfigured, ANALYSIS_NETWORKS, IMAGE_FORMATS, IMAGE_STYLES, imagesConfigured, KEEP_DAYS, studioUsage, VIDEO_FORMATS, VIDEO_SECONDS,
+  analysisConfigured, ANALYSIS_NETWORKS, IMAGE_FORMATS, IMAGE_STYLES, imagesConfigured, KEEP_DAYS, videosConfigured, studioUsage, VIDEO_FORMATS, VIDEO_SECONDS,
 } from "@/lib/ai-studio";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
@@ -39,7 +39,7 @@ export default async function EstudioPage({ searchParams }: PageProps<"/app/ia">
   const processing = creations.some((c) => c.status === "PROCESSING");
   const locked = u.limit === 0;
   const left = Math.max(0, u.limit - u.used);
-  const configured = tab.kind === "ANALYSIS" ? analysisConfigured() : imagesConfigured();
+  const configured = tab.kind === "ANALYSIS" ? analysisConfigured() : tab.kind === "VIDEO" ? videosConfigured() : imagesConfigured();
   const canTrial = workspace.plan === "TRIAL" && !workspace.aiTrialEndsAt;
 
   return (
@@ -65,7 +65,7 @@ export default async function EstudioPage({ searchParams }: PageProps<"/app/ia">
             <div>
               <p className="text-lg font-extrabold">Disponível no {TIERS.PRO_AI.label}</p>
               <p className="mt-2 text-sm text-black/65">
-                {tab.kind === "VIDEO" && `Vídeos de ${VIDEO_SECONDS} segundos, com áudio, criados a partir de uma descrição: ${TIERS.PRO_AI.aiVideosPerMonth} por mês.`}
+                {tab.kind === "VIDEO" && `Vídeos de ${VIDEO_SECONDS} segundos criados a partir de uma descrição: ${TIERS.PRO_AI.aiVideosPerMonth} por mês.`}
                 {tab.kind === "ANALYSIS" && `A IA pesquisa o concorrente na internet e devolve o que ele publica, o que funciona e 10 ideias de posts para você: ${TIERS.PRO_AI.aiAnalysesPerMonth} por mês.`}
                 {tab.kind === "IMAGE" && `Imagens criadas com IA: ${TIERS.PRO_AI.aiImagesPerMonth} por mês.`}
               </p>
@@ -108,7 +108,7 @@ export default async function EstudioPage({ searchParams }: PageProps<"/app/ia">
                 </select>
               </label>
               <button className="cta w-full rounded-xl bg-brand py-3 font-bold text-white hover:bg-brand-dark" disabled={left === 0}>Criar vídeo</button>
-              <p className="text-xs text-black/50">Vídeo de {VIDEO_SECONDS} s em 720p, com áudio. Leva alguns minutos: pode sair desta página. {left} de {u.limit} vídeos restantes neste mês.</p>
+              <p className="text-xs text-black/50">Vídeo de {VIDEO_SECONDS} s, sem som. Leva alguns minutos: pode sair desta página. {left} de {u.limit} vídeos restantes neste mês.</p>
             </form>
           ) : (
             <form action={requestAnalysisAction} className="space-y-4">

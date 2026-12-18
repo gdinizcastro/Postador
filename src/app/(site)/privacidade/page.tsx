@@ -72,7 +72,7 @@ export default function Privacidade() {
           <strong>Compartilhamento:</strong> <strong>não vendemos, não transferimos e não compartilhamos dados recebidos das APIs do Google com terceiros</strong>,
           nem de forma agregada ou anônima. Eles ficam apenas nos servidores que contratamos para rodar o {LEGAL.product} (hospedagem e armazenamento
           de arquivos), que só os guardam para nós. Dados do Google <strong>nunca são enviados a provedores de inteligência artificial</strong>{" "}
-          (como Anthropic ou a API Gemini) e não são usados para publicidade, perfis de anúncio, pesquisa de mercado, análise de crédito nem para
+          (como Anthropic ou fal.ai) e não são usados para publicidade, perfis de anúncio, pesquisa de mercado, análise de crédito nem para
           desenvolver ou treinar modelos de IA. Só os divulgaríamos se a lei ou uma ordem judicial exigisse.
         </li>
         <li>
@@ -104,7 +104,7 @@ export default function Privacidade() {
         <li><strong>Mercado Pago:</strong> processa os pagamentos das assinaturas.</li>
         <li><strong>Brevo:</strong> envia os e-mails da conta (boas-vindas, recuperação de senha e avisos do plano) e guarda seu nome, e-mail e tipo de plano para isso.</li>
         <li><strong>Anthropic (Claude):</strong> quando você usa o assistente de legendas com IA, o texto que você escreve (descrição ou legenda) é enviado à API da Claude só para gerar a resposta. Não enviamos fotos, vídeos nem dados das suas contas nas redes.</li>
-        <li><strong>Google (API Gemini):</strong> quando você usa o estúdio de IA para criar imagens ou vídeos, a descrição que você escreve é enviada à API Gemini só para gerar a criação. Não enviamos dados das suas contas nas redes nem dados recebidos do YouTube.</li>
+        <li><strong>fal.ai:</strong> quando você usa o estúdio de IA para criar imagens ou vídeos, a descrição que você escreve é enviada à API do fal.ai só para gerar a criação. Não enviamos dados das suas contas nas redes nem dados recebidos do YouTube.</li>
         <li><strong>Provedores de hospedagem e armazenamento</strong> (servidores onde o sistema e os arquivos ficam), só para guardar os dados para nós.</li>
         <li>Autoridades, quando exigido por lei ou ordem judicial.</li>
       </ul>
