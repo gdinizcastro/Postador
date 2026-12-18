@@ -4,10 +4,9 @@ import { db } from "./db";
 import { NotFoundError } from "./companies";
 import { LimitError } from "./limits";
 
-export const IDEA_COLORS = ["yellow", "pink", "blue", "green"] as const;
-export type IdeaColor = (typeof IDEA_COLORS)[number];
-export const IDEA_MAX_CHARS = 500;
-export const IDEAS_PER_COMPANY = 200;
+import { IDEA_COLORS, IDEA_MAX_CHARS, IDEAS_PER_COMPANY, type IdeaColor } from "./ideas-shared";
+
+export { IDEA_COLORS, IDEA_MAX_CHARS, IDEAS_PER_COMPANY, type IdeaColor };
 
 const colorOf = (raw: unknown): IdeaColor =>
   IDEA_COLORS.includes(raw as IdeaColor) ? (raw as IdeaColor) : "yellow";
@@ -73,4 +72,19 @@ export async function moveIdea(workspaceId: string, ideaId: string, dir: "up" | 
 export async function deleteIdea(workspaceId: string, ideaId: string) {
   const idea = await ideaOrThrow(workspaceId, ideaId);
   await db.idea.delete({ where: { id: idea.id } });
+}
+
+// Nova ordem do mural inteiro (arrastar e soltar). Ids que não são desta empresa são recusados;
+// ideias que ficaram de fora (criadas em outra aba) vão para o fim, na ordem atual.
+export async function reorderIdeas(workspaceId: string, companyId: string, ids: unknown) {
+  await companyOrThrow(workspaceId, companyId);
+  if (!Array.isArray(ids) || ids.length > IDEAS_PER_COMPANY) throw new LimitError("Ordem inválida.");
+  const current = await db.idea.findMany({
+    where: { companyId }, orderBy: [{ position: "asc" }, { createdAt: "desc" }], select: { id: true },
+  });
+  const known = new Set(current.map((i) => i.id));
+  const wanted = [...new Set(ids.map(String))];
+  if (wanted.some((id) => !known.has(id))) throw new NotFoundError("Ideia não encontrada.");
+  const order = [...wanted, ...current.map((i) => i.id).filter((id) => !wanted.includes(id))];
+  await db.$transaction(order.map((id, n) => db.idea.update({ where: { id }, data: { position: n } })));
 }
