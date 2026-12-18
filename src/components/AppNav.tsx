@@ -13,6 +13,7 @@ const ITEMS = [
   { href: "/app/ia", label: "Estúdio de IA", Icon: IconSparkle },
   { href: "/app/contas", label: "Contas", Icon: IconLink },
   { href: "/app/empresas", label: "Empresas", Icon: IconBuilding },
+  { href: "/app/mcp", label: "Conectar IA", Icon: IconSparkle },
   { href: "/app/plano", label: "Plano", Icon: IconCard },
   { href: "/app/conta", label: "Meus dados", Icon: IconUser },
 ];
