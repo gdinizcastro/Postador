@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
-import { networksText } from "@/lib/features";
+import { HOME_TITLE, OG_IMAGE, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
 
 // Google Tag Manager (contêiner do Postador). Carrega em todas as páginas.
 const GTM_ID = "GTM-P23TPC8J";
@@ -10,8 +10,12 @@ const GTM_ID = "GTM-P23TPC8J";
 const sans = Geist({ variable: "--font-sans", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: "Postador.site · Publique em todas as redes de um lugar só", template: "%s · Postador.site" },
-  description: `Agende e publique fotos e vídeos no ${networksText(["INSTAGRAM", "FACEBOOK", "TIKTOK", "YOUTUBE", "PINTEREST", "THREADS", "BLUESKY", "X"])}, de forma independente em cada rede.`,
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
+  openGraph: { type: "website", locale: "pt_BR", siteName: SITE_NAME, title: HOME_TITLE, description: SITE_DESCRIPTION, images: [OG_IMAGE] },
+  twitter: { card: "summary_large_image", title: HOME_TITLE, description: SITE_DESCRIPTION, images: [OG_IMAGE.url] },
+  title: { default: HOME_TITLE, template: "%s · Postador.site" },
+  description: SITE_DESCRIPTION,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

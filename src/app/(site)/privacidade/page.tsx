@@ -2,8 +2,13 @@ import Link from "next/link";
 import { LegalPage } from "@/components/LegalPage";
 import { LEGAL } from "@/lib/legal";
 import { X_ENABLED, networksText } from "@/lib/features";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Política de Privacidade" };
+export const metadata = pageMetadata({
+  title: "Política de Privacidade",
+  description: "Como o Postador.site coleta, usa e protege seus dados e os das redes sociais conectadas, conforme a LGPD.",
+  path: "/privacidade",
+});
 
 export default function Privacidade() {
   const mail = <a href={`mailto:${LEGAL.contactEmail}`}>{LEGAL.contactEmail}</a>;
