@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Logo, AppIcon } from "@/components/Logo";
+import { FeaturesMenu } from "@/components/site/FeaturesMenu";
+import { FEATURES, featureHref } from "@/components/site/features/catalog";
 import { PlatformGlyph } from "@/components/PlatformIcon";
 import { BRAND_LINKS } from "@/lib/brand-links";
 import { PLATFORM_LABEL } from "@/lib/format";
@@ -16,7 +18,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4">
           <Logo onDark large />
           <nav className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[15px]">
-            <Link href="/#vantagens" className="hidden text-white/75 hover:text-white md:inline">Vantagens</Link>
+            <FeaturesMenu />
             <Link href="/#como-funciona" className="hidden text-white/75 hover:text-white md:inline">Como funciona</Link>
             <Link href="/precos" className="text-white/75 hover:text-white">Planos</Link>
             <Link href="/precos#duvidas" className="hidden text-white/75 hover:text-white md:inline">Dúvidas</Link>
@@ -32,6 +34,10 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
             <span className="flex size-8 items-center justify-center rounded-lg bg-white"><AppIcon size={28} /></span>
             <span>© {new Date().getFullYear()} Postador.site · GC Tecnologia · <a href="mailto:contato@postador.site" className="hover:text-white">contato@postador.site</a></span>
           </div>
+          <nav aria-label="Funcionalidades" className="flex w-full flex-wrap gap-x-5 gap-y-2">
+            <span className="font-bold text-white/80">Funcionalidades:</span>
+            {FEATURES.map((f) => <Link key={f.slug} href={featureHref(f.slug)} className="hover:text-white">{f.label}</Link>)}
+          </nav>
           <nav className="flex flex-wrap gap-5">
             <Link href="/precos" className="hover:text-white">Planos</Link>
             <Link href="/termos" className="hover:text-white">Termos de Serviço</Link>
