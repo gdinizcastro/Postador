@@ -306,6 +306,9 @@ model Company {
   posts       Post[]
   ideas       Idea[]
   memberAccess MembershipCompany[]
+  // Aprovação do cliente (plano Agência): posts desta empresa só saem depois que um aprovador aprova.
+  approvalEnabled Boolean     @default(false)
+  approvers   Approver[]
   createdAt   DateTime        @default(now())
 
   @@index([workspaceId])
@@ -410,6 +413,44 @@ model Media {
   aiCreations AiCreation[]
 }
 
+// Pessoa do cliente que aprova os posts de uma empresa (não tem login; aprova pelo link do e-mail/WhatsApp).
+model Approver {
+  id        String   @id @default(cuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name      String
+  email     String?
+  phone     String? // só dígitos, com DDI (ex.: 5511999998888), para o WhatsApp
+  createdAt DateTime @default(now())
+
+  @@index([companyId])
+}
+
+// NONE = a empresa não pede aprovação. PENDING = esperando o cliente. CHANGES_REQUESTED = o cliente pediu ajuste.
+// Sem APPROVED até a hora marcada, o post fica retido (não publica) e a agência é avisada.
+enum ApprovalStatus {
+  NONE
+  PENDING
+  APPROVED
+  CHANGES_REQUESTED
+}
+
+// Link de aprovação enviado a cada aprovador (um por pessoa, para saber quem aprovou).
+// O token vai cifrado (para mandar de novo nos lembretes) e com hash (para achar pelo link).
+model PostApproval {
+  id           String   @id @default(cuid())
+  postId       String
+  post         Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  approverName String
+  email        String?
+  phone        String?
+  tokenHash    String   @unique
+  tokenEnc     String
+  createdAt    DateTime @default(now())
+
+  @@index([postId])
+}
+
 enum PostStatus {
   SCHEDULED
   PUBLISHING
@@ -429,6 +470,15 @@ model Post {
   scheduledAt DateTime
   status      PostStatus   @default(SCHEDULED)
   targets     PostTarget[]
+  // Aprovação do cliente (plano Agência)
+  approvalStatus        ApprovalStatus @default(NONE)
+  approvals             PostApproval[]
+  approvalRequestedAt   DateTime?
+  approvalRemindersSent Int            @default(0) // 1 = aviso de 24 h enviado, 2 = aviso de 2 h enviado
+  approvalBy            String? // nome de quem aprovou ou pediu ajuste
+  approvalAt            DateTime?
+  approvalNote          String? // comentário do pedido de ajuste
+  approvalHeldNotified  Boolean        @default(false)
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 

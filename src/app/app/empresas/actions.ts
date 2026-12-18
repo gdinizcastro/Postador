@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { userMessageOf, withQuery } from "@/lib/action-result";
+import { addApprover, removeApprover, setApprovalEnabled } from "@/lib/approvals";
 import { createCompany, deleteCompany, renameCompany } from "@/lib/companies";
 import { getActiveCompany, requirePermission, setActiveCompanyCookie } from "@/lib/session";
 
@@ -35,4 +36,30 @@ export async function deleteCompanyAction(formData: FormData) {
   await setActiveCompanyCookie(active?.id ?? null);
   revalidatePath("/app", "layout");
   redirect(withQuery(PAGE, { erro, ok: erro ? null : "Empresa excluída." }));
+}
+
+// ---------- Aprovação do cliente (plano Agência) ----------
+
+export async function setApprovalAction(formData: FormData) {
+  const { workspace } = await requirePermission("companies", PAGE);
+  const on = formData.get("enabled") === "on";
+  const erro = await userMessageOf(() => setApprovalEnabled(workspace.id, String(formData.get("id")), on));
+  revalidatePath(PAGE);
+  redirect(withQuery(PAGE, { erro, ok: erro ? null : on ? "Aprovação ligada: os próximos posts desta empresa vão para o cliente aprovar." : "Aprovação desligada." }));
+}
+
+export async function addApproverAction(formData: FormData) {
+  const { workspace } = await requirePermission("companies", PAGE);
+  const erro = await userMessageOf(() => addApprover(workspace.id, String(formData.get("companyId")), {
+    name: formData.get("name"), email: formData.get("email"), phone: formData.get("phone"),
+  }));
+  revalidatePath(PAGE);
+  redirect(withQuery(PAGE, { erro, ok: erro ? null : "Aprovador cadastrado." }));
+}
+
+export async function removeApproverAction(formData: FormData) {
+  const { workspace } = await requirePermission("companies", PAGE);
+  const erro = await userMessageOf(() => removeApprover(workspace.id, String(formData.get("id"))));
+  revalidatePath(PAGE);
+  redirect(withQuery(PAGE, { erro, ok: erro ? null : "Aprovador removido." }));
 }

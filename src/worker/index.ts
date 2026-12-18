@@ -11,6 +11,7 @@ import { AI_QUEUE, JOB_ATTEMPTS, PUBLISH_QUEUE, redis, type AiJob, type PublishJ
 import { failStuckCreations, processAiCreation } from "../lib/ai-studio";
 import { startMediaServer } from "./media-server";
 import { processPost, reconcile } from "./process-post";
+import { sendApprovalReminders } from "../lib/approvals";
 
 const worker = new Worker<PublishJob>(
   PUBLISH_QUEUE,
@@ -59,6 +60,9 @@ const expire = async () => {
   await run("mídias antigas apagadas", () => cleanupMedia());
   await run("criações de IA travadas encerradas", () => failStuckCreations());
 };
+// Lembretes de aprovação ao cliente (24 h e 2 h antes): a cada 5 minutos.
+const approvals = () => run("lembretes de aprovação enviados", () => sendApprovalReminders());
+const approvalsTimer = setInterval(approvals, 5 * 60_000);
 expire();
 const expireTimer = setInterval(expire, 60 * 60_000);
 
@@ -68,4 +72,4 @@ const insightsFirst = setTimeout(insights, 2 * 60_000);
 const insightsTimer = setInterval(insights, 6 * 60 * 60_000);
 
 for (const sig of ["SIGINT", "SIGTERM"] as const)
-  process.on(sig, async () => { clearInterval(expireTimer); clearTimeout(insightsFirst); clearInterval(insightsTimer); mediaServer.close(); await worker.close(); await aiWorker.close(); await db.$disconnect(); process.exit(0); });
+  process.on(sig, async () => { clearInterval(expireTimer); clearInterval(approvalsTimer); clearTimeout(insightsFirst); clearInterval(insightsTimer); mediaServer.close(); await worker.close(); await aiWorker.close(); await db.$disconnect(); process.exit(0); });

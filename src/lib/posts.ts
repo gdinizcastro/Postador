@@ -1,5 +1,6 @@
 // Regras das publicações agendadas: criar, cancelar, reagendar e tentar de novo.
 // Toda função recebe o workspace para garantir que um cliente nunca mexe no post de outro.
+import { APPROVAL_MIN_MINUTES, APPROVAL_WAITING_MESSAGE, companyNeedsApproval, isWaitingApproval, requestApproval } from "./approvals";
 import { db } from "./db";
 import { assertActivePlan, assertCanSchedule, LimitError } from "./limits";
 import { EXPIRED_MEDIA_MESSAGE, releaseMedia } from "./media";
@@ -51,6 +52,11 @@ export async function createPost(workspaceId: string, input: CreatePostInput) {
 
   const company = await db.company.findFirst({ where: { id: input.companyId, workspaceId } });
   if (!company) throw new PostError("Empresa não encontrada.");
+  // Empresa com aprovação do cliente (plano Agência): precisa de aprovador e de tempo para ele ver.
+  const approval = await companyNeedsApproval(company.id);
+  if (approval && !approval.approvers) throw new PostError("Esta empresa pede aprovação, mas não tem aprovador. Cadastre um na tela Empresas.");
+  if (approval && input.scheduledAt.getTime() < Date.now() + APPROVAL_MIN_MINUTES * 60_000)
+    throw new PostError(`Esta empresa pede aprovação do cliente antes de publicar: agende para daqui a pelo menos ${APPROVAL_MIN_MINUTES} minutos.`);
   const media = await db.media.findFirst({ where: { id: input.mediaId, workspaceId } });
   if (!media) throw new PostError("Arquivo não encontrado. Envie de novo.");
   const accounts = await db.socialAccount.findMany({
@@ -103,6 +109,7 @@ export async function createPost(workspaceId: string, input: CreatePostInput) {
     },
   });
   await enqueuePost(post.id, post.scheduledAt);
+  if (approval) await requestApproval(post.id);
   return post;
 }
 
@@ -148,13 +155,19 @@ export async function updatePostCaption(workspaceId: string, postId: string, raw
   // Só troca se continuar agendada (o worker pode ter começado a publicar neste meio-tempo).
   const { count } = await db.post.updateMany({ where: { id: post.id, status: "SCHEDULED" }, data: { caption } });
   if (!count) throw new PostError("Esta publicação começou a ser enviada; não dá mais para editar.");
+  // Legenda mudou: o cliente precisa aprovar de novo.
+  if (post.approvalStatus !== "NONE" && caption !== post.caption) await requestApproval(post.id);
 }
 
 // Tenta publicar de novo os destinos com erro (todos, ou só um). Os já publicados não são refeitos.
-export async function retryPost(workspaceId: string, postId: string, targetId?: string) {
+// at: nova data (post retido por falta de aprovação, aprovado depois); sem data = agora.
+export async function retryPost(workspaceId: string, postId: string, targetId?: string, at?: Date) {
   await assertActivePlan(workspaceId);
   const post = await findPost(workspaceId, postId);
   if (post.status === "PUBLISHING") throw new PostError("Esta publicação está sendo enviada agora.");
+  if (isWaitingApproval(post.approvalStatus)) throw new PostError(APPROVAL_WAITING_MESSAGE);
+  if (at && Number.isNaN(at.getTime())) throw new PostError("Data inválida.");
+  const when = at && at > new Date() ? at : new Date();
   const failed = post.targets.filter((t) => t.status === "FAILED" && (!targetId || t.id === targetId));
   if (failed.length === 0) throw new PostError("Não há nada com erro para tentar de novo.");
   if (post.media.expiredAt) throw new PostError(EXPIRED_MEDIA_MESSAGE);
@@ -166,9 +179,9 @@ export async function retryPost(workspaceId: string, postId: string, targetId?: 
   // Destinos que não serão refeitos agora continuam como estão (publicado ou com erro).
   await db.$transaction([
     db.postTarget.updateMany({ where: { id: { in: failed.map((t) => t.id) } }, data: { status: "PENDING", error: null } }),
-    db.post.update({ where: { id: post.id }, data: { status: "SCHEDULED", scheduledAt: new Date() } }),
+    db.post.update({ where: { id: post.id }, data: { status: "SCHEDULED", scheduledAt: when } }),
   ]);
-  await enqueuePost(post.id, new Date());
+  await enqueuePost(post.id, when);
 }
 
 export { LimitError };
