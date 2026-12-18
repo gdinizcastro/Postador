@@ -70,7 +70,7 @@ const schema = z.object({
   AI_MODEL: z.preprocess((v) => (v === "" ? undefined : v), z.string().default("claude-haiku-5-5")),
   // Teto de usos por mês somando todos os clientes (trava de custo). Vazio = sem teto.
   AI_GLOBAL_MONTHLY_LIMIT: z.preprocess((v) => (v === "" ? undefined : v), z.coerce.number().int().positive().optional()),
-  PRO_PRICE_BRL: z.coerce.number().default(39.9),
+  PRO_PRICE_BRL: z.coerce.number().default(49.9),
   PRO_AI_PRICE_BRL: z.coerce.number().default(155.9),
 
   // Estúdio de IA (Pro + IA). Imagens (FLUX 2) e vídeos (Kling) pelo fal.ai (fal.ai/dashboard/keys,
