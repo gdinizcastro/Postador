@@ -82,6 +82,14 @@ const schema = z.object({
   // Análise da concorrência: Claude com busca na web (usa a mesma ANTHROPIC_API_KEY das legendas).
   AI_ANALYSIS_MODEL: z.preprocess((v) => (v === "" ? undefined : v), z.string().default("claude-opus-5-5")),
 
+  // WhatsApp Cloud API (pedidos de aprovação do plano Agência). Token de usuário do sistema do
+  // Gerenciador de Negócios com whatsapp_business_messaging; id do número em WhatsApp › Configuração da API.
+  WHATSAPP_TOKEN: z.string().optional(),
+  WHATSAPP_PHONE_NUMBER_ID: z.string().optional(),
+  WHATSAPP_TEMPLATE_REQUEST: z.preprocess((v) => (v === "" ? undefined : v), z.string().default("postador_aprovacao")),
+  WHATSAPP_TEMPLATE_REMINDER: z.preprocess((v) => (v === "" ? undefined : v), z.string().default("postador_lembrete")),
+  WHATSAPP_TEMPLATE_LANG: z.preprocess((v) => (v === "" ? undefined : v), z.string().default("pt_BR")),
+
   // Brevo: e-mails transacionais e listas de contatos. Sem a chave, nada é enviado.
   BREVO_API_KEY: z.string().optional(),
   BREVO_LIST_FREE_ID: z.preprocess((v) => (v === "" ? undefined : v), z.coerce.number().int().positive().optional()),

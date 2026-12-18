@@ -1,6 +1,7 @@
 // Avisos ao cliente (e-mails) e listas do Brevo quando algo muda na conta.
 // Tudo aqui é "melhor esforço": uma falha no Brevo nunca derruba o cadastro, o webhook ou o worker.
 import { db } from "./db";
+import { approvalTemplate, sendWhatsAppTemplate, whatsappConfigured } from "./whatsapp";
 import { sendEmail, setContactList, type Email } from "./email/brevo";
 import { approvalDecisionEmail, approvalHeldEmail, approvalRequestEmail, type ApprovalEmailKind, pixPaidEmail, pixRenewalEmail, proActivatedEmail, proEndedEmail, subscriptionCancelledEmail, teamInviteEmail, trialEndedEmail, trialEndingEmail, welcomeEmail } from "./email/templates";
 import type { Plan, PlanTier } from "@/generated/prisma/enums";
@@ -80,9 +81,14 @@ export async function onTeamInvite(email: string, inviter: string, workspaceName
 
 // ---------- Aprovação dos posts (plano Agência) ----------
 
-// Para o cliente. WhatsApp entra na próxima etapa (API oficial da Meta).
+// Para o cliente: e-mail e, se o aprovador tem WhatsApp e a API está configurada, mensagem no WhatsApp.
 export async function onApprovalRequest(to: { name: string; email: string | null; phone: string | null }, companyName: string, when: Date, url: string, kind: ApprovalEmailKind) {
   if (to.email) await safe("e-mail de aprovação", () => mail({ email: to.email!, name: to.name }, approvalRequestEmail(to.name, companyName, when, url, kind)));
+  if (to.phone && whatsappConfigured()) {
+    const token = url.split("/aprovar/")[1] ?? "";
+    const whenText = when.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    await safe("WhatsApp de aprovação", () => sendWhatsAppTemplate(to.phone!, approvalTemplate(kind, to.name, companyName, whenText, token)));
+  }
 }
 
 // Quem da agência é avisado: dono, administradores e quem criou o post.
