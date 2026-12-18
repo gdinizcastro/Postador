@@ -31,12 +31,14 @@ export function PlanPrice({ plan }: { plan: PlanLimits }) {
   if (plan.priceBRL === 0) return <p className="mt-2 text-5xl font-black tracking-tight">R$ 0</p>;
   return (
     <>
-      <p className="cycle-m mt-2 text-5xl font-black tracking-tight">
-        {formatBRL(plan.priceBRL)}<span className="text-base font-medium tracking-normal text-black/55">/mês</span>
+      <p className="cycle-m mt-2 flex flex-wrap items-baseline gap-x-1 text-5xl font-black tracking-tight">
+        <span className="whitespace-nowrap">{formatBRL(plan.priceBRL)}</span><span className="text-base font-medium tracking-normal text-black/55">/mês</span>
       </p>
       <div className="cycle-y mt-2">
-        <p className="text-5xl font-black tracking-tight">
-          {formatBRL(yearly(plan))}<span className="text-base font-medium tracking-normal text-black/55">/ano</span>
+        {/* O valor anual tem mais dígitos: fonte um pouco menor e "/ano" quebra a linha se faltar espaço,
+            para o preço nunca vazar do card (ex.: R$ 2.989,00 no plano Agência). */}
+        <p className="flex flex-wrap items-baseline gap-x-1 text-[2rem] font-black tracking-tight sm:text-4xl">
+          <span className="whitespace-nowrap">{formatBRL(yearly(plan))}</span><span className="text-base font-medium tracking-normal text-black/55">/ano</span>
         </p>
         <p className="mt-1.5 text-sm text-black/60">
           <span className="text-black/40 line-through">{formatBRL(plan.priceBRL * 12)}</span>{" "}
