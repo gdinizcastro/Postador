@@ -31,15 +31,20 @@ export type Preapproval = {
   external_reference: string; // = workspaceId
   init_point?: string; // página de checkout do Mercado Pago (não usada no checkout transparente)
   next_payment_date?: string;
+  auto_recurring?: { transaction_amount?: number };
+  // Resumo das cobranças: charged_quantity = quantas cobranças já foram pagas.
+  summarized?: { charged_quantity?: number | null };
 };
 
 // Plano escolhido na assinatura: Pro ou Pro + IA, mensal ou anual (anual = cobrança a cada 12 meses).
 export type PlanChoice = { tier: PlanTier; cycle: BillingCycle };
 export const subscriptionReason = (c: PlanChoice) => `Postador.site ${TIERS[c.tier].label} ${CYCLE_LABEL[c.cycle]}`;
-const recurring = (c: PlanChoice, startDate?: Date) => ({
+// Valor e nome da cobrança, quando diferem do preço do plano (oferta com desconto, ver promo.ts).
+export type Charge = { amount: number; reason: string };
+const recurring = (c: PlanChoice, startDate?: Date, charge?: Charge) => ({
   frequency: CYCLE_MONTHS[c.cycle],
   frequency_type: "months",
-  transaction_amount: priceOf(c.tier, c.cycle),
+  transaction_amount: charge?.amount ?? priceOf(c.tier, c.cycle),
   currency_id: "BRL",
   ...(startDate ? { start_date: startDate.toISOString() } : {}),
 });
@@ -48,17 +53,17 @@ const recurring = (c: PlanChoice, startDate?: Date) => ({
 // O cartão vira um token no navegador (formulário do Mercado Pago), então o número nunca passa
 // pelo nosso servidor. Quem paga NÃO precisa ter conta no Mercado Pago: payerEmail é só o e-mail
 // do comprador. A 1ª cobrança sai na hora (ou em startDate, para quem ainda tem dias pagos).
-export function createProSubscription(workspaceId: string, payerEmail: string, cardToken: string, startDate: Date | undefined, choice: PlanChoice) {
+export function createProSubscription(workspaceId: string, payerEmail: string, cardToken: string, startDate: Date | undefined, choice: PlanChoice, charge?: Charge) {
   return mp<Preapproval>("/preapproval", {
     method: "POST",
     body: JSON.stringify({
-      reason: subscriptionReason(choice),
+      reason: charge?.reason ?? subscriptionReason(choice),
       external_reference: workspaceId,
       payer_email: payerEmail,
       card_token_id: cardToken,
       back_url: `${BASE_URL}/app/conta`,
       status: "authorized",
-      auto_recurring: recurring(choice, startDate),
+      auto_recurring: recurring(choice, startDate, charge),
     }),
   });
 }
@@ -66,16 +71,16 @@ export function createProSubscription(workspaceId: string, payerEmail: string, c
 // Alternativa para quem prefere pagar com a conta Mercado Pago: cria a assinatura pendente e
 // devolve o link (init_point) da página do Mercado Pago. Aqui payerEmail PRECISA ser o e-mail da
 // conta Mercado Pago de quem paga (sem plano associado, o Mercado Pago recusa outro e-mail).
-export function createProSubscriptionCheckout(workspaceId: string, payerEmail: string, startDate: Date | undefined, choice: PlanChoice) {
+export function createProSubscriptionCheckout(workspaceId: string, payerEmail: string, startDate: Date | undefined, choice: PlanChoice, charge?: Charge) {
   return mp<Preapproval>("/preapproval", {
     method: "POST",
     body: JSON.stringify({
-      reason: subscriptionReason(choice),
+      reason: charge?.reason ?? subscriptionReason(choice),
       external_reference: workspaceId,
       payer_email: payerEmail,
       back_url: `${BASE_URL}/app/obrigado`,
       status: "pending",
-      auto_recurring: recurring(choice, startDate),
+      auto_recurring: recurring(choice, startDate, charge),
     }),
   });
 }
@@ -86,6 +91,13 @@ export const updatePreapprovalCard = (id: string, cardToken: string, reactivate 
   mp<Preapproval>(`/preapproval/${id}`, {
     method: "PUT",
     body: JSON.stringify({ card_token_id: cardToken, ...(reactivate ? { status: "authorized" } : {}) }),
+  });
+
+// Muda o valor das próximas cobranças (fim do desconto da oferta: volta ao preço cheio).
+export const updatePreapprovalAmount = (id: string, amount: number) =>
+  mp<Preapproval>(`/preapproval/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({ auto_recurring: { transaction_amount: amount, currency_id: "BRL" } }),
   });
 
 // Mensagem para o cliente quando o Mercado Pago recusa o cartão ao criar/alterar a assinatura.

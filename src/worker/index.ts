@@ -5,6 +5,7 @@ import { expireEndedSubscriptions, expireTrials, resyncSubscriptions, sendTrialR
 import { expirePixPeriods, resyncPixPayments, sendPixReminders } from "../lib/pix";
 import { db } from "../lib/db";
 import { cleanupMedia } from "../lib/media";
+import { collectAllInsights } from "../lib/insights/collect";
 import { env } from "../lib/env";
 import { AI_QUEUE, JOB_ATTEMPTS, PUBLISH_QUEUE, redis, type AiJob, type PublishJob } from "../lib/queue";
 import { failStuckCreations, processAiCreation } from "../lib/ai-studio";
@@ -61,5 +62,10 @@ const expire = async () => {
 expire();
 const expireTimer = setInterval(expire, 60 * 60_000);
 
+// Insights: métricas das contas e das publicações a cada 6 horas (a primeira, 2 min após subir).
+const insights = () => run("contas com métricas atualizadas", () => collectAllInsights());
+const insightsFirst = setTimeout(insights, 2 * 60_000);
+const insightsTimer = setInterval(insights, 6 * 60 * 60_000);
+
 for (const sig of ["SIGINT", "SIGTERM"] as const)
-  process.on(sig, async () => { clearInterval(expireTimer); mediaServer.close(); await worker.close(); await aiWorker.close(); await db.$disconnect(); process.exit(0); });
+  process.on(sig, async () => { clearInterval(expireTimer); clearTimeout(insightsFirst); clearInterval(insightsTimer); mediaServer.close(); await worker.close(); await aiWorker.close(); await db.$disconnect(); process.exit(0); });

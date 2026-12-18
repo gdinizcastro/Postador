@@ -73,6 +73,7 @@ export default async function ContaPage({ searchParams }: PageProps<"/app/conta"
           <Row label="Plano">
             {limitsOf(workspace).label}
             {isPro && sub && active ? ` ${CYCLE_LABEL[sub.cycle]} · ${formatBRL(priceOf(sub.tier, sub.cycle))}/${sub.cycle === "YEARLY" ? "ano" : "mês"}` : ""}
+            {active && sub.promoMonths > 0 && <span className="block text-xs text-black/55">Com a oferta: {sub.promoMonths === 1 ? "1ª cobrança" : `${sub.promoMonths} primeiras cobranças`} com desconto</span>}
           </Row>
           {owner && isPro && <p className="mt-2 text-sm"><Link href="/app/plano" className="text-brand underline">Trocar de plano ou passar para o anual (2 meses grátis)</Link></p>}
           {byPix && pixUntil && (

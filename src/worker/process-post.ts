@@ -4,6 +4,7 @@ import { releaseMedia } from "../lib/media";
 import { dropLocalCopy, localCopy } from "../lib/storage";
 import { enqueuePost, publishQueue } from "../lib/queue";
 import { loadAccount, mediaFile, publishTo } from "../lib/social";
+import { isAuthError, markNeedsReconnect, reconnectMessage } from "../lib/social/reconnect";
 import { prepareInstagramImage } from "../lib/social/instagram-image";
 import type { PublishOptions } from "../lib/social/types";
 import { isActivePlan } from "../lib/plans";
@@ -65,12 +66,21 @@ export async function processPost(postId: string, opts: { lastAttempt: boolean }
         await ig?.cleanup();
       }
       await db.postTarget.update({ where: { id: t.id }, data: {
-        status: "PUBLISHED", result: r.message, url: r.url ?? null, error: null,
+        status: "PUBLISHED", result: r.message, url: r.url ?? null, externalPostId: r.externalId ?? null, error: null,
         publishedAt: new Date(), attempts: { increment: 1 } } });
     } catch (e) {
+      const message = (e as Error).message ?? "";
+      // Token recusado pela rede: tentar de novo não adianta; a pessoa precisa reconectar a conta.
+      if (isAuthError(message)) {
+        await markNeedsReconnect(t.socialAccountId);
+        await db.postTarget.update({ where: { id: t.id }, data: {
+          status: "FAILED", error: `${reconnectMessage(t.socialAccount.platform)} Depois clique em Tentar de novo.`,
+          attempts: { increment: 1 } } });
+        return;
+      }
       await db.postTarget.update({ where: { id: t.id }, data: {
-        status: opts.lastAttempt || isPermanentError((e as Error).message ?? "") ? "FAILED" : "PENDING",
-        error: (e as Error).message || "Erro desconhecido", attempts: { increment: 1 } } });
+        status: opts.lastAttempt || isPermanentError(message) ? "FAILED" : "PENDING",
+        error: message || "Erro desconhecido", attempts: { increment: 1 } } });
     }
   }));
   } finally {

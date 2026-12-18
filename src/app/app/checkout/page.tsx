@@ -10,6 +10,7 @@ import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { pixPeriodStart } from "@/lib/pix";
 import { CYCLE_LABEL, CYCLE_MONTHS, TIERS, cycleSlug, formatBRL, parseCycle, parseTier, priceOf, tierSlug, yearlySavings } from "@/lib/plans";
+import { activePromo, promoPrice } from "@/lib/promo";
 import { requireWorkspace } from "@/lib/session";
 import { payWithPix, subscribeProWithCard, subscribeProWithMpAccount } from "../plano/actions";
 
@@ -44,7 +45,7 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/app/che
   if (active && sub.tier === choice.tier && sub.cycle === choice.cycle) redirect("/app/conta");
 
   const pro = TIERS[choice.tier];
-  const price = priceOf(choice.tier, choice.cycle);
+  const fullPrice = priceOf(choice.tier, choice.cycle);
   const months = CYCLE_MONTHS[choice.cycle];
   const yearly = choice.cycle === "YEARLY";
   const now = new Date();
@@ -61,12 +62,25 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/app/che
   const qs = (extra: Record<string, string> = {}) =>
     `/app/checkout?${new URLSearchParams({ plano: tierSlug(choice.tier), ciclo: cycleSlug(choice.cycle), ...extra })}`;
   const switching = active && sub;
+  // Oferta com desconto (página de anúncios): só no Pro mensal; vale no cartão (meses seguidos) e no Pix (mês a mês).
+  const promo = choice.tier === "PRO" && choice.cycle === "MONTHLY" ? activePromo(workspace) : null;
+  const price = promo ? promoPrice(promo) : fullPrice;
+  const promoMonths = promo ? (promo.monthsLeft === 1 ? "no 1º mês" : `nos ${promo.monthsLeft} primeiros meses`) : "";
 
   return (
     <div className="max-w-5xl">
       <Link href="/app/plano" className="text-sm text-black/55 hover:text-black">← Voltar aos planos</Link>
       <h1 className="mt-3 text-2xl font-semibold">{switching ? "Trocar de plano" : "Finalizar assinatura"}</h1>
       <Flash erro={q.erro} />
+      {promo && (
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-[#FF4D1A] px-5 py-4 text-white">
+          <span className="rounded-lg bg-white px-2.5 py-1 text-sm font-black text-[#FF4D1A]">-{promo.percentOff}%</span>
+          <p className="font-bold">
+            Oferta ativada: {formatBRL(price)}/mês {promoMonths}
+            {pix ? " pagos com Pix" : ""}. Depois, {formatBRL(fullPrice)}/mês.
+          </p>
+        </div>
+      )}
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         {/* Resumo da compra */}
@@ -95,7 +109,14 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/app/che
 
           <div className="mt-4 divide-y divide-black/5">
             <Line label="Plano">{pro.label} {CYCLE_LABEL[choice.cycle]}</Line>
-            <Line label="Valor">{formatBRL(price)}/{yearly ? "ano" : "mês"}</Line>
+            {promo ? (
+              <>
+                <Line label="Valor"><s className="mr-1.5 text-black/40">{formatBRL(fullPrice)}</s>{formatBRL(price)}/mês</Line>
+                <Line label="Oferta">{promo.percentOff}% off {promoMonths}{pix ? " (1 mês por Pix)" : `, depois ${formatBRL(fullPrice)}/mês`}</Line>
+              </>
+            ) : (
+              <Line label="Valor">{formatBRL(price)}/{yearly ? "ano" : "mês"}</Line>
+            )}
             {yearly && <Line label="Economia">{formatBRL(yearlySavings(choice.tier))} (12 meses pelo preço de 10)</Line>}
             <Line label="Forma de pagamento">{pix ? "Pix" : "Cartão de crédito"}</Line>
             <Line label="Prazo contratado">

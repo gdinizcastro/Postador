@@ -7,6 +7,7 @@ import { BillingError, carryOver, DEFAULT_CHOICE, planFor, type PlanChoice } fro
 import { createPixPayment, getPayment, type MpPayment } from "./mercadopago";
 import { onPixPaid, onPixRenewalDue, onPlanChanged } from "./notify";
 import { CYCLE_MONTHS, priceOf, TIERS } from "./plans";
+import { activePromo, promoPrice } from "./promo";
 import type { PixStatus, PlanTier } from "@/generated/prisma/enums";
 
 export const PIX_PREFIX = "pix:"; // external_reference = "pix:<id da cobrança>"
@@ -33,27 +34,32 @@ export const pixDescription = (c: PlanChoice) =>
 // Gera (ou reaproveita, se ainda vale e é do mesmo plano) a cobrança Pix do plano escolhido.
 export async function createPixCharge(workspaceId: string, payer: { email: string; name?: string | null }, now = new Date(), choice: PlanChoice = DEFAULT_CHOICE) {
   const months = CYCLE_MONTHS[choice.cycle];
-  const sub = await db.subscription.findUnique({ where: { workspaceId } });
+  const ws = await db.workspace.findUniqueOrThrow({ where: { id: workspaceId }, include: { subscription: true } });
+  const sub = ws.subscription;
   if (sub?.status === "AUTHORIZED")
     throw new BillingError("Você já tem a assinatura no cartão, que renova sozinha. Para pagar com Pix, cancele a do cartão em Meus dados.");
   const open = await db.pixPayment.findFirst({
     where: { workspaceId, status: "PENDING", tier: choice.tier, months, expiresAt: { gt: new Date(now.getTime() + 10 * 60_000) } },
     orderBy: { createdAt: "desc" },
   });
-  if (open) return open;
+  // Oferta com desconto: cada mês pago com Pix gasta 1 mês da oferta (descontado quando o Pix é pago).
+  // A oferta (50% off nos primeiros meses) só vale para o Pro mensal.
+  const promo = choice.tier === "PRO" && choice.cycle === "MONTHLY" ? activePromo(ws) : null;
+  // Uma cobrança aberta só é reaproveitada se o valor ainda está certo (com ou sem a oferta).
+  if (open && open.promo === !!promo) return open;
 
   const id = crypto.randomUUID();
-  const amount = priceOf(choice.tier, choice.cycle);
+  const amount = promo ? promoPrice(promo) : priceOf(choice.tier, choice.cycle);
   const expiresAt = new Date(now.getTime() + PIX_EXPIRES_MIN * 60_000);
   const p = await createPixPayment({
-    amount, description: pixDescription(choice), email: payer.email,
+    amount, description: `${pixDescription(choice)}${promo ? ` (${promo.percentOff}% off)` : ""}`, email: payer.email,
     firstName: payer.name?.split(" ")[0], externalReference: `${PIX_PREFIX}${id}`, expiresAt, idempotencyKey: id,
   });
   const t = p.point_of_interaction?.transaction_data;
   if (!t?.qr_code || !t.qr_code_base64) throw new Error("Mercado Pago não devolveu o QR Code do Pix");
   return db.pixPayment.create({
     data: {
-      id, workspaceId, externalId: String(p.id), amountCents: Math.round(amount * 100), months, tier: choice.tier,
+      id, workspaceId, externalId: String(p.id), amountCents: Math.round(amount * 100), months, tier: choice.tier, promo: !!promo,
       qrCode: t.qr_code, qrCodeBase64: t.qr_code_base64, ticketUrl: t.ticket_url ?? null, expiresAt,
     },
   });
@@ -82,7 +88,10 @@ export async function applyPixPayment(p: MpPayment, now = new Date()) {
   const periodEnd = addMonths(start, pix.months);
   const [updated] = await db.$transaction([
     db.pixPayment.update({ where: { id: pix.id }, data: { status: "APPROVED", paidAt: now, periodEnd } }),
-    db.workspace.update({ where: { id: ws.id }, data: { plan: "PRO", tier: pix.tier, pixPaidUntil: periodEnd } }),
+    db.workspace.update({
+      where: { id: ws.id },
+      data: { plan: "PRO", tier: pix.tier, pixPaidUntil: periodEnd, ...(pix.promo && ws.promoMonthsLeft > 0 ? { promoMonthsLeft: { decrement: 1 } } : {}) },
+    }),
   ]);
   await onPixPaid(ws.id, ws.plan, periodEnd, pix.tier, pix.amountCents / 100);
   return updated;

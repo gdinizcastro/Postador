@@ -4,16 +4,20 @@ import { withQuery } from "@/lib/action-result";
 import { limitsOf } from "@/lib/plans";
 import { createOAuthState } from "@/lib/oauth-state";
 import { getProvider, newPkceVerifier } from "@/lib/social/providers";
+import { db } from "@/lib/db";
 import { getActiveCompany, requireWorkspace } from "@/lib/session";
 
 // Inicia a conexão de uma rede na empresa ativa: /api/connect/meta | tiktok | x
-export async function GET(_req: NextRequest, ctx: RouteContext<"/api/connect/[platform]">) {
+// ?empresa=<id> conecta numa empresa específica (botão "Reconectar" de uma conta expirada).
+export async function GET(req: NextRequest, ctx: RouteContext<"/api/connect/[platform]">) {
   const { platform } = await ctx.params;
   const provider = getProvider(platform);
   if (!provider) redirect(withQuery("/app/contas", { erro: "Rede desconhecida." }));
 
   const { workspace } = await requireWorkspace();
-  const company = await getActiveCompany(workspace.id);
+  const empresa = req.nextUrl.searchParams.get("empresa");
+  const company = (empresa && await db.company.findFirst({ where: { id: empresa, workspaceId: workspace.id } }))
+    || await getActiveCompany(workspace.id);
   if (!company) redirect("/app/empresas?primeira=1");
 
   const plan = limitsOf(workspace);

@@ -70,7 +70,7 @@ export async function listAccounts(workspaceId: string, companyId: string) {
     orderBy: [{ platform: "asc" }, { name: "asc" }],
     // Nunca devolve os tokens para a interface.
     select: { id: true, platform: true, name: true, subtitle: true, externalId: true, expiresAt: true, createdAt: true,
-      destinationId: true, destinationName: true },
+      destinationId: true, destinationName: true, needsReconnect: true, companyId: true },
   });
 }
 

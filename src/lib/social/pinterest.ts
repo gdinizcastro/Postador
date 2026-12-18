@@ -14,7 +14,7 @@ export const PINTEREST_DESCRIPTION_MAX = 800;
 export const DEFAULT_BOARD_NAME = "Postador";
 
 export const pinterestSandbox = () => env.PINTEREST_SANDBOX !== "false";
-const api = () => (pinterestSandbox() ? "https://api-sandbox.pinterest.com/v5" : "https://api.pinterest.com/v5");
+export const pinterestApi = () => (pinterestSandbox() ? "https://api-sandbox.pinterest.com/v5" : "https://api.pinterest.com/v5");
 const redirectUri = () => `${BASE_URL}/api/connect/pinterest/callback`;
 export const pinterestConfigured = () => Boolean(env.PINTEREST_APP_ID && env.PINTEREST_APP_SECRET);
 
@@ -35,7 +35,7 @@ const tokens = (t: TokenResponse) => ({
 });
 
 async function tokenRequest(body: Record<string, string>): Promise<TokenResponse> {
-  return jfetch(`${api()}/oauth/token`, {
+  return jfetch(`${pinterestApi()}/oauth/token`, {
     method: "POST",
     headers: { Authorization: basic(), "Content-Type": "application/x-www-form-urlencoded" },
     body: form(body),
@@ -51,7 +51,7 @@ export async function listPinterestBoards(accessToken: string): Promise<Pinteres
   const boards: PinterestBoard[] = [];
   let bookmark: string | undefined;
   for (let page = 0; page < 20; page++) {
-    const r = await jfetch(`${api()}/boards?${form({ page_size: "100", ...(bookmark ? { bookmark } : {}) })}`, { headers: auth(accessToken) });
+    const r = await jfetch(`${pinterestApi()}/boards?${form({ page_size: "100", ...(bookmark ? { bookmark } : {}) })}`, { headers: auth(accessToken) });
     for (const b of r.items ?? []) boards.push({ id: String(b.id), name: b.name, privacy: b.privacy });
     bookmark = r.bookmark || undefined;
     if (!bookmark) break;
@@ -60,7 +60,7 @@ export async function listPinterestBoards(accessToken: string): Promise<Pinteres
 }
 
 async function createBoard(accessToken: string, name: string): Promise<PinterestBoard> {
-  const b = await jfetch(`${api()}/boards`, {
+  const b = await jfetch(`${pinterestApi()}/boards`, {
     method: "POST", headers: { ...auth(accessToken), "Content-Type": "application/json" },
     body: JSON.stringify({ name, privacy: "PUBLIC" }),
   });
@@ -69,7 +69,7 @@ async function createBoard(accessToken: string, name: string): Promise<Pinterest
 
 export async function pinterestCallback(code: string): Promise<DiscoveredAccount[]> {
   const t = tokens(await tokenRequest({ grant_type: "authorization_code", code, redirect_uri: redirectUri() }));
-  const me = await jfetch(`${api()}/user_account`, { headers: auth(t.accessToken) });
+  const me = await jfetch(`${pinterestApi()}/user_account`, { headers: auth(t.accessToken) });
   if (me.account_type && me.account_type !== "BUSINESS")
     throw new Error("A conta do Pinterest precisa ser Business (no Pinterest: Configurações › Configurações da conta › Converter para conta comercial).");
   // Pasta padrão: a primeira pública; sem nenhuma, cria a pasta "Postador". Dá para trocar em Contas.
@@ -115,7 +115,7 @@ const HINTS: [RegExp, string][] = [
 ];
 
 async function uploadVideo(acc: ConnectedAccount, media: MediaFile): Promise<string> {
-  const reg = await jfetch(`${api()}/media`, {
+  const reg = await jfetch(`${pinterestApi()}/media`, {
     method: "POST", headers: { ...auth(acc.accessToken), "Content-Type": "application/json" },
     body: JSON.stringify({ media_type: "video" }),
   });
@@ -126,7 +126,7 @@ async function uploadVideo(acc: ConnectedAccount, media: MediaFile): Promise<str
   const up = await fetch(reg.upload_url, { method: "POST", body: fd });
   if (!up.ok) throw new Error(`Falha ao enviar o vídeo ao Pinterest (HTTP ${up.status}).`);
   for (let i = 0; i < 60; i++) {
-    const s = await jfetch(`${api()}/media/${reg.media_id}`, { headers: auth(acc.accessToken) });
+    const s = await jfetch(`${pinterestApi()}/media/${reg.media_id}`, { headers: auth(acc.accessToken) });
     if (s.status === "succeeded") return String(reg.media_id);
     if (s.status === "failed") throw new Error("O Pinterest não conseguiu processar o vídeo.");
     await sleep(5000);
@@ -144,13 +144,14 @@ export async function publishPinterest(acc: ConnectedAccount, media: MediaFile, 
       ? { source_type: "video_id", media_id: await uploadVideo(acc, media), cover_image_key_frame_time: 1 }
       : { source_type: "image_url", url: media.url };
     const link = firstLink(caption);
-    const pin = await jfetch(`${api()}/pins`, {
+    const pin = await jfetch(`${pinterestApi()}/pins`, {
       method: "POST", headers: { ...auth(acc.accessToken), "Content-Type": "application/json" },
       body: JSON.stringify({ board_id: acc.destinationId, title, description, ...(link ? { link } : {}), media_source }),
     });
     return {
       message: `Pin criado no Pinterest (id ${pin.id})${pinterestSandbox() ? " no Sandbox, visível só para você" : ""}`,
       url: pinterestSandbox() ? undefined : `https://www.pinterest.com/pin/${pin.id}/`,
+      externalId: String(pin.id),
     };
   } catch (e) {
     const msg = (e as Error).message;
