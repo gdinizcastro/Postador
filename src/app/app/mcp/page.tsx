@@ -23,7 +23,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 export default async function McpPage({ searchParams }: PageProps<"/app/mcp">) {
   const { user, workspace } = await requireWorkspace();
   const q = await searchParams;
-  const allowed = mcpAllowed(workspace.plan, user.email);
+  const allowed = mcpAllowed(workspace, user.email);
   const [tokens, clients] = await Promise.all([listMcpTokens(user.id), listAuthorizedClients(user.id)]);
 
   return (

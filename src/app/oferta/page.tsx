@@ -7,7 +7,7 @@ import { IconBuilding, IconCalendar, IconCheck, IconClock, IconLayers, IconLock,
 import { ACTIVE_PLATFORMS, networksText } from "@/lib/features";
 import { PLATFORM_LABEL } from "@/lib/format";
 import { LEGAL } from "@/lib/legal";
-import { formatBRL, PLANS, TRIAL_DAYS } from "@/lib/plans";
+import { formatBRL, TIERS, TRIAL_DAYS } from "@/lib/plans";
 import { ADS_PROMO, promoPrice } from "@/lib/promo";
 import type { Platform } from "@/generated/prisma/enums";
 
@@ -51,14 +51,14 @@ function Cta({ children = "QUERO MEU DESCONTO", className = "" }: { children?: R
 }
 
 function PriceBox({ dark = false }: { dark?: boolean }) {
-  const full = PLANS.PRO.priceBRL;
+  const full = TIERS.PRO.priceBRL;
   const promo = promoPrice(ADS_PROMO);
   return (
     <div className={`relative rounded-3xl p-7 ${dark ? "bg-white text-ink" : "bg-night text-white"} shadow-[0_30px_70px_rgba(0,0,0,.35)]`}>
       <span className="anim-wiggle absolute -right-3 -top-5 rounded-2xl px-4 py-2 text-lg font-black text-white shadow-lg" style={{ background: HOT }}>
         -{ADS_PROMO.percentOff}%
       </span>
-      <p className={`text-sm font-extrabold tracking-[.14em] ${dark ? "text-brand" : "text-[#8DB8FA]"}`}>PLANO {PLANS.PRO.label.toUpperCase()}</p>
+      <p className={`text-sm font-extrabold tracking-[.14em] ${dark ? "text-brand" : "text-[#8DB8FA]"}`}>PLANO {TIERS.PRO.label.toUpperCase()}</p>
       <p className="mt-3 text-lg">
         <span className={`line-through ${dark ? "text-black/40" : "text-white/45"}`}>de {formatBRL(full)}/mês</span>
       </p>
@@ -70,7 +70,7 @@ function PriceBox({ dark = false }: { dark?: boolean }) {
       <ul className={`mt-5 space-y-2.5 text-[15px] ${dark ? "text-black/75" : "text-white/85"}`}>
         {[
           `${TRIAL_DAYS.PRO} dias grátis antes de pagar qualquer coisa`,
-          `${PLANS.PRO.maxCompanies} empresas e contas de redes ilimitadas`,
+          `${TIERS.PRO.maxCompanies} empresas e contas de redes ilimitadas`,
           "Agendamentos ilimitados",
           "Legendas com IA",
           "Cancele quando quiser, sem multa",
@@ -120,8 +120,8 @@ export default function OfertaPage() {
                 <span style={{ color: HOT }}>Pague metade.</span>
               </h1>
               <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/80 md:text-xl">
-                Teste o Postador {PLANS.PRO.label} <strong className="text-white">grátis por {TRIAL_DAYS.PRO} dias</strong>, sem cartão.
-                Gostou? Os {ADS_PROMO.months} primeiros meses saem por <strong className="text-white">{formatBRL(promo)}/mês</strong> em vez de {formatBRL(PLANS.PRO.priceBRL)}.
+                Teste o Postador {TIERS.PRO.label} <strong className="text-white">grátis por {TRIAL_DAYS.PRO} dias</strong>, sem cartão.
+                Gostou? Os {ADS_PROMO.months} primeiros meses saem por <strong className="text-white">{formatBRL(promo)}/mês</strong> em vez de {formatBRL(TIERS.PRO.priceBRL)}.
               </p>
               <div className="mt-9">
                 <Cta>QUERO {TRIAL_DAYS.PRO} DIAS GRÁTIS + {ADS_PROMO.percentOff}% OFF</Cta>
@@ -155,14 +155,14 @@ export default function OfertaPage() {
                 <span className="flex size-12 flex-none items-center justify-center rounded-2xl bg-brand text-xl font-black text-white">1</span>
                 <div>
                   <p className="text-xl font-extrabold">{TRIAL_DAYS.PRO} dias grátis, sem cartão</p>
-                  <p className="mt-1 text-black/65">Use tudo do {PLANS.PRO.label}. Nada é cobrado sozinho no fim do teste.</p>
+                  <p className="mt-1 text-black/65">Use tudo do {TIERS.PRO.label}. Nada é cobrado sozinho no fim do teste.</p>
                 </div>
               </li>
               <li className="flex gap-4">
                 <span className="flex size-12 flex-none items-center justify-center rounded-2xl text-xl font-black text-white" style={{ background: HOT }}>2</span>
                 <div>
                   <p className="text-xl font-extrabold">{ADS_PROMO.percentOff}% OFF nos {ADS_PROMO.months} primeiros meses</p>
-                  <p className="mt-1 text-black/65">Ao assinar, você paga {formatBRL(promo)}/mês por {ADS_PROMO.months} meses, no cartão ou no Pix. Depois, o preço normal de {formatBRL(PLANS.PRO.priceBRL)}/mês.</p>
+                  <p className="mt-1 text-black/65">Ao assinar, você paga {formatBRL(promo)}/mês por {ADS_PROMO.months} meses, no cartão ou no Pix. Depois, o preço normal de {formatBRL(TIERS.PRO.priceBRL)}/mês.</p>
                 </div>
               </li>
             </ol>
@@ -256,14 +256,14 @@ export default function OfertaPage() {
             <h2 className="mt-5 text-3xl font-black tracking-tight">Risco zero para você</h2>
             <p className="mt-3 leading-relaxed text-black/70">
               Você testa {TRIAL_DAYS.PRO} dias sem cadastrar cartão. Se não gostar, é só não assinar: nada é cobrado.
-              Se assinar, cancela quando quiser, sem multa, e continua no {PLANS.PRO.label} até o fim do mês pago.
+              Se assinar, cancela quando quiser, sem multa, e continua no {TIERS.PRO.label} até o fim do mês pago.
             </p>
           </div>
           <div className="flex flex-col gap-3">
             {[
               { q: "Como eu ganho o desconto?", a: `Clique em um dos botões desta página e crie sua conta. A oferta fica guardada nela: quando você assinar, os ${ADS_PROMO.months} primeiros meses saem com ${ADS_PROMO.percentOff}% de desconto.` },
               { q: "Preciso pagar para testar?", a: `Não. O teste de ${TRIAL_DAYS.PRO} dias é sem cartão. Se você assinar durante o teste, a primeira cobrança só acontece quando o teste acabar.` },
-              { q: "E depois dos 3 meses?", a: `O ${PLANS.PRO.label} volta ao preço normal de ${formatBRL(PLANS.PRO.priceBRL)}/mês. Sem fidelidade: você pode cancelar a qualquer momento.` },
+              { q: "E depois dos 3 meses?", a: `O ${TIERS.PRO.label} volta ao preço normal de ${formatBRL(TIERS.PRO.priceBRL)}/mês. Sem fidelidade: você pode cancelar a qualquer momento.` },
               { q: "Posso pagar com Pix?", a: `Sim. No Pix você paga um mês por vez, e cada um dos ${ADS_PROMO.months} primeiros meses sai por ${formatBRL(promo)}.` },
               { q: "O Instagram precisa ser conta profissional?", a: "Sim. A Meta só permite publicar por aplicativos em contas profissionais (Criador ou Empresa) ligadas a uma Página do Facebook." },
             ].map((f, i) => (

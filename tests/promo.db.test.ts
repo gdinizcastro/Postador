@@ -5,7 +5,7 @@ import { applyPreapproval, subscribeWithCard } from "@/lib/billing";
 import { db } from "@/lib/db";
 import type { MpPayment, Preapproval } from "@/lib/mercadopago";
 import { applyPixPayment, createPixCharge } from "@/lib/pix";
-import { PLANS } from "@/lib/plans";
+import { TIERS } from "@/lib/plans";
 import { ADS_PROMO, activePromo, claimPromo, findPromo, promoPrice } from "@/lib/promo";
 import { cleanup, mockFetch, restoreFetch, seedWorkspace } from "./helpers";
 
@@ -73,7 +73,7 @@ test("oferta no cartão: assinatura sai com 50% e volta ao preço cheio depois d
   calls = mockFetch([[/\/preapproval\/[^/]+-promo$/, (_u, init) => { put = JSON.parse(String(init?.body)); return pre(workspace.id); }]]);
   await applyPreapproval(pre(workspace.id, { summarized: { charged_quantity: 3 } }));
   assert.equal(calls[0].method, "PUT");
-  assert.deepEqual(put, { auto_recurring: { transaction_amount: PLANS.PRO.priceBRL, currency_id: "BRL" } });
+  assert.deepEqual(put, { auto_recurring: { transaction_amount: TIERS.PRO.priceBRL, currency_id: "BRL" } });
   s = await sub(workspace.id);
   assert.equal(s.promoMonths, 0);
   assert.equal(s.promoFullPriceAt, null);
@@ -117,6 +117,6 @@ test("oferta no Pix: cada mês pago gasta 1 mês da oferta; depois volta ao pre�
   assert.equal((await ws(workspace.id)).promoMonthsLeft, 0);
 
   const next = await createPixCharge(workspace.id, { email: user.email });
-  assert.equal(amounts[1], PLANS.PRO.priceBRL);
+  assert.equal(amounts[1], TIERS.PRO.priceBRL);
   assert.equal(next.promo, false);
 });

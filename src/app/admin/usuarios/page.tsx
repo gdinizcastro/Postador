@@ -3,7 +3,7 @@ import { Flash } from "@/components/Flash";
 import { listUsers } from "@/lib/admin";
 import { requireAdmin } from "@/lib/admin-session";
 import { formatDateTime } from "@/lib/format";
-import { PLANS } from "@/lib/plans";
+import { limitsOf } from "@/lib/plans";
 import { createUserAction } from "../actions";
 
 export const metadata = { title: "Usuários" };
@@ -55,7 +55,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
                     {u.banned && <span className="mt-1 inline-block rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">Suspenso</span>}
                   </td>
                   <td className="px-4 py-3">
-                    {ws ? PLANS[ws.plan].label : "—"}
+                    {ws ? limitsOf(ws).label : "—"}
                     {ws?.subscription?.status === "AUTHORIZED" && <span className="block text-xs text-black/50">cartão ativo</span>}
                     {ws?.plan === "TRIAL" && ws.trialEndsAt && <span className="block text-xs text-black/50">até {formatDateTime(ws.trialEndsAt).slice(0, 10)}</span>}
                   </td>

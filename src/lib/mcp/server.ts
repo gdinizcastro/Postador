@@ -7,7 +7,7 @@ import { BASE_URL } from "../env";
 import { countOpenPosts, LimitError } from "../limits";
 import { NotFoundError, listCompanies } from "../companies";
 import { createIdea } from "../ideas";
-import { PLANS } from "../plans";
+import { INACTIVE_LIMITS, PLAN_SELECT, limitsOf } from "../plans";
 import { cancelPost, createPost, PostError, reschedulePost, retryPost, updatePostCaption } from "../posts";
 import { MEDIA_TYPES, saveUpload } from "../media";
 import { Readable } from "node:stream";
@@ -45,8 +45,8 @@ export function parseWhen(raw?: string | null): Date {
 const fmtBR = (d: Date) => d.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
 
 async function workspacePlan(workspaceId: string) {
-  const ws = await db.workspace.findUniqueOrThrow({ where: { id: workspaceId }, select: { plan: true, trialEndsAt: true } });
-  return { ...ws, limits: PLANS[ws.plan] };
+  const ws = await db.workspace.findUniqueOrThrow({ where: { id: workspaceId }, select: { ...PLAN_SELECT, trialEndsAt: true } });
+  return { ...ws, limits: limitsOf(ws) };
 }
 
 async function postSummary(workspaceId: string, postId: string) {
@@ -150,7 +150,7 @@ export function buildMcpServer(ctx: McpContext) {
   }, ({ url, base64, tipo }) => run(ctx, async () => {
     const { limits } = await workspacePlan(ws);
     const maxBytes = limits.maxUploadMB * 1024 * 1024;
-    if (!limits.maxUploadMB) throw new LimitError(PLANS.INACTIVE.label + ": assine um plano para enviar arquivos.");
+    if (!limits.maxUploadMB) throw new LimitError(INACTIVE_LIMITS.label + ": assine um plano para enviar arquivos.");
     let media;
     if (url) media = await downloadToMedia({ workspaceId: ws, url, maxBytes, mime: tipo });
     else if (base64) {

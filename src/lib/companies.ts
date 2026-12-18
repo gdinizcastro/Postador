@@ -3,7 +3,7 @@
 // de outro workspace nunca é lida nem alterada (isolamento entre clientes).
 import { db } from "./db";
 import { assertCanCreateCompany, LimitError } from "./limits";
-import { PLANS, type PlanLimits } from "./plans";
+import { limitsOf, PLAN_SELECT, type PlanLimits } from "./plans";
 import { decrypt } from "./crypto";
 import { loadAccount, saveDiscoveredAccounts } from "./social";
 import { listPinterestBoards, type PinterestBoard } from "./social/pinterest";
@@ -135,12 +135,12 @@ export function selectAccountsWithinPlan(
 // Salva na empresa as contas que o usuário autorizou, respeitando o plano.
 export async function connectDiscoveredAccounts(workspaceId: string, companyId: string, found: DiscoveredAccount[]) {
   await getCompanyOrThrow(workspaceId, companyId);
-  const ws = await db.workspace.findUniqueOrThrow({ where: { id: workspaceId }, select: { plan: true } });
+  const ws = await db.workspace.findUniqueOrThrow({ where: { id: workspaceId }, select: PLAN_SELECT });
   const [count, existing] = await Promise.all([
     db.socialAccount.count({ where: { company: { workspaceId } } }),
     db.socialAccount.findMany({ where: { companyId }, select: { platform: true, externalId: true } }),
   ]);
-  const selection = selectAccountsWithinPlan(PLANS[ws.plan], count, new Set(existing.map(key)), found);
+  const selection = selectAccountsWithinPlan(limitsOf(ws), count, new Set(existing.map(key)), found);
   await saveDiscoveredAccounts(companyId, selection.accepted);
   return selection;
 }

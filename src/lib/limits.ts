@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { PLANS, isActivePlan } from "./plans";
+import { isActivePlan, limitsOf, PLAN_SELECT } from "./plans";
 import type { Platform } from "@/generated/prisma/enums";
 
 export class LimitError extends Error {
@@ -13,9 +13,9 @@ export const INACTIVE_MESSAGE = "Seu teste grátis ou sua assinatura terminou. A
 
 // Limites do plano; sem plano ativo, qualquer criação para aqui com uma mensagem clara.
 async function planOf(workspaceId: string) {
-  const ws = await db.workspace.findUniqueOrThrow({ where: { id: workspaceId }, select: { plan: true } });
+  const ws = await db.workspace.findUniqueOrThrow({ where: { id: workspaceId }, select: PLAN_SELECT });
   if (!isActivePlan(ws.plan)) throw new LimitError(INACTIVE_MESSAGE);
-  return PLANS[ws.plan];
+  return limitsOf(ws);
 }
 
 export async function assertActivePlan(workspaceId: string) {
@@ -26,7 +26,7 @@ export async function assertCanCreateCompany(workspaceId: string) {
   const plan = await planOf(workspaceId);
   const n = await db.company.count({ where: { workspaceId } });
   if (n >= plan.maxCompanies)
-    throw new LimitError(`O plano ${plan.label} permite até ${plan.maxCompanies} empresa(s). Faça upgrade para adicionar mais.`);
+    throw new LimitError(`O plano ${plan.label} permite até ${plan.maxCompanies} empresa(s). Assine um plano maior para adicionar mais.`);
 }
 
 export async function assertCanConnectAccount(workspaceId: string, platform: Platform, newCount = 1) {

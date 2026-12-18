@@ -5,7 +5,7 @@
 //   cobranças da oferta, o valor volta ao preço cheio (applyPreapproval / worker);
 // - Pix: cada mês pago com Pix gasta 1 mês da oferta.
 import { db } from "./db";
-import { PLANS } from "./plans";
+import { TIERS } from "./plans";
 
 export type Promo = { code: string; percentOff: number; months: number };
 
@@ -20,7 +20,7 @@ export const findPromo = (code: string | null | undefined): Promo | null =>
   (code && PROMOS[code.trim().toUpperCase()]) || null;
 
 const round2 = (v: number) => Math.round(v * 100) / 100;
-export const promoPrice = (promo: Promo, full = PLANS.PRO.priceBRL) => round2(full * (1 - promo.percentOff / 100));
+export const promoPrice = (promo: Promo, full = TIERS.PRO.priceBRL) => round2(full * (1 - promo.percentOff / 100));
 
 // Oferta que ainda vale para o workspace (tem meses de desconto sobrando).
 export function activePromo(ws: { promoCode: string | null; promoMonthsLeft: number }) {

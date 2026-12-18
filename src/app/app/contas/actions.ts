@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { userMessageOf, withQuery } from "@/lib/action-result";
 import { connectDiscoveredAccounts, disconnectAccount, setPinterestBoard } from "@/lib/companies";
-import { PLANS } from "@/lib/plans";
+import { limitsOf } from "@/lib/plans";
 import { blueskyLogin } from "@/lib/social/bluesky";
 import { getActiveCompany, requireWorkspace } from "@/lib/session";
 
@@ -20,7 +20,7 @@ export async function connectBlueskyAction(formData: FormData) {
   const { workspace } = await requireWorkspace();
   const company = await getActiveCompany(workspace.id);
   if (!company) redirect("/app/empresas?primeira=1");
-  const plan = PLANS[workspace.plan];
+  const plan = limitsOf(workspace);
   if (!plan.platforms.includes("BLUESKY"))
     redirect(withQuery("/app/contas", { erro: `Bluesky não está disponível no plano ${plan.label}.` }));
 

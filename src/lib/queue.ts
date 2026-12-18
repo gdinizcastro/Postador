@@ -49,3 +49,29 @@ export async function removePostJob(postId: string) {
   if (await job.isActive()) throw new Error("Esta publicação está sendo enviada agora. Aguarde terminar.");
   await job.remove();
 }
+
+// ---------- Estúdio de IA: vídeos e análises demoram (minutos), então rodam no worker ----------
+
+export const AI_QUEUE = "ai";
+export type AiJob = { creationId: string };
+
+let aiQueue: Queue<AiJob> | undefined;
+let aiConn: IORedis | undefined;
+export function aiStudioQueue() {
+  if (!aiQueue) {
+    aiConn = redis();
+    aiQueue = new Queue<AiJob>(AI_QUEUE, { connection: aiConn });
+  }
+  return aiQueue;
+}
+
+export async function enqueueAiCreation(creationId: string) {
+  // Uma tentativa só: se falhar, o uso não conta no limite e a pessoa pede de novo.
+  await aiStudioQueue().add("ai", { creationId }, { jobId: creationId, attempts: 1, removeOnComplete: 500, removeOnFail: 1000 });
+}
+
+export async function closeAiQueue() {
+  await aiQueue?.close();
+  aiConn?.disconnect();
+  aiQueue = aiConn = undefined;
+}

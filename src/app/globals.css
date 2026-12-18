@@ -107,3 +107,11 @@ html {
   .anim-pulse, .anim-fly, .anim-ok, .anim-bob, .anim-type, .anim-marquee { animation: none; }
   .anim-fly { display: none; }
 }
+
+/* Seletor Mensal/Anual dos planos (CycleSwitch, sem JavaScript) */
+.cycles:has(#ciclo-anual:checked) .cycle-m { display: none; }
+.cycles:not(:has(#ciclo-anual:checked)) .cycle-y { display: none; }
+.cycles:not(:has(#ciclo-anual:checked)) .cycle-pill-m,
+.cycles:has(#ciclo-anual:checked) .cycle-pill-y { background: #fff; color: #1f2328; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+.cycles:has(#ciclo-mensal:focus-visible) .cycle-pill-m,
+.cycles:has(#ciclo-anual:focus-visible) .cycle-pill-y { outline: 2px solid #0a6cf0; outline-offset: 2px; }

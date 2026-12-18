@@ -19,13 +19,15 @@ after(async () => {
 });
 
 test("MCP só para planos com mcp; administrador com plano ativo pode testar", () => {
-  assert.equal(mcpAllowed("PRO", "alguem@x.com"), false);
-  assert.equal(mcpAllowed("TRIAL", "alguem@x.com"), false);
+  assert.equal(mcpAllowed({ plan: "PRO" }, "alguem@x.com"), false);
+  assert.equal(mcpAllowed({ plan: "TRIAL" }, "alguem@x.com"), false);
+  assert.equal(mcpAllowed({ plan: "PRO", tier: "PRO_AI" }, "alguem@x.com"), true);
+  assert.equal(mcpAllowed({ plan: "TRIAL", aiTrialEndsAt: new Date(Date.now() + 86_400_000) }, "alguem@x.com"), true);
   const old = env.ADMIN_EMAILS;
   env.ADMIN_EMAILS = "dono@x.com";
   try {
-    assert.equal(mcpAllowed("PRO", "DONO@x.com"), true);
-    assert.equal(mcpAllowed("INACTIVE", "dono@x.com"), false);
+    assert.equal(mcpAllowed({ plan: "PRO" }, "DONO@x.com"), true);
+    assert.equal(mcpAllowed({ plan: "INACTIVE" }, "dono@x.com"), false);
   } finally {
     env.ADMIN_EMAILS = old;
   }

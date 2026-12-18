@@ -49,7 +49,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
 
       <section className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card label="Usuários" value={s.users.total} hint={`+${s.users.last7} em 7 dias · +${s.users.last30} em 30 dias`} />
-        <Card label="Clientes no Pro" value={s.paying.pro} hint={`${s.paying.card} no cartão · receita estimada ${formatBRL(s.paying.mrr)}/mês`} />
+        <Card label="Clientes pagantes" value={s.paying.pro} hint={`${s.paying.proAi} no Pro + IA · ${s.paying.card} no cartão · receita estimada ${formatBRL(s.paying.mrr)}/mês`} />
         <Card label="Em teste grátis" value={s.plans.TRIAL ?? 0} hint={`${s.plans.INACTIVE ?? 0} sem plano · ${s.users.banned} suspenso(s)`} />
         <Card label="Posts nos últimos 30 dias" value={Object.values(s.posts30).reduce((a, b) => a + b, 0)}
           hint={`${s.posts30.DONE ?? 0} publicados · ${(s.posts30.FAILED ?? 0) + (s.posts30.PARTIAL ?? 0)} com erro · ${s.posts30.SCHEDULED ?? 0} agendados`} />

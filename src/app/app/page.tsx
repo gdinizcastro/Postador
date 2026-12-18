@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { APP_TIMEZONE, PLATFORM_LABEL } from "@/lib/format";
 import { PlatformIcon } from "@/components/PlatformIcon";
 import { countOpenPosts, OPEN_POST_STATUSES } from "@/lib/limits";
-import { PLANS } from "@/lib/plans";
+import { limitsOf } from "@/lib/plans";
 import { getActiveCompany, requireWorkspace } from "@/lib/session";
 
 export const metadata = { title: "Painel" };
@@ -30,7 +30,7 @@ function monthStartBR() {
 
 export default async function Dashboard() {
   const { user, workspace } = await requireWorkspace();
-  const plan = PLANS[workspace.plan];
+  const plan = limitsOf(workspace);
   const company = await getActiveCompany(workspace.id);
   const inWorkspace = { company: { workspaceId: workspace.id } };
   const now = new Date();

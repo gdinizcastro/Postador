@@ -4,7 +4,7 @@ import { instagramFrame } from "@/lib/social/instagram-frame";
 import { allowedFormats, FORMAT_LABEL } from "@/lib/social/formats";
 import type { MetaFormat } from "@/lib/social/types";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createPostAction } from "@/app/app/publicacoes/actions";
 import type { Platform } from "@/generated/prisma/enums";
 import { PLATFORM_LABEL } from "@/lib/format";
@@ -20,8 +20,9 @@ type Company = { id: string; name: string; accounts: { id: string; platform: Pla
 const input = "w-full rounded-lg border border-black/15 px-3 py-2 outline-none focus:border-brand";
 const ACCEPT = "image/jpeg,image/png,video/mp4,video/quicktime,video/webm";
 
-export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, initialCaption, maxUploadMB, ai }: {
+export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, initialCaption, initialMedia, maxUploadMB, ai }: {
   companies: Company[]; initialCompanyId?: string; initialScheduledAt?: string; initialCaption?: string; maxUploadMB: number; ai: AiInfo;
+  initialMedia?: { url: string; mime: string; name: string }; // criação do estúdio de IA
 }) {
   const [companyId, setCompanyId] = useState(companies.find((c) => c.id === initialCompanyId)?.id ?? companies[0].id);
   const company = companies.find((c) => c.id === companyId)!;
@@ -47,6 +48,18 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, i
     setImageSize(null);
     setPreview(f ? URL.createObjectURL(f) : null);
   }
+
+  // Criação do estúdio de IA: baixa o arquivo e coloca como se tivesse sido escolhido.
+  useEffect(() => {
+    if (!initialMedia) return;
+    let cancelled = false;
+    fetch(initialMedia.url)
+      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
+      .then((b) => { if (!cancelled) pickFile(new File([b], initialMedia.name, { type: initialMedia.mime })); })
+      .catch(() => { if (!cancelled) setError("Não foi possível carregar a criação do estúdio de IA. Baixe e escolha o arquivo."); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só ao abrir a página
+  }, []);
 
   const chosen = company.accounts.filter((a) => selected.includes(a.id));
   // Menor limite de caracteres entre as redes escolhidas (o Bluesky conta emojis como 1, igual ao contador).

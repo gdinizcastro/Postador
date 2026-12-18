@@ -5,7 +5,7 @@ import { applyPreapproval, BillingError, expireEndedSubscriptions, subscribeWith
 import { db } from "@/lib/db";
 import { mpDate, type MpPayment, type Preapproval } from "@/lib/mercadopago";
 import { applyPixPayment, createPixCharge, expirePixPeriods, refreshPixPayment, sendPixReminders } from "@/lib/pix";
-import { PLANS } from "@/lib/plans";
+import { TIERS } from "@/lib/plans";
 import { cleanup, mockFetch, restoreFetch, seedWorkspace } from "./helpers";
 
 const DAY = 86_400_000;
@@ -49,7 +49,7 @@ test("gerar Pix: cria a cobrança no Mercado Pago com QR Code e reaproveita enqu
   const mp = mockPix();
   const pix = await createPixCharge(workspace.id, { email: user.email, name: "Maria Silva" });
   assert.equal(mp.bodies[0].payment_method_id, "pix");
-  assert.equal(mp.bodies[0].transaction_amount, PLANS.PRO.priceBRL);
+  assert.equal(mp.bodies[0].transaction_amount, TIERS.PRO.priceBRL);
   assert.equal(mp.bodies[0].external_reference, `pix:${pix.id}`);
   assert.deepEqual(mp.bodies[0].payer, { email: user.email, first_name: "Maria" });
   assert.equal(mp.headers[0]["X-Idempotency-Key"], pix.id);

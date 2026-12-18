@@ -5,7 +5,7 @@ import { Flash } from "@/components/Flash";
 import { daysLeft, refreshPendingSubscription } from "@/lib/billing";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
-import { PLANS, formatBRL } from "@/lib/plans";
+import { CYCLE_LABEL, formatBRL, limitsOf, priceOf, TIERS } from "@/lib/plans";
 import { requireWorkspace } from "@/lib/session";
 import { cancelPro, changeCardAction } from "../plano/actions";
 import { reportProblem } from "./actions";
@@ -37,14 +37,15 @@ export default async function ContaPage({ searchParams }: PageProps<"/app/conta"
   const ctx = await requireWorkspace();
   const { user, role } = ctx;
   const refreshed = await refreshPendingSubscription(ctx.workspace.id);
-  const plan = refreshed ?? ctx.workspace.plan;
+  const workspace = refreshed ? await db.workspace.findUniqueOrThrow({ where: { id: ctx.workspace.id } }) : ctx.workspace;
+  const plan = workspace.plan;
   const sub = await db.subscription.findUnique({ where: { workspaceId: ctx.workspace.id } });
   const q = await searchParams;
   const owner = role === "OWNER";
   const isPro = plan === "PRO";
   const active = sub?.status === "AUTHORIZED";
   const paused = sub?.status === "PAUSED";
-  const pixUntil = ctx.workspace.pixPaidUntil && ctx.workspace.pixPaidUntil > new Date() ? ctx.workspace.pixPaidUntil : null;
+  const pixUntil = workspace.pixPaidUntil && workspace.pixPaidUntil > new Date() ? workspace.pixPaidUntil : null;
   // Pro só por Pix (sem cartão ativo): mostra o vencimento e o botão de renovar.
   const byPix = isPro && !active && !paused && !!pixUntil;
   const paidUntil = isPro ? sub?.currentPeriodEnd ?? null : null;
@@ -70,17 +71,19 @@ export default async function ContaPage({ searchParams }: PageProps<"/app/conta"
 
         <Section title="Assinatura">
           <Row label="Plano">
-            {PLANS[plan].label}{isPro ? ` · ${formatBRL(PLANS.PRO.priceBRL)}/mês` : ""}
+            {limitsOf(workspace).label}
+            {isPro && sub && active ? ` ${CYCLE_LABEL[sub.cycle]} · ${formatBRL(priceOf(sub.tier, sub.cycle))}/${sub.cycle === "YEARLY" ? "ano" : "mês"}` : ""}
             {active && sub.promoMonths > 0 && <span className="block text-xs text-black/55">Com a oferta: {sub.promoMonths === 1 ? "1ª cobrança" : `${sub.promoMonths} primeiras cobranças`} com desconto</span>}
           </Row>
+          {owner && isPro && <p className="mt-2 text-sm"><Link href="/app/plano" className="text-brand underline">Trocar de plano ou passar para o anual (2 meses grátis)</Link></p>}
           {byPix && pixUntil && (
             <>
               <Row label="Forma de pagamento">Pix (sem renovação automática)</Row>
               <Row label="Pago até">{fmt(pixUntil)} ({daysLeft(pixUntil) === 1 ? "falta 1 dia" : `faltam ${daysLeft(pixUntil)} dias`})</Row>
               {owner && (
                 <div className="mt-4 flex flex-wrap items-center gap-3">
-                  <Link href="/app/checkout?metodo=pix" className="cta rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-dark">Renovar com Pix</Link>
-                  <Link href="/app/checkout" className="text-sm text-brand underline">Prefiro renovação automática no cartão</Link>
+                  <Link href={`/app/checkout?metodo=pix&plano=${workspace.tier === "PRO_AI" ? "pro-ia" : "pro"}`} className="cta rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-dark">Renovar com Pix</Link>
+                  <Link href={`/app/checkout?plano=${workspace.tier === "PRO_AI" ? "pro-ia" : "pro"}`} className="text-sm text-brand underline">Prefiro renovação automática no cartão</Link>
                 </div>
               )}
               <p className="mt-3 text-sm text-black/60">Mandamos um e-mail 3 dias antes de vencer. Renovando antes, o novo mês começa no vencimento.</p>
@@ -106,9 +109,9 @@ export default async function ContaPage({ searchParams }: PageProps<"/app/conta"
           {!isPro && (
             <p className="mt-4 text-sm text-black/60">
               {plan === "TRIAL"
-                ? <>Você está no teste grátis do Pro{ctx.workspace.trialEndsAt ? ` até ${fmt(ctx.workspace.trialEndsAt)}` : ""}, sem cartão. </>
+                ? <>Você está no {limitsOf(workspace).label}{workspace.trialEndsAt ? ` (teste até ${fmt(workspace.trialEndsAt)})` : ""}, sem cartão. </>
                 : <>Sua conta está sem plano. Nada foi apagado. </>}
-              <Link href="/app/plano" className="text-brand underline">Assinar o Pro</Link>
+              <Link href="/app/plano" className="text-brand underline">Ver os planos</Link>
             </p>
           )}
           {isPro && !active && !paused && !byPix && (
@@ -119,7 +122,7 @@ export default async function ContaPage({ searchParams }: PageProps<"/app/conta"
           )}
           {paused && (
             <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">
-              O Mercado Pago não conseguiu cobrar seu cartão. Troque a forma de pagamento para continuar no Pro.
+              O Mercado Pago não conseguiu cobrar seu cartão. Troque a forma de pagamento para continuar no {TIERS[workspace.tier].label}.
             </p>
           )}
 
@@ -129,7 +132,7 @@ export default async function ContaPage({ searchParams }: PageProps<"/app/conta"
                 <Reveal label="Trocar cartão de crédito">
                   <CardForm
                     publicKey={env.MERCADOPAGO_PUBLIC_KEY}
-                    amount={PLANS.PRO.priceBRL}
+                    amount={sub ? priceOf(sub.tier, sub.cycle) : TIERS.PRO.priceBRL}
                     email={user.email}
                     submitLabel="Salvar novo cartão"
                     action={changeCardAction}
@@ -140,7 +143,7 @@ export default async function ContaPage({ searchParams }: PageProps<"/app/conta"
               {active && (
                 <form action={cancelPro} className="border-t border-black/5 pt-5">
                   <p className="mb-3 text-sm text-black/60">
-                    Ao cancelar, você continua no Pro até {paidUntil ? fmt(paidUntil) : "o fim do período pago"} e não é cobrado de novo.
+                    Ao cancelar, você continua no {TIERS[workspace.tier].label} até {paidUntil ? fmt(paidUntil) : "o fim do período pago"} e não é cobrado de novo.
                     Depois, nada é apagado, mas as publicações param até você assinar de novo.
                   </p>
                   <button className="rounded-full border border-red-300 px-4 py-2 text-sm text-red-700 hover:bg-red-50">Cancelar assinatura</button>

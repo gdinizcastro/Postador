@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { normalizeCompanyName, selectAccountsWithinPlan } from "@/lib/companies";
 import { LimitError } from "@/lib/limits";
-import { PLANS } from "@/lib/plans";
+import { TIERS, TRIALS } from "@/lib/plans";
 import type { DiscoveredAccount } from "@/lib/social/types";
 
 const acc = (platform: DiscoveredAccount["platform"], externalId: string): DiscoveredAccount =>
   ({ platform, externalId, name: `${platform} ${externalId}`, accessToken: "t" });
 
 // Plano com limite de contas (hoje nenhum plano tem; a regra continua valendo se voltar a ter).
-const limited = { ...PLANS.TRIAL, maxSocialAccounts: 3 };
+const limited = { ...TRIALS.PRO, maxSocialAccounts: 3 };
 
 test("teste grátis recusa X e para no limite de contas", () => {
   const r = selectAccountsWithinPlan(limited, 1, new Set(), [
@@ -27,12 +27,12 @@ test("reconectar conta existente não conta no limite", () => {
 });
 
 test("Pro não tem limite de contas", () => {
-  const r = selectAccountsWithinPlan(PLANS.PRO, 500, new Set(), [acc("FACEBOOK", "1"), acc("INSTAGRAM", "2")]);
+  const r = selectAccountsWithinPlan(TIERS.PRO, 500, new Set(), [acc("FACEBOOK", "1"), acc("INSTAGRAM", "2")]);
   assert.equal(r.accepted.length, 2);
 });
 
 test("ignora contas repetidas na mesma resposta", () => {
-  const r = selectAccountsWithinPlan(PLANS.PRO, 0, new Set(), [acc("X", "1"), acc("X", "1")]);
+  const r = selectAccountsWithinPlan(TIERS.PRO, 0, new Set(), [acc("X", "1"), acc("X", "1")]);
   assert.equal(r.accepted.length, 1);
 });
 

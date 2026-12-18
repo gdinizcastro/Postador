@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
 import { withQuery } from "@/lib/action-result";
-import { PLANS } from "@/lib/plans";
+import { limitsOf } from "@/lib/plans";
 import { createOAuthState } from "@/lib/oauth-state";
 import { getProvider, newPkceVerifier } from "@/lib/social/providers";
 import { db } from "@/lib/db";
@@ -20,7 +20,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/connect/[pla
     || await getActiveCompany(workspace.id);
   if (!company) redirect("/app/empresas?primeira=1");
 
-  const plan = PLANS[workspace.plan];
+  const plan = limitsOf(workspace);
   if (!provider.platforms.some((p) => plan.platforms.includes(p)))
     redirect(withQuery("/app/contas", { erro: `${provider.label} não está disponível no plano ${plan.label}.` }));
   if (!provider.configured())

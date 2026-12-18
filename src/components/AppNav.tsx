@@ -10,6 +10,7 @@ const ITEMS = [
   { href: "/app/calendario", label: "Calendário", Icon: IconCalendar },
   { href: "/app/insights", label: "Insights", Icon: IconChart },
   { href: "/app/ideias", label: "Mural de ideias", Icon: IconNote },
+  { href: "/app/ia", label: "Estúdio de IA", Icon: IconSparkle },
   { href: "/app/contas", label: "Contas", Icon: IconLink },
   { href: "/app/empresas", label: "Empresas", Icon: IconBuilding },
   { href: "/app/mcp", label: "Conectar IA", Icon: IconSparkle },

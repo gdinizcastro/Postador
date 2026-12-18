@@ -15,7 +15,7 @@ export type CreateTokenState = { token?: string; erro?: string } | null;
 // Cria um token pessoal e devolve o valor só nesta resposta (não vai para a URL nem para o banco).
 export async function createTokenAction(_prev: CreateTokenState, formData: FormData): Promise<CreateTokenState> {
   const { user, workspace } = await requireWorkspace();
-  if (!mcpAllowed(workspace.plan, user.email)) return { erro: MCP_UPGRADE_MESSAGE };
+  if (!mcpAllowed(workspace, user.email)) return { erro: MCP_UPGRADE_MESSAGE };
   try {
     const t = await createMcpToken(user.id, workspace.id, formData.get("name"));
     revalidatePath(PAGE);

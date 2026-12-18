@@ -4,7 +4,7 @@ import { suggestedTimeForDay } from "@/lib/calendar";
 import { db } from "@/lib/db";
 import { aiConfigured, aiUsageThisMonth } from "@/lib/ai-captions";
 import { ACTIVE_PLATFORMS } from "@/lib/features";
-import { PLANS } from "@/lib/plans";
+import { limitsOf } from "@/lib/plans";
 import { getActiveCompany, requireWorkspace } from "@/lib/session";
 
 export const metadata = { title: "Nova publicação" };
@@ -19,6 +19,10 @@ export default async function NovaPublicacaoPage({ searchParams }: PageProps<"/a
   // Vindo do mural (?ideia=...): a ideia vira o rascunho da legenda, na empresa dela.
   const idea = typeof sp.ideia === "string"
     ? await db.idea.findFirst({ where: { id: sp.ideia, company: { workspaceId: workspace.id } }, select: { text: true, companyId: true } })
+    : null;
+  // Vindo do estúdio de IA (?midia=...): a imagem ou o vídeo criado já entra no post.
+  const media = typeof sp.midia === "string"
+    ? await db.media.findFirst({ where: { id: sp.midia, workspaceId: workspace.id, expiredAt: null }, select: { fileName: true, mime: true } })
     : null;
   const companies = await db.company.findMany({
     where: { workspaceId: workspace.id },
@@ -39,8 +43,9 @@ export default async function NovaPublicacaoPage({ searchParams }: PageProps<"/a
           companies={companies}
           initialCompanyId={idea?.companyId ?? (typeof empresa === "string" ? empresa : active?.id)}
           initialCaption={idea?.text}
+          initialMedia={media ? { url: `/media/${media.fileName}`, mime: media.mime, name: `criado-com-ia${media.mime === "video/mp4" ? ".mp4" : ".jpg"}` } : undefined}
           initialScheduledAt={initialScheduledAt}
-          maxUploadMB={PLANS[workspace.plan].maxUploadMB}
+          maxUploadMB={limitsOf(workspace).maxUploadMB}
           ai={{ enabled: aiConfigured(), used: aiUsage.used, limit: aiUsage.limit, plan: aiUsage.plan }}
         />
       )}
