@@ -31,6 +31,17 @@ export type CreatePostInput = {
   formats?: Partial<Record<"FACEBOOK" | "INSTAGRAM", MetaFormat>>;
 };
 
+// Limite de caracteres de cada rede (melhor avisar agora do que falhar na hora marcada).
+function assertCaptionFits(a: { platform: string; name: string }, text: string) {
+  if (a.platform === "X" && text.length > 280) throw new PostError(`O X aceita até 280 caracteres (${a.name}).`);
+  if (a.platform === "BLUESKY" && graphemeLength(text) > BLUESKY_MAX_CHARS)
+    throw new PostError(`O Bluesky aceita até ${BLUESKY_MAX_CHARS} caracteres (${a.name}).`);
+  if (a.platform === "THREADS" && [...text].length > THREADS_MAX_CHARS)
+    throw new PostError(`O Threads aceita até ${THREADS_MAX_CHARS} caracteres (${a.name}).`);
+  if (a.platform === "PINTEREST" && [...text].length > PINTEREST_DESCRIPTION_MAX)
+    throw new PostError(`O Pinterest aceita até ${PINTEREST_DESCRIPTION_MAX} caracteres (${a.name}).`);
+}
+
 export async function createPost(workspaceId: string, input: CreatePostInput) {
   await assertCanSchedule(workspaceId);
   const caption = input.caption.trim();
@@ -49,15 +60,8 @@ export async function createPost(workspaceId: string, input: CreatePostInput) {
 
   // Validações por rede antes de agendar (melhor avisar agora do que falhar na hora marcada).
   for (const a of accounts) {
-    const text = input.captionOverrides?.[a.id]?.trim() || caption;
-    if (a.platform === "X" && text.length > 280) throw new PostError(`O X aceita até 280 caracteres (${a.name}).`);
-    if (a.platform === "BLUESKY" && graphemeLength(text) > BLUESKY_MAX_CHARS)
-      throw new PostError(`O Bluesky aceita até ${BLUESKY_MAX_CHARS} caracteres (${a.name}).`);
-    if (a.platform === "THREADS" && [...text].length > THREADS_MAX_CHARS)
-      throw new PostError(`O Threads aceita até ${THREADS_MAX_CHARS} caracteres (${a.name}).`);
+    assertCaptionFits(a, input.captionOverrides?.[a.id]?.trim() || caption);
     if (a.platform === "PINTEREST") {
-      if ([...text].length > PINTEREST_DESCRIPTION_MAX)
-        throw new PostError(`O Pinterest aceita até ${PINTEREST_DESCRIPTION_MAX} caracteres (${a.name}).`);
       if (media.kind === "VIDEO" && pinterestSandbox())
         throw new PostError(`O Pinterest ainda está em modo de teste e não aceita vídeo (${a.name}).`);
       if (media.mime === "video/webm") throw new PostError(`O Pinterest não aceita vídeo WEBM; use MP4 ou MOV (${a.name}).`);
@@ -127,6 +131,23 @@ export async function reschedulePost(workspaceId: string, postId: string, schedu
   if (post.status !== "SCHEDULED") throw new PostError("Só dá para reagendar publicações que ainda não saíram.");
   await db.post.update({ where: { id: post.id }, data: { scheduledAt } });
   await enqueuePost(post.id, scheduledAt);
+}
+
+// Troca a legenda principal de uma publicação que ainda não saiu (legendas próprias por rede ficam).
+export async function updatePostCaption(workspaceId: string, postId: string, rawCaption: string) {
+  const caption = rawCaption.trim();
+  if (!caption) throw new PostError("Escreva a legenda.");
+  await assertActivePlan(workspaceId);
+  const post = await db.post.findFirst({
+    where: { id: postId, company: { workspaceId } },
+    include: { targets: { include: { socialAccount: { select: { platform: true, name: true } } } } },
+  });
+  if (!post) throw new PostError("Publicação não encontrada.");
+  if (post.status !== "SCHEDULED") throw new PostError("Só dá para editar publicações que ainda não saíram.");
+  for (const t of post.targets) if (!t.captionOverride) assertCaptionFits(t.socialAccount, caption);
+  // Só troca se continuar agendada (o worker pode ter começado a publicar neste meio-tempo).
+  const { count } = await db.post.updateMany({ where: { id: post.id, status: "SCHEDULED" }, data: { caption } });
+  if (!count) throw new PostError("Esta publicação começou a ser enviada; não dá mais para editar.");
 }
 
 // Tenta publicar de novo os destinos com erro (todos, ou só um). Os já publicados não são refeitos.
