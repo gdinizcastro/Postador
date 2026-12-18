@@ -3,8 +3,13 @@ import { LegalPage } from "@/components/LegalPage";
 import { LEGAL } from "@/lib/legal";
 import { priceOf, TIERS, TRIAL_DAYS, formatBRL } from "@/lib/plans";
 import { X_ENABLED, networksText } from "@/lib/features";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Termos de Serviço" };
+export const metadata = pageMetadata({
+  title: "Termos de Serviço",
+  description: "Termos de Serviço do Postador.site: regras de uso, planos, pagamentos, cancelamento e responsabilidades ao publicar nas redes sociais.",
+  path: "/termos",
+});
 
 export default function Termos() {
   const mail = <a href={`mailto:${LEGAL.contactEmail}`}>{LEGAL.contactEmail}</a>;

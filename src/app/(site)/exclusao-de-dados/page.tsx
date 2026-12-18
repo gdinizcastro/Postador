@@ -2,8 +2,13 @@ import Link from "next/link";
 import { LegalPage } from "@/components/LegalPage";
 import { LEGAL } from "@/lib/legal";
 import { X_ENABLED } from "@/lib/features";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Exclusão de dados" };
+export const metadata = pageMetadata({
+  title: "Exclusão de dados",
+  description: "Saiba como pedir a exclusão da sua conta e dos dados guardados pelo Postador.site, inclusive os das redes sociais conectadas.",
+  path: "/exclusao-de-dados",
+});
 
 export default function ExclusaoDeDados() {
   const mail = <a href={`mailto:${LEGAL.contactEmail}?subject=Exclus%C3%A3o%20de%20dados`}>{LEGAL.contactEmail}</a>;

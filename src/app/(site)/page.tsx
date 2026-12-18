@@ -9,6 +9,9 @@ import { ACTIVE_PLATFORMS, networksText } from "@/lib/features";
 import { PLATFORM_LABEL } from "@/lib/format";
 import { TRIAL_DAYS } from "@/lib/plans";
 import type { Platform } from "@/generated/prisma/enums";
+import { HOME_TITLE, SITE_DESCRIPTION, pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({ description: SITE_DESCRIPTION, path: "/", fullTitle: HOME_TITLE });
 
 // Ordem em que as redes aparecem no site.
 const ORDER: Platform[] = ["INSTAGRAM", "FACEBOOK", "TIKTOK", "YOUTUBE", "PINTEREST", "THREADS", "BLUESKY", "X"];

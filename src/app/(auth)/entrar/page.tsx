@@ -1,6 +1,11 @@
 import { AuthForm } from "@/components/AuthForm";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Entrar" };
+export const metadata = pageMetadata({
+  title: "Entrar",
+  description: "Entre na sua conta do Postador.site para agendar e publicar seus posts em todas as redes sociais.",
+  path: "/entrar",
+});
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ senha?: string; proximo?: string }> }) {
   const { senha, proximo } = await searchParams;

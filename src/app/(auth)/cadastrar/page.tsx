@@ -1,8 +1,14 @@
 import { AuthForm } from "@/components/AuthForm";
 import { formatBRL, TIERS } from "@/lib/plans";
 import { findPromo, promoPrice } from "@/lib/promo";
+import { pageMetadata } from "@/lib/seo";
+import { TRIAL_DAYS } from "@/lib/plans";
 
-export const metadata = { title: "Criar conta" };
+export const metadata = pageMetadata({
+  title: "Criar conta",
+  description: `Crie sua conta no Postador.site e teste grátis por ${TRIAL_DAYS.PRO} dias, sem cartão. Agende posts no Instagram, Facebook, TikTok, YouTube e mais.`,
+  path: "/cadastrar",
+});
 
 // ?oferta=pro50 (página de anúncios): depois do cadastro, a oferta é ligada à conta e abre o checkout.
 // ?plano=pro-ia (página de preços): depois do cadastro, abre a tela para ligar o teste do Pro + IA.
