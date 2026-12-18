@@ -19,7 +19,7 @@ test("Agência: grade de 14/12 e preço anual = 10 mensalidades", () => {
   assert.equal(priceOf("AGENCY", "YEARLY"), 2989);
   assert.deepEqual(
     [a.maxCompanies, a.aiCaptionsPerMonth, a.aiImagesPerMonth, a.aiVideosPerMonth, a.aiAnalysesPerMonth, a.maxTeamMembers],
-    [25, 500, 100, 25, 40, 15],
+    [15, 500, 100, 25, 40, 15],
   );
   assert.equal(a.approvals, true);
   assert.equal(a.mcp, true);
