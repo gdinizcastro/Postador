@@ -18,10 +18,10 @@ after(async () => {
 });
 
 test("preços: anual = 10 mensalidades", () => {
-  assert.equal(priceOf("PRO", "MONTHLY"), 39.9);
-  assert.equal(priceOf("PRO", "YEARLY"), 399);
+  assert.equal(priceOf("PRO", "MONTHLY"), 49.9);
+  assert.equal(priceOf("PRO", "YEARLY"), 499);
   assert.equal(priceOf("PRO_AI", "YEARLY"), 1559);
-  assert.equal(yearlyMonthlyEquivalent("PRO"), 33.25);
+  assert.equal(yearlyMonthlyEquivalent("PRO"), 41.58);
 });
 
 test("limitsOf: estado + plano pago + teste do Pro + IA", () => {
@@ -40,7 +40,7 @@ test("carryOver: converte os dias pagos pelo preço", () => {
   const now = new Date("2026-12-18T00:00:00Z");
   const until = new Date(now.getTime() + 39 * DAY);
   const converted = carryOver(until, "PRO", "PRO_AI", now);
-  assert.equal(Math.round((converted.getTime() - now.getTime()) / DAY), Math.round(39 * 39.9 / 155.9));
+  assert.equal(Math.round((converted.getTime() - now.getTime()) / DAY), Math.round(39 * 49.9 / 155.9));
   assert.equal(carryOver(until, "PRO", "PRO", now), until);
   // Pro + IA pedido durante o teste: cobra na hora. Pro durante o teste: só no fim do teste.
   assert.equal(deferredStartDate("TRIAL", null, now, until, "PRO_AI"), undefined);
@@ -97,7 +97,7 @@ test("trocar de Pro mensal para Pro + IA: nova assinatura com os dias convertido
   await subscribeWithCard(workspace.id, "c@gmail.com", "tok", undefined, { tier: "PRO_AI", cycle: "MONTHLY" });
   const start = new Date((body.auto_recurring as { start_date: string }).start_date);
   const days = (start.getTime() - Date.now()) / DAY;
-  assert.ok(days > 4 && days < 6, `20 dias de Pro ≈ 5 de Pro + IA (veio ${days})`);
+  assert.ok(days > 5.9 && days < 6.9, `20 dias de Pro ≈ 6,4 de Pro + IA (veio ${days})`);
   assert.ok(calls.some((c) => c.method === "PUT" && c.url.endsWith("-old")));
   const sub = await db.subscription.findUniqueOrThrow({ where: { workspaceId: workspace.id } });
   assert.deepEqual([sub.externalId, sub.status, sub.tier], [`${workspace.id}-new`, "AUTHORIZED", "PRO_AI"]);

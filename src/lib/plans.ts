@@ -26,7 +26,7 @@ const ALL_PLATFORMS: Platform[] = ["FACEBOOK", "INSTAGRAM", "TIKTOK", "YOUTUBE",
 
 const PRO: PlanLimits = {
   label: "Pro",
-  priceBRL: Number(process.env.PRO_PRICE_BRL ?? 39.9),
+  priceBRL: Number(process.env.PRO_PRICE_BRL ?? 49.9),
   maxCompanies: 3,
   maxSocialAccounts: Infinity, // contas de redes ilimitadas (uso justo)
   maxScheduledAtOnce: Infinity,
