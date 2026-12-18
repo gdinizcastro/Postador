@@ -70,5 +70,5 @@ export async function publishX(acc: ConnectedAccount, media: MediaFile, caption:
   }
   const tw = await jfetch(`${API}/2/tweets`, { method: "POST", headers: { ...A, "Content-Type": "application/json" },
     body: JSON.stringify({ text: caption, media: { media_ids: [String(mediaId)] } }) });
-  return { message: `Post publicado no X (id ${tw.data.id})`, url: `https://x.com/i/web/status/${tw.data.id}` };
+  return { message: `Post publicado no X (id ${tw.data.id})`, url: `https://x.com/i/web/status/${tw.data.id}`, externalId: String(tw.data.id) };
 }
