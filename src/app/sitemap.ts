@@ -1,0 +1,22 @@
+import type { MetadataRoute } from "next";
+
+// Endereço oficial do site (fixo: o sitemap precisa sempre apontar para o domínio público).
+const SITE = "https://postador.site";
+
+// Só páginas públicas. A /oferta fica de fora de propósito (é noindex, página do Google Ads).
+export default function sitemap(): MetadataRoute.Sitemap {
+  const pages: { path: string; priority: number; changeFrequency: "weekly" | "monthly" | "yearly" }[] = [
+    { path: "/", priority: 1, changeFrequency: "weekly" },
+    { path: "/precos", priority: 0.9, changeFrequency: "monthly" },
+    { path: "/cadastrar", priority: 0.8, changeFrequency: "monthly" },
+    { path: "/entrar", priority: 0.5, changeFrequency: "yearly" },
+    { path: "/termos", priority: 0.3, changeFrequency: "yearly" },
+    { path: "/privacidade", priority: 0.3, changeFrequency: "yearly" },
+    { path: "/exclusao-de-dados", priority: 0.2, changeFrequency: "yearly" },
+  ];
+  return pages.map((p) => ({
+    url: `${SITE}${p.path === "/" ? "" : p.path}`,
+    changeFrequency: p.changeFrequency,
+    priority: p.priority,
+  }));
+}
