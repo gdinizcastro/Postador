@@ -44,7 +44,7 @@ const PRO_AI: PlanLimits = {
   ...PRO,
   label: "Pro + IA",
   priceBRL: Number(process.env.PRO_AI_PRICE_BRL ?? 155.9),
-  maxCompanies: 15,
+  maxCompanies: 10,
   maxUploadMB: 500,
   aiCaptionsPerMonth: 300,
   aiImagesPerMonth: 60,
