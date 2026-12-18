@@ -6,7 +6,8 @@ import { expirePixPeriods, resyncPixPayments, sendPixReminders } from "../lib/pi
 import { db } from "../lib/db";
 import { cleanupMedia } from "../lib/media";
 import { env } from "../lib/env";
-import { JOB_ATTEMPTS, PUBLISH_QUEUE, redis, type PublishJob } from "../lib/queue";
+import { AI_QUEUE, JOB_ATTEMPTS, PUBLISH_QUEUE, redis, type AiJob, type PublishJob } from "../lib/queue";
+import { failStuckCreations, processAiCreation } from "../lib/ai-studio";
 import { startMediaServer } from "./media-server";
 import { processPost, reconcile } from "./process-post";
 
@@ -22,6 +23,14 @@ const worker = new Worker<PublishJob>(
 
 worker.on("completed", (job) => console.log(`[worker] post ${job.data.postId} processado`));
 worker.on("failed", (job, err) => console.error(`[worker] post ${job?.data.postId} falhou:`, err.message));
+
+// Estúdio de IA: vídeos e análises da concorrência (um por vez; podem levar minutos).
+const aiWorker = new Worker<AiJob>(AI_QUEUE, (job) => processAiCreation(job.data.creationId), {
+  connection: redis(),
+  concurrency: 1,
+  lockDuration: 20 * 60_000,
+});
+aiWorker.on("failed", (job, err) => console.error(`[worker] criação de IA ${job?.data.creationId} falhou:`, err.message));
 
 const mediaServer = startMediaServer();
 
@@ -47,9 +56,10 @@ const expire = async () => {
   await run("avisos de fim do teste enviados", () => sendTrialReminders());
   await run("testes grátis encerrados", () => expireTrials());
   await run("mídias antigas apagadas", () => cleanupMedia());
+  await run("criações de IA travadas encerradas", () => failStuckCreations());
 };
 expire();
 const expireTimer = setInterval(expire, 60 * 60_000);
 
 for (const sig of ["SIGINT", "SIGTERM"] as const)
-  process.on(sig, async () => { clearInterval(expireTimer); mediaServer.close(); await worker.close(); await db.$disconnect(); process.exit(0); });
+  process.on(sig, async () => { clearInterval(expireTimer); mediaServer.close(); await worker.close(); await aiWorker.close(); await db.$disconnect(); process.exit(0); });

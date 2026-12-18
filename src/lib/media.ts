@@ -90,7 +90,11 @@ export const EXPIRED_MEDIA_MESSAGE =
 // O post com erro continua no histórico; só o arquivo sai (Media.expiredAt marca isso).
 export async function cleanupMedia(now = new Date()) {
   const orphans = await db.media.findMany({
-    where: { posts: { none: {} }, createdAt: { lt: new Date(now.getTime() - ORPHAN_MEDIA_HOURS * 3600_000) } },
+    where: {
+      posts: { none: {} }, createdAt: { lt: new Date(now.getTime() - ORPHAN_MEDIA_HOURS * 3600_000) },
+      // Criações do estúdio de IA ficam na galeria até keepUntil.
+      OR: [{ keepUntil: null }, { keepUntil: { lt: now } }],
+    },
     select: { id: true },
   });
   for (const m of orphans) await releaseMedia(m.id);

@@ -69,7 +69,7 @@ export function CycleSwitch({ children, dark, defaultYearly }: { children: React
     <div className="cycles">
       <input type="radio" name="ciclo" id="ciclo-mensal" className="sr-only" defaultChecked={!defaultYearly} />
       <input type="radio" name="ciclo" id="ciclo-anual" className="sr-only" defaultChecked={defaultYearly} />
-      <div className="flex justify-center">
+      <div className="mt-8 flex justify-center">
         <div className={`inline-flex items-center gap-1 rounded-full p-1 ${dark ? "bg-white/10 ring-1 ring-white/15" : "bg-paper ring-1 ring-black/10"}`} role="group" aria-label="Forma de cobrança">
           <label htmlFor="ciclo-mensal" className={`${pill} cycle-pill-m`}>Mensal</label>
           <label htmlFor="ciclo-anual" className={`${pill} cycle-pill-y`}>
