@@ -9,6 +9,7 @@ import { blueskyRefresh, publishBluesky } from "./bluesky";
 import { publishThreads, threadsRefresh } from "./threads";
 import { publishYouTube, youtubeRefresh } from "./youtube";
 import { pinterestRefresh, publishPinterest } from "./pinterest";
+import { isAuthError, markNeedsReconnect, ReconnectError } from "./reconnect";
 import type { ConnectedAccount, DiscoveredAccount, MediaFile, PublishOptions, PublishResult } from "./types";
 import type { Media, SocialAccount } from "@/generated/prisma/client";
 
@@ -59,6 +60,11 @@ export async function loadAccount(sa: SocialAccount): Promise<ConnectedAccount> 
   } catch (e) {
     // Threads: se a renovação falhar mas o token ainda vale, publica com ele mesmo.
     if (acc.platform === "THREADS" && acc.expiresAt!.getTime() > Date.now()) return acc;
+    // A rede não aceita mais o refresh token: só reconectando a conta.
+    if (isAuthError((e as Error).message ?? "")) {
+      await markNeedsReconnect(sa.id);
+      throw new ReconnectError(acc.platform);
+    }
     throw e;
   }
   if (!t) return acc;
@@ -96,6 +102,7 @@ export async function saveDiscoveredAccounts(companyId: string, found: Discovere
       refreshTokenEnc: a.refreshToken ? encrypt(a.refreshToken) : null,
       expiresAt: a.expiresAt ?? null,
       serviceUrl: a.serviceUrl ?? null,
+      needsReconnect: false,
     };
     // A pasta do Pinterest só é definida na primeira conexão; reconectar mantém a escolhida.
     const destination = a.destinationId ? { destinationId: a.destinationId, destinationName: a.destinationName ?? null } : {};
