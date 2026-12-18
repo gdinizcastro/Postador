@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { Logo, AppIcon } from "@/components/Logo";
+import { PlatformGlyph } from "@/components/PlatformIcon";
+import { BRAND_LINKS } from "@/lib/brand-links";
+import { PLATFORM_LABEL } from "@/lib/format";
 import { TRIAL_DAYS } from "@/lib/plans";
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
@@ -35,6 +38,18 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
             <Link href="/privacidade" className="hover:text-white">Privacidade</Link>
             <Link href="/exclusao-de-dados" className="hover:text-white">Exclusão de dados</Link>
           </nav>
+          {BRAND_LINKS.length > 0 && (
+            <ul className="flex w-full items-center gap-3 md:w-auto">
+              {BRAND_LINKS.map(({ platform, url }) => (
+                <li key={platform}>
+                  <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Postador no ${PLATFORM_LABEL[platform]}`} title={`Postador no ${PLATFORM_LABEL[platform]}`}
+                    className="flex size-10 items-center justify-center rounded-full bg-white/10 text-white/80 transition hover:-translate-y-0.5 hover:bg-white hover:text-night">
+                    <PlatformGlyph platform={platform} className="size-[18px]" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </footer>
     </>
