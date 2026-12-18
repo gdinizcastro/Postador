@@ -45,7 +45,7 @@ export default function EquipePage() {
           kicker: "Aprovação do cliente",
           title: "O cliente aprova pelo celular, sem login",
           text: `Ligue a aprovação na empresa e cadastre até ${MAX_APPROVERS} aprovadores do cliente, com nome, e-mail e WhatsApp. Eles não ocupam vagas da equipe. A cada post, recebem um link para ver como vai ficar e aprovar ou pedir ajuste.`,
-          bullets: [WHATSAPP_APPROVALS_LIVE ? "Aviso por e-mail e WhatsApp" : "Aviso por e-mail (WhatsApp em breve)", "Pedido de ajuste com comentário para a equipe", "Editou a legenda? O post volta para aprovação"],
+          bullets: [WHATSAPP_APPROVALS_LIVE ? "Aviso por e-mail e WhatsApp" : "Aviso por e-mail (WhatsApp em breve)", "Pedido de ajuste com comentário para a equipe", "Editou a legenda? O post volta para aprovação", "WhatsApp pela API oficial da Meta, sem risco de banimento"],
           visual: <ClientPageVisual />,
         },
         {
@@ -64,6 +64,7 @@ export default function EquipePage() {
         { q: "Em qual plano está a equipe e a aprovação?", a: `No plano ${agency.label}, com até ${agency.maxTeamMembers} pessoas na equipe (contando você) e ${agency.maxCompanies} empresas. Dá para testar grátis por ${TRIAL_DAYS.AGENCY} dias, sem cartão.` },
         { q: "O cliente precisa criar conta no Postador?", a: `Não. Ele recebe um link ${APPROVAL_CHANNELS} e aprova ou pede ajuste direto pelo celular.` },
         { q: "Os aprovadores contam como pessoas da equipe?", a: `Não. As ${agency.maxTeamMembers} vagas são só para quem trabalha no painel. Os aprovadores ficam em cada empresa, até ${MAX_APPROVERS} por empresa.` },
+        { q: "O WhatsApp pode ser banido?", a: "Não. Os avisos saem pela API oficial do WhatsApp (da Meta), com mensagens aprovadas por ela, e não por aplicativos não oficiais que correm risco de bloqueio. E você não precisa usar o seu número: as mensagens saem pelo número do Postador." },
         { q: "E se o cliente não responder a tempo?", a: "O post não é publicado: fica retido e sua equipe recebe um aviso. Quando o cliente aprovar, vocês escolhem publicar agora ou em outra data." },
         { q: "Posso usar a aprovação só em alguns clientes?", a: "Pode. A aprovação é ligada empresa por empresa. Nas outras, os posts saem direto na hora marcada." },
       ]}
