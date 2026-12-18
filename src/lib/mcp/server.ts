@@ -1,0 +1,281 @@
+// Ferramentas do servidor MCP do Postador. Cada chamada roda com o workspace de quem autorizou
+// e passa pelas mesmas regras do painel (limites do plano, validações por rede, isolamento).
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+import { db } from "../db";
+import { BASE_URL } from "../env";
+import { countOpenPosts, LimitError } from "../limits";
+import { NotFoundError, listCompanies } from "../companies";
+import { createIdea } from "../ideas";
+import { PLANS } from "../plans";
+import { cancelPost, createPost, PostError, reschedulePost, retryPost, updatePostCaption } from "../posts";
+import { MEDIA_TYPES, saveUpload } from "../media";
+import { Readable } from "node:stream";
+import { downloadToMedia } from "./remote-media";
+import { MCP_UPGRADE_MESSAGE, type McpContext } from "./access";
+
+const BASE64_MAX_MB = 15;
+
+type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
+const ok = (data: unknown): ToolResult => ({ content: [{ type: "text", text: JSON.stringify(data, null, 2) }] });
+const fail = (message: string): ToolResult => ({ content: [{ type: "text", text: message }], isError: true });
+
+// Erros esperados viram mensagem para a IA mostrar à pessoa; o resto sobe (vira erro interno).
+async function run(ctx: McpContext, fn: () => Promise<unknown>): Promise<ToolResult> {
+  if (!ctx.allowed) return fail(MCP_UPGRADE_MESSAGE);
+  try {
+    return ok(await fn());
+  } catch (e) {
+    if (e instanceof PostError || e instanceof LimitError || e instanceof NotFoundError) return fail(e.message);
+    console.error("[mcp] erro na ferramenta", e);
+    return fail("Erro interno do Postador. Tente de novo em instantes.");
+  }
+}
+
+// Data ISO 8601. Sem fuso, vale o horário de Brasília (-03:00, sem horário de verão).
+export function parseWhen(raw?: string | null): Date {
+  if (!raw || !raw.trim() || raw.trim().toLowerCase() === "agora") return new Date();
+  const s = raw.trim();
+  const withZone = /([zZ]|[+-]\d{2}:?\d{2})$/.test(s) || !s.includes("T") ? s : `${s}-03:00`;
+  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(withZone) ? `${withZone}T09:00:00-03:00` : withZone);
+  if (Number.isNaN(d.getTime())) throw new PostError(`Data inválida: "${raw}". Use o formato 2026-12-20T18:30 (horário de Brasília).`);
+  return d;
+}
+
+const fmtBR = (d: Date) => d.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
+
+async function workspacePlan(workspaceId: string) {
+  const ws = await db.workspace.findUniqueOrThrow({ where: { id: workspaceId }, select: { plan: true, trialEndsAt: true } });
+  return { ...ws, limits: PLANS[ws.plan] };
+}
+
+async function postSummary(workspaceId: string, postId: string) {
+  const p = await db.post.findFirst({
+    where: { id: postId, company: { workspaceId } },
+    include: {
+      company: { select: { id: true, name: true } },
+      media: { select: { kind: true } },
+      targets: { include: { socialAccount: { select: { id: true, platform: true, name: true } } } },
+    },
+  });
+  if (!p) throw new PostError("Publicação não encontrada.");
+  return {
+    id: p.id,
+    empresa: p.company,
+    status: p.status,
+    data_hora: p.scheduledAt.toISOString(),
+    data_hora_brasilia: fmtBR(p.scheduledAt),
+    legenda: p.caption,
+    midia: p.media.kind,
+    redes: p.targets.map((t) => ({
+      conta_id: t.socialAccount.id,
+      rede: t.socialAccount.platform,
+      conta: t.socialAccount.name,
+      status: t.status,
+      link: t.url ?? undefined,
+      erro: t.error ?? undefined,
+      legenda_propria: t.captionOverride ?? undefined,
+      formato: (t.options as { format?: string } | null)?.format,
+    })),
+    painel: `${BASE_URL}/app/publicacoes`,
+  };
+}
+
+export function buildMcpServer(ctx: McpContext) {
+  const server = new McpServer(
+    { name: "postador", title: "Postador.site", version: "1.0.0", websiteUrl: BASE_URL },
+    {
+      instructions:
+        "Postador.site agenda e publica foto ou vídeo com legenda em Facebook, Instagram, TikTok, YouTube, Threads, " +
+        "Bluesky e Pinterest. Fluxo: listar_empresas → listar_contas → enviar_midia (link público ou base64) → " +
+        "agendar_publicacao. Datas em ISO 8601; sem fuso, vale o horário de Brasília. Sempre confirme com a pessoa " +
+        "a legenda, as contas e o horário antes de agendar.",
+    },
+  );
+  const ws = ctx.workspaceId;
+  const readOnly = { readOnlyHint: true, openWorldHint: false } as const;
+
+  server.registerTool("listar_empresas", {
+    title: "Listar empresas",
+    description: "Lista as empresas (marcas) da conta no Postador, com o número de redes conectadas em cada uma.",
+    annotations: readOnly,
+  }, () => run(ctx, async () => (await listCompanies(ws)).map((c) => ({ id: c.id, nome: c.name, contas_conectadas: c._count.accounts }))));
+
+  server.registerTool("listar_contas", {
+    title: "Listar contas de redes sociais",
+    description: "Lista as contas de redes sociais conectadas a uma empresa. Use os ids em agendar_publicacao.",
+    inputSchema: z.object({ empresa_id: z.string().describe("id da empresa (de listar_empresas)") }),
+    annotations: readOnly,
+  }, ({ empresa_id }) => run(ctx, async () => {
+    const company = await db.company.findFirst({ where: { id: empresa_id, workspaceId: ws } });
+    if (!company) throw new NotFoundError("Empresa não encontrada.");
+    const accounts = await db.socialAccount.findMany({
+      where: { companyId: company.id },
+      orderBy: [{ platform: "asc" }, { name: "asc" }],
+      select: { id: true, platform: true, name: true, subtitle: true, destinationName: true },
+    });
+    return accounts.map((a) => ({ id: a.id, rede: a.platform, nome: a.name, detalhe: a.subtitle ?? undefined, pasta_pinterest: a.destinationName ?? undefined }));
+  }));
+
+  server.registerTool("ver_plano", {
+    title: "Ver plano e limites",
+    description: "Mostra o plano da conta, os limites (empresas, tamanho de arquivo, agendamentos) e o uso atual.",
+    annotations: readOnly,
+  }, () => run(ctx, async () => {
+    const { plan, trialEndsAt, limits } = await workspacePlan(ws);
+    const [empresas, agendadas] = await Promise.all([db.company.count({ where: { workspaceId: ws } }), countOpenPosts(ws)]);
+    const lim = (n: number) => (Number.isFinite(n) ? n : "ilimitado");
+    return {
+      plano: limits.label,
+      teste_ate: plan === "TRIAL" && trialEndsAt ? fmtBR(trialEndsAt) : undefined,
+      empresas: { usadas: empresas, limite: lim(limits.maxCompanies) },
+      agendadas_agora: { usadas: agendadas, limite: lim(limits.maxScheduledAtOnce) },
+      tamanho_maximo_arquivo_mb: limits.maxUploadMB,
+      redes_do_plano: limits.platforms,
+    };
+  }));
+
+  server.registerTool("enviar_midia", {
+    title: "Enviar foto ou vídeo",
+    description:
+      "Envia a foto ou o vídeo da publicação e devolve o midia_id para usar em agendar_publicacao. " +
+      "Passe um link público (url) ou o arquivo em base64 (até 15 MB). Formatos: JPEG, PNG, MP4, MOV, WEBM.",
+    inputSchema: z.object({
+      url: z.string().optional().describe("link público http(s) do arquivo"),
+      base64: z.string().optional().describe("conteúdo do arquivo em base64 (alternativa ao url)"),
+      tipo: z.enum(Object.keys(MEDIA_TYPES) as [string, ...string[]]).optional()
+        .describe("tipo do arquivo (obrigatório com base64; com url é detectado)"),
+    }),
+    annotations: { openWorldHint: true },
+  }, ({ url, base64, tipo }) => run(ctx, async () => {
+    const { limits } = await workspacePlan(ws);
+    const maxBytes = limits.maxUploadMB * 1024 * 1024;
+    if (!limits.maxUploadMB) throw new LimitError(PLANS.INACTIVE.label + ": assine um plano para enviar arquivos.");
+    let media;
+    if (url) media = await downloadToMedia({ workspaceId: ws, url, maxBytes, mime: tipo });
+    else if (base64) {
+      if (!tipo) throw new LimitError("Informe o tipo do arquivo (ex.: image/jpeg).");
+      const buf = Buffer.from(base64.replace(/^data:[^,]*,/, ""), "base64");
+      if (buf.length > BASE64_MAX_MB * 1024 * 1024) throw new LimitError(`Em base64 o limite é ${BASE64_MAX_MB} MB; para arquivos maiores, envie um link.`);
+      media = await saveUpload({ workspaceId: ws, mime: tipo, body: Readable.from([buf]), maxBytes });
+    } else throw new LimitError("Envie url ou base64.");
+    return { midia_id: media.id, tipo: media.kind === "VIDEO" ? "video" : "foto", tamanho_kb: Math.round(media.size / 1024) };
+  }));
+
+  server.registerTool("agendar_publicacao", {
+    title: "Agendar publicação",
+    description:
+      "Agenda (ou publica agora) uma foto ou vídeo com legenda em uma ou mais contas da mesma empresa. " +
+      "Cada rede é publicada de forma independente. Sem data_hora, publica agora. Confirme com a pessoa antes.",
+    inputSchema: z.object({
+      empresa_id: z.string(),
+      midia_id: z.string().describe("de enviar_midia"),
+      legenda: z.string().min(1),
+      contas: z.array(z.string()).min(1).describe("ids das contas (de listar_contas)"),
+      data_hora: z.string().optional().describe("ISO 8601, ex.: 2026-12-20T18:30 (Brasília). Vazio = agora"),
+      legendas_por_conta: z.record(z.string(), z.string()).optional().describe("legenda diferente por conta: { conta_id: legenda }"),
+      formato_facebook: z.enum(["FEED", "REELS", "STORY"]).optional(),
+      formato_instagram: z.enum(["FEED", "REELS", "STORY"]).optional().describe("vídeo no feed sai como REELS"),
+      privacidade_tiktok: z.enum(["PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS", "FOLLOWER_OF_CREATOR", "SELF_ONLY"]).optional()
+        .describe("obrigatório se houver conta do TikTok: pergunte à pessoa"),
+    }),
+    annotations: { destructiveHint: false, openWorldHint: true },
+  }, (a) => run(ctx, async () => {
+    const tiktok = await db.socialAccount.count({ where: { id: { in: a.contas }, platform: "TIKTOK", company: { workspaceId: ws } } });
+    if (tiktok && !a.privacidade_tiktok)
+      throw new PostError("Para o TikTok, pergunte à pessoa quem pode ver o vídeo e informe privacidade_tiktok.");
+    const post = await createPost(ws, {
+      companyId: a.empresa_id,
+      createdById: ctx.userId,
+      caption: a.legenda,
+      mediaId: a.midia_id,
+      scheduledAt: parseWhen(a.data_hora),
+      accountIds: a.contas,
+      captionOverrides: a.legendas_por_conta,
+      options: a.privacidade_tiktok ? { tiktokPrivacy: a.privacidade_tiktok } : undefined,
+      formats: { ...(a.formato_facebook ? { FACEBOOK: a.formato_facebook } : {}), ...(a.formato_instagram ? { INSTAGRAM: a.formato_instagram } : {}) },
+    });
+    return postSummary(ws, post.id);
+  }));
+
+  server.registerTool("listar_publicacoes", {
+    title: "Listar publicações",
+    description: "Lista publicações agendadas, publicadas ou com erro (mais recentes primeiro), com o status de cada rede.",
+    inputSchema: z.object({
+      empresa_id: z.string().optional(),
+      status: z.enum(["SCHEDULED", "PUBLISHING", "DONE", "PARTIAL", "FAILED"]).optional()
+        .describe("SCHEDULED=agendada, DONE=publicada, PARTIAL=saiu em parte das redes, FAILED=erro"),
+      de: z.string().optional().describe("data inicial ISO"),
+      ate: z.string().optional().describe("data final ISO"),
+      limite: z.number().int().min(1).max(50).optional(),
+    }),
+    annotations: readOnly,
+  }, (a) => run(ctx, async () => {
+    const posts = await db.post.findMany({
+      where: {
+        company: { workspaceId: ws, ...(a.empresa_id ? { id: a.empresa_id } : {}) },
+        ...(a.status ? { status: a.status } : {}),
+        ...(a.de || a.ate ? { scheduledAt: { ...(a.de ? { gte: parseWhen(a.de) } : {}), ...(a.ate ? { lte: parseWhen(a.ate) } : {}) } } : {}),
+      },
+      orderBy: { scheduledAt: "desc" },
+      take: a.limite ?? 20,
+      select: { id: true },
+    });
+    return Promise.all(posts.map((p) => postSummary(ws, p.id)));
+  }));
+
+  server.registerTool("ver_publicacao", {
+    title: "Ver publicação",
+    description: "Mostra o status de uma publicação em cada rede, com link quando publicada e o motivo quando deu erro.",
+    inputSchema: z.object({ publicacao_id: z.string() }),
+    annotations: readOnly,
+  }, ({ publicacao_id }) => run(ctx, () => postSummary(ws, publicacao_id)));
+
+  server.registerTool("editar_publicacao", {
+    title: "Editar publicação agendada",
+    description: "Troca a legenda e/ou o horário de uma publicação que ainda não saiu.",
+    inputSchema: z.object({
+      publicacao_id: z.string(),
+      legenda: z.string().optional(),
+      data_hora: z.string().optional().describe("novo horário ISO 8601 (Brasília se sem fuso)"),
+    }),
+    annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  }, (a) => run(ctx, async () => {
+    if (!a.legenda && !a.data_hora) throw new PostError("Informe a nova legenda ou o novo horário.");
+    if (a.legenda) await updatePostCaption(ws, a.publicacao_id, a.legenda);
+    if (a.data_hora) await reschedulePost(ws, a.publicacao_id, parseWhen(a.data_hora));
+    return postSummary(ws, a.publicacao_id);
+  }));
+
+  server.registerTool("cancelar_publicacao", {
+    title: "Cancelar publicação",
+    description: "Cancela e apaga uma publicação que ainda não saiu em nenhuma rede. Confirme com a pessoa antes.",
+    inputSchema: z.object({ publicacao_id: z.string() }),
+    annotations: { destructiveHint: true, openWorldHint: false },
+  }, ({ publicacao_id }) => run(ctx, async () => {
+    await cancelPost(ws, publicacao_id);
+    return { cancelada: true, publicacao_id };
+  }));
+
+  server.registerTool("tentar_de_novo", {
+    title: "Tentar publicar de novo",
+    description: "Tenta publicar de novo as redes que deram erro numa publicação (as que já saíram não são repetidas).",
+    inputSchema: z.object({ publicacao_id: z.string() }),
+    annotations: { destructiveHint: false, openWorldHint: true },
+  }, ({ publicacao_id }) => run(ctx, async () => {
+    await retryPost(ws, publicacao_id);
+    return postSummary(ws, publicacao_id);
+  }));
+
+  server.registerTool("salvar_ideia", {
+    title: "Salvar rascunho no mural de ideias",
+    description: "Guarda um rascunho de post (texto) no mural de ideias da empresa, para usar depois no painel.",
+    inputSchema: z.object({ empresa_id: z.string(), texto: z.string().min(1) }),
+    annotations: { destructiveHint: false, openWorldHint: false },
+  }, ({ empresa_id, texto }) => run(ctx, async () => {
+    const idea = await createIdea(ws, empresa_id, texto);
+    return { ideia_id: idea.id, mural: `${BASE_URL}/app/ideias` };
+  }));
+
+  return server;
+}

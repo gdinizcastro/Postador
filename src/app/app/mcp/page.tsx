@@ -1,0 +1,102 @@
+import Link from "next/link";
+import { Flash } from "@/components/Flash";
+import { TokenCreator } from "@/components/mcp/TokenCreator";
+import { mcpAllowed, MCP_UPGRADE_MESSAGE } from "@/lib/mcp/access";
+import { MCP_RESOURCE } from "@/lib/mcp/config";
+import { listAuthorizedClients, listMcpTokens } from "@/lib/mcp/tokens";
+import { requireWorkspace } from "@/lib/session";
+import { deleteTokenAction, revokeClientAction } from "./actions";
+
+export const metadata = { title: "Conectar IA (MCP)" };
+
+const fmt = (d: Date) => d.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-3xl border border-black/10 bg-white p-6 md:p-8">
+      <h2 className="text-lg font-bold">{title}</h2>
+      <div className="mt-4 space-y-3 text-sm text-black/75">{children}</div>
+    </section>
+  );
+}
+
+export default async function McpPage({ searchParams }: PageProps<"/app/mcp">) {
+  const { user, workspace } = await requireWorkspace();
+  const q = await searchParams;
+  const allowed = mcpAllowed(workspace.plan, user.email);
+  const [tokens, clients] = await Promise.all([listMcpTokens(user.id), listAuthorizedClients(user.id)]);
+
+  return (
+    <div className="max-w-3xl">
+      <h1 className="text-2xl font-semibold">Conectar IA (MCP)</h1>
+      <p className="mt-2 text-black/60">
+        Use o ChatGPT, o Claude, o Cursor ou o n8n para criar e agendar posts no Postador conversando:
+        &ldquo;agende esta foto no Instagram e no Facebook da Padaria amanhã às 18h&rdquo;.
+      </p>
+      <Flash ok={q.ok} erro={q.erro} />
+
+      {!allowed && (
+        <div className="mt-6 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">
+          {MCP_UPGRADE_MESSAGE} <Link href="/app/plano" className="font-semibold underline">Ver planos</Link>
+        </div>
+      )}
+
+      <div className="mt-6 space-y-6">
+        <Section title="Endereço do servidor MCP">
+          <code className="block break-all rounded-lg bg-black/5 px-3 py-2 font-mono">{MCP_RESOURCE}</code>
+          <p><strong>Claude</strong> (site ou app): Configurações → Conectores → Adicionar conector personalizado → cole o endereço → Conectar. Entre com sua conta do Postador e clique em Permitir.</p>
+          <p><strong>ChatGPT</strong>: Configurações → Aplicativos e conectores → Criar (modo desenvolvedor) → cole o endereço, autenticação OAuth → Conectar.</p>
+          <p><strong>Cursor, n8n e outros</strong>: se pedirem OAuth, use o mesmo endereço. Se pedirem um cabeçalho, use um token pessoal abaixo: <code className="font-mono">Authorization: Bearer pst_…</code></p>
+        </Section>
+
+        <Section title="Aplicativos conectados">
+          {clients.length === 0 ? <p className="text-black/50">Nenhum aplicativo conectado ainda.</p> : (
+            <ul className="divide-y divide-black/5">
+              {clients.map((c) => (
+                <li key={c.clientId} className="flex items-center justify-between gap-3 py-2.5">
+                  <span><strong>{c.name}</strong> <span className="text-black/50">desde {fmt(c.since)}</span></span>
+                  <form action={revokeClientAction}>
+                    <input type="hidden" name="clientId" value={c.clientId} />
+                    <button className="text-sm text-red-600 hover:underline">Desconectar</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+
+        <Section title="Tokens pessoais">
+          <p>Para ferramentas que não fazem login (n8n, scripts). Quem tiver o token age como você: guarde em lugar seguro e apague se vazar.</p>
+          {allowed && <TokenCreator />}
+          {tokens.length > 0 && (
+            <ul className="divide-y divide-black/5">
+              {tokens.map((t) => (
+                <li key={t.id} className="flex items-center justify-between gap-3 py-2.5">
+                  <span>
+                    <strong>{t.name}</strong> <span className="font-mono text-black/50">pst_…{t.lastChars}</span>
+                    <span className="block text-xs text-black/50">Criado em {fmt(t.createdAt)} · {t.lastUsedAt ? `último uso ${fmt(t.lastUsedAt)}` : "nunca usado"}</span>
+                  </span>
+                  <form action={deleteTokenAction}>
+                    <input type="hidden" name="id" value={t.id} />
+                    <button className="text-sm text-red-600 hover:underline">Apagar</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+
+        <Section title="O que a IA consegue fazer">
+          <ul className="list-disc space-y-1 pl-5">
+            <li>Ver empresas, contas conectadas, plano e limites</li>
+            <li>Enviar foto ou vídeo (link público ou arquivo)</li>
+            <li>Agendar ou publicar agora, com legenda diferente por rede, Reels e Stories</li>
+            <li>Listar, editar, reagendar, cancelar e tentar de novo as publicações</li>
+            <li>Salvar rascunhos no mural de ideias</li>
+          </ul>
+          <p className="text-black/50">Valem os mesmos limites do seu plano. Tudo que a IA agenda aparece no painel e no calendário.</p>
+        </Section>
+      </div>
+    </div>
+  );
+}

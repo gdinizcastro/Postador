@@ -1,18 +1,24 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
-import { admin, twoFactor } from "better-auth/plugins";
+import { admin, jwt, twoFactor } from "better-auth/plugins";
+import { mcp } from "@better-auth/mcp";
+import { cimd } from "@better-auth/cimd";
+import { fetchClientMetadataResource } from "@better-auth/cimd/node";
 import { db } from "./db";
 import { env, BASE_URL } from "./env";
 import { sendEmail } from "./email/brevo";
 import { resetPasswordEmail } from "./email/templates";
 import { onSignup } from "./notify";
 import { trialEnd } from "./plans";
+import { MCP_RESOURCE, MCP_SCOPES } from "./mcp/config";
 
 export const auth = betterAuth({
   baseURL: BASE_URL,
   secret: env.BETTER_AUTH_SECRET,
   database: prismaAdapter(db, { provider: "postgresql" }),
+  // O /token do plugin jwt devolveria um JWT da sessão do navegador; o servidor MCP não precisa dele.
+  disabledPaths: ["/token"],
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
@@ -53,6 +59,28 @@ export const auth = betterAuth({
     twoFactor({ issuer: "Postador" }),
     // Bloqueio de acesso (usuário desativado não entra) e criação de usuários pelo painel de administração.
     admin({ bannedUserMessage: "Sua conta está suspensa. Fale com contato@postador.site." }),
+    // Servidor MCP (/mcp): o Postador vira servidor OAuth 2.1 para conectores do ChatGPT, Claude etc.
+    // O jwt assina os tokens de acesso (chaves na tabela jwks, publicadas em /api/auth/jwks).
+    jwt({ disableSettingJwtHeader: true }),
+    mcp({
+      loginPage: "/entrar",
+      consentPage: "/autorizar",
+      resource: MCP_RESOURCE,
+      scopes: [...MCP_SCOPES],
+      // allowedScopes explícito: o Prisma não aceita lista nula (o padrão do plugin).
+      resources: [{ identifier: MCP_RESOURCE, name: "Postador MCP", allowedScopes: [...MCP_SCOPES] }],
+      // Os conectores (Claude, ChatGPT, Cursor...) se registram sozinhos (DCR) ou pelo endereço do
+      // documento do cliente (CIMD). O acesso só sai depois que a pessoa entra e clica em "Permitir".
+      allowDynamicClientRegistration: true,
+      allowUnauthenticatedClientRegistration: true,
+      // Apps de computador (Claude Desktop, Cursor) usam retorno em 127.0.0.1: tipo "native" deduzido.
+      clientRegistrationDefaultApplicationType: "infer",
+      clientRegistrationDefaultScopes: [...MCP_SCOPES],
+      clientRegistrationAllowedScopes: [...MCP_SCOPES],
+      accessTokenExpiresIn: 60 * 60, // 1 hora; o conector renova com o refresh token
+      refreshTokenExpiresIn: 60 * 60 * 24 * 60, // 60 dias sem uso = conectar de novo
+    }),
+    cimd({ fetchClientMetadataResource, metadataProfile: "mcp-2026-07-28" }),
     nextCookies(),
   ],
 });

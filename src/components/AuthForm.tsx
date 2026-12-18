@@ -2,8 +2,23 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
+
+// Login vindo de um conector MCP (ChatGPT, Claude...): o servidor responde com o endereço para
+// continuar a autorização. Nesse caso vai para lá em vez do painel.
+function followOAuth(data: unknown) {
+  const d = data as { redirect?: boolean; url?: string } | null;
+  if (d?.redirect && d.url && typeof window !== "undefined" && new URLSearchParams(window.location.search).has("sig")) {
+    window.location.href = d.url;
+    return true;
+  }
+  return false;
+}
+
+// Mantém o pedido de autorização do conector ao trocar entre "Entrar" e "Criar conta".
+const oauthQuery = () =>
+  typeof window !== "undefined" && new URLSearchParams(window.location.search).has("sig") ? window.location.search : "";
 
 const input = "w-full rounded-lg border border-black/15 px-3 py-2 outline-none focus:border-brand";
 
@@ -13,6 +28,9 @@ export function AuthForm({ mode, next = "/app" }: { mode: "entrar" | "cadastrar"
   const [loading, setLoading] = useState(false);
   // Conta com verificação em duas etapas: depois da senha, pede o código do app autenticador.
   const [needsCode, setNeedsCode] = useState(false);
+  const [oq, setOq] = useState("");
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- lê a URL só no navegador (evita diferença na hidratação)
+  useEffect(() => setOq(oauthQuery()), []);
 
   async function onCode(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -24,6 +42,7 @@ export function AuthForm({ mode, next = "/app" }: { mode: "entrar" | "cadastrar"
       : await authClient.twoFactor.verifyTotp({ code });
     setLoading(false);
     if (res.error) return setError("Código inválido. Confira o app autenticador e tente de novo.");
+    if (followOAuth(res.data)) return;
     router.push(next);
     router.refresh();
   }
@@ -56,6 +75,7 @@ export function AuthForm({ mode, next = "/app" }: { mode: "entrar" | "cadastrar"
     setLoading(false);
     if (res.error) return setError(res.error.message ?? "Não foi possível continuar.");
     if (res.data && "twoFactorRedirect" in res.data && res.data.twoFactorRedirect) return setNeedsCode(true);
+    if (followOAuth(res.data)) return;
     router.push(next);
     router.refresh();
   }
@@ -81,8 +101,8 @@ export function AuthForm({ mode, next = "/app" }: { mode: "entrar" | "cadastrar"
       </button>
       <p className="text-center text-sm text-black/60">
         {mode === "cadastrar"
-          ? <>Já tem conta? <Link href="/entrar" className="text-brand">Entrar</Link></>
-          : <>Não tem conta? <Link href="/cadastrar" className="text-brand">Testar grátis</Link></>}
+          ? <>Já tem conta? <Link href={`/entrar${oq}`} className="text-brand">Entrar</Link></>
+          : <>Não tem conta? <Link href={`/cadastrar${oq}`} className="text-brand">Testar grátis</Link></>}
       </p>
     </form>
   );

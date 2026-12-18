@@ -14,6 +14,7 @@ export type PlanLimits = {
   aiCaptionsPerMonth: number; // usos do assistente de legendas com IA por mês
   platforms: Platform[];
   upgradeBanner: boolean; // mostra a faixa "Assine o Pro" no painel (teste e sem plano)
+  mcp: boolean; // servidor MCP (/mcp): só Pro + IA e Agência
 };
 
 const ALL_PLATFORMS: Platform[] = ["FACEBOOK", "INSTAGRAM", "TIKTOK", "YOUTUBE", "THREADS", "BLUESKY", "PINTEREST", "X"];
@@ -28,6 +29,7 @@ const PRO: PlanLimits = {
   aiCaptionsPerMonth: 300,
   platforms: ALL_PLATFORMS.filter(isPlatformActive),
   upgradeBanner: false,
+  mcp: false,
 };
 
 // Não existe mais plano Grátis (decisão de 17/12/2026): só o teste grátis do Pro, sem cartão.
@@ -47,6 +49,7 @@ export const PLANS: Record<Plan, PlanLimits> = {
     aiCaptionsPerMonth: 0,
     platforms: [],
     upgradeBanner: true,
+    mcp: false,
   },
 };
 
