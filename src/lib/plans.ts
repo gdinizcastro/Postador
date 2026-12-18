@@ -62,7 +62,7 @@ const AGENCY: PlanLimits = {
   ...PRO_AI,
   label: "Agência",
   priceBRL: Number(process.env.AGENCY_PRICE_BRL ?? 298.9),
-  maxCompanies: 25,
+  maxCompanies: 15, // era 25; Gustavo reduziu para 15 em 18/12/2026
   aiCaptionsPerMonth: 500,
   aiImagesPerMonth: 100,
   aiVideosPerMonth: 25,
