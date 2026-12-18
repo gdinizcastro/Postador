@@ -3,7 +3,7 @@
 import { db } from "./db";
 import { sendEmail, setContactList, type Email } from "./email/brevo";
 import { pixPaidEmail, pixRenewalEmail, proActivatedEmail, proEndedEmail, subscriptionCancelledEmail, trialEndedEmail, trialEndingEmail, welcomeEmail } from "./email/templates";
-import type { Plan } from "@/generated/prisma/enums";
+import type { Plan, PlanTier } from "@/generated/prisma/enums";
 
 type Person = { email: string; name?: string | null };
 
@@ -36,7 +36,10 @@ export async function onPlanChanged(workspaceId: string, from: Plan, to: Plan) {
   const owner = await ownerOf(workspaceId);
   if (!owner) return;
   await safe("lista ao mudar de plano", () => setContactList(owner, to === "PRO" ? "PAID" : "FREE"));
-  const email = to === "PRO" ? proActivatedEmail(owner.name)
+  const ws = to === "PRO"
+    ? await db.workspace.findUnique({ where: { id: workspaceId }, select: { tier: true, subscription: { select: { cycle: true } } } })
+    : null;
+  const email = to === "PRO" ? proActivatedEmail(owner.name, ws?.tier, ws?.subscription?.cycle)
     : to === "INACTIVE" ? (from === "TRIAL" ? trialEndedEmail(owner.name) : proEndedEmail(owner.name))
     : null; // PRO → TRIAL (cancelou dentro do período de teste): sem e-mail
   if (email) await safe("e-mail de mudança de plano", () => mail(owner, email));
@@ -51,19 +54,21 @@ export async function onTrialEndingSoon(workspaceId: string, endsAt: Date) {
 export async function onSubscriptionCancelled(workspaceId: string, until: Date | null) {
   const owner = await ownerOf(workspaceId);
   if (!owner) return;
-  await safe("e-mail de cancelamento", () => mail(owner, subscriptionCancelledEmail(owner.name, until)));
+  const ws = await db.workspace.findUnique({ where: { id: workspaceId }, select: { tier: true } });
+  await safe("e-mail de cancelamento", () => mail(owner, subscriptionCancelledEmail(owner.name, until, ws?.tier)));
 }
 
 // Pix aprovado: entra na lista de pagantes e recebe a confirmação com a data de vencimento.
-export async function onPixPaid(workspaceId: string, from: Plan, paidUntil: Date) {
+export async function onPixPaid(workspaceId: string, from: Plan, paidUntil: Date, tier: PlanTier = "PRO", amount?: number) {
   const owner = await ownerOf(workspaceId);
   if (!owner) return;
   if (from !== "PRO") await safe("lista ao pagar Pix", () => setContactList(owner, "PAID"));
-  await safe("e-mail de Pix aprovado", () => mail(owner, pixPaidEmail(owner.name, paidUntil)));
+  await safe("e-mail de Pix aprovado", () => mail(owner, pixPaidEmail(owner.name, paidUntil, tier, amount)));
 }
 
 export async function onPixRenewalDue(workspaceId: string, paidUntil: Date) {
   const owner = await ownerOf(workspaceId);
   if (!owner) return;
-  await safe("e-mail de renovação do Pix", () => mail(owner, pixRenewalEmail(owner.name, paidUntil)));
+  const ws = await db.workspace.findUnique({ where: { id: workspaceId }, select: { tier: true } });
+  await safe("e-mail de renovação do Pix", () => mail(owner, pixRenewalEmail(owner.name, paidUntil, ws?.tier)));
 }

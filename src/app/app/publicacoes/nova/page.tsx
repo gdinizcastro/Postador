@@ -4,7 +4,7 @@ import { suggestedTimeForDay } from "@/lib/calendar";
 import { db } from "@/lib/db";
 import { aiConfigured, aiUsageThisMonth } from "@/lib/ai-captions";
 import { ACTIVE_PLATFORMS } from "@/lib/features";
-import { PLANS } from "@/lib/plans";
+import { limitsOf } from "@/lib/plans";
 import { getActiveCompany, requireWorkspace } from "@/lib/session";
 
 export const metadata = { title: "Nova publicação" };
@@ -40,7 +40,7 @@ export default async function NovaPublicacaoPage({ searchParams }: PageProps<"/a
           initialCompanyId={idea?.companyId ?? (typeof empresa === "string" ? empresa : active?.id)}
           initialCaption={idea?.text}
           initialScheduledAt={initialScheduledAt}
-          maxUploadMB={PLANS[workspace.plan].maxUploadMB}
+          maxUploadMB={limitsOf(workspace).maxUploadMB}
           ai={{ enabled: aiConfigured(), used: aiUsage.used, limit: aiUsage.limit, plan: aiUsage.plan }}
         />
       )}

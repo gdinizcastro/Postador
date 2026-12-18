@@ -17,7 +17,7 @@ function ensureInit(publicKey: string) {
 }
 
 export function CardForm({
-  publicKey, amount, email, submitLabel, action, successUrl,
+  publicKey, amount, email, submitLabel, action, successUrl, extra,
 }: {
   publicKey: string;
   amount: number;
@@ -25,6 +25,7 @@ export function CardForm({
   submitLabel: string;
   action: (d: CardSubmit) => Promise<CardResult>;
   successUrl: string;
+  extra?: Pick<CardSubmit, "plano" | "ciclo">; // plano escolhido no checkout
 }) {
   const router = useRouter();
   const [ready, setReady] = useState(false);
@@ -44,13 +45,14 @@ export function CardForm({
         }}
         onReady={() => setReady(true)}
         onError={(e) => console.error("[mercadopago] formulário de cartão", e)}
-        onSubmit={async (form, extra) => {
+        onSubmit={async (form, info) => {
           setError(null);
           const r = await action({
+            ...extra,
             token: form.token,
             email: form.payer?.email,
             brand: form.payment_method_id,
-            lastFour: extra?.lastFourDigits,
+            lastFour: info?.lastFourDigits,
           });
           if (!r.ok) {
             setError(r.error);

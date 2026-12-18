@@ -4,7 +4,7 @@ import { Flash } from "@/components/Flash";
 import { AdminError, getUserDetail, isAdminEmail } from "@/lib/admin";
 import { requireAdmin } from "@/lib/admin-session";
 import { formatDateTime } from "@/lib/format";
-import { PLANS } from "@/lib/plans";
+import { limitsOf } from "@/lib/plans";
 import { cancelSubscriptionAction, deleteUserAction, impersonateAction, sendResetLinkAction, setActiveAction, setPlanAction } from "../../actions";
 
 export const metadata = { title: "Usuário" };
@@ -69,7 +69,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <div key={ws.id} className={`${box} lg:col-span-2`}>
             <h2 className="font-semibold">{ws.name} <span className="text-sm font-normal text-black/50">({role === "OWNER" ? "dono" : "membro"})</span></h2>
             <dl className="mt-3 grid grid-cols-2 gap-y-1.5 text-sm sm:grid-cols-4">
-              <dt className="text-black/55">Plano</dt><dd className="font-semibold">{PLANS[ws.plan].label}</dd>
+              <dt className="text-black/55">Plano</dt><dd className="font-semibold">{limitsOf(ws).label}</dd>
               <dt className="text-black/55">Teste até</dt><dd>{day(ws.trialEndsAt)}</dd>
               <dt className="text-black/55">Cartão</dt><dd>{ws.subscription ? `${SUB_LABEL[ws.subscription.status]}${ws.subscription.cardLastFour ? ` · final ${ws.subscription.cardLastFour}` : ""}` : "—"}</dd>
               <dt className="text-black/55">Pago até</dt><dd>{day(ws.subscription?.currentPeriodEnd ?? ws.pixPaidUntil)}</dd>
@@ -86,9 +86,10 @@ export default async function Page({ params, searchParams }: { params: Promise<{
               <input type="hidden" name="userId" value={u.id} />
               <input type="hidden" name="workspaceId" value={ws.id} />
               <label className="text-xs text-black/55">Mudar plano
-                <select name="plan" defaultValue={ws.plan} className={`${input} mt-1 block`}>
+                <select name="plan" defaultValue={ws.plan === "PRO" && ws.tier === "PRO_AI" ? "PRO_AI" : ws.plan} className={`${input} mt-1 block`}>
                   <option value="TRIAL">Teste grátis</option>
                   <option value="PRO">Pro (liberado à mão)</option>
+                  <option value="PRO_AI">Pro + IA (liberado à mão)</option>
                   <option value="INACTIVE">Sem plano</option>
                 </select>
               </label>

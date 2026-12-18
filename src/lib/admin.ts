@@ -10,8 +10,8 @@ import { cancelPreapproval } from "./mercadopago";
 import { applyPreapproval } from "./billing";
 import { publishQueue, removePostJob } from "./queue";
 import { removeFile } from "./storage";
-import { PLANS, trialEnd } from "./plans";
-import type { Plan } from "@/generated/prisma/enums";
+import { TIERS, trialEnd } from "./plans";
+import type { Plan, PlanTier } from "@/generated/prisma/enums";
 
 export class AdminError extends Error {}
 
@@ -128,7 +128,8 @@ export async function cancelSubscription(adminId: string, workspaceId: string) {
 // - PRO: Pro liberado até `until` (cortesia; sem e-mail de renovação).
 // - INACTIVE: sem plano (posts ficam retidos, nada é apagado).
 // Com assinatura ativa no cartão, a sincronização com o Mercado Pago a deixaria no Pro: cancele antes.
-export async function setWorkspacePlan(adminId: string, workspaceId: string, plan: Plan, until?: Date | null) {
+// tier: qual plano pago liberar (Pro ou Pro + IA), quando plan = PRO.
+export async function setWorkspacePlan(adminId: string, workspaceId: string, plan: Plan, until?: Date | null, tier: PlanTier = "PRO") {
   const ws = await db.workspace.findUnique({ where: { id: workspaceId }, include: { subscription: true } });
   if (!ws) throw new AdminError("Workspace não encontrado.");
   const now = new Date();
@@ -137,12 +138,12 @@ export async function setWorkspacePlan(adminId: string, workspaceId: string, pla
   if (until && until <= now) throw new AdminError("A data precisa ser no futuro.");
   const data =
     plan === "TRIAL" ? { plan, trialEndsAt: until ?? trialEnd(now), trialReminderSentAt: null, pixPaidUntil: null }
-    : plan === "PRO" ? (until ? { plan, pixPaidUntil: until, pixReminderSentFor: until } : { plan })
+    : plan === "PRO" ? (until ? { plan, tier, pixPaidUntil: until, pixReminderSentFor: until } : { plan, tier })
     : { plan, trialEndsAt: null, pixPaidUntil: null };
   if (plan === "PRO" && !until && ws.subscription?.status !== "AUTHORIZED")
     throw new AdminError("Informe até quando o Pro fica liberado.");
   await db.workspace.update({ where: { id: workspaceId }, data });
-  await logAdmin(adminId, "mudar plano", workspaceId, `${ws.plan} → ${plan}${until ? ` até ${until.toISOString().slice(0, 10)}` : ""}`);
+  await logAdmin(adminId, "mudar plano", workspaceId, `${ws.plan} → ${plan}${plan === "PRO" ? ` (${TIERS[tier].label})` : ""}${until ? ` até ${until.toISOString().slice(0, 10)}` : ""}`);
 }
 
 // Apaga o usuário e tudo dos workspaces em que ele é o único dono: empresas, contas, posts,
@@ -183,14 +184,19 @@ export async function systemStats(now = new Date()) {
     db.user.count({ where: { createdAt: { gte: since(7) } } }),
     db.user.count({ where: { createdAt: { gte: since(30) } } }),
     db.user.count({ where: { banned: true } }),
-    db.workspace.groupBy({ by: ["plan"], _count: true }),
+    db.workspace.groupBy({ by: ["plan", "tier"], _count: true }),
     db.subscription.count({ where: { status: "AUTHORIZED" } }),
     db.post.groupBy({ by: ["status"], where: { createdAt: { gte: since(30) } }, _count: true }),
     db.media.aggregate({ where: { expiredAt: null }, _sum: { size: true }, _count: true }),
     db.$queryRaw<{ size: bigint }[]>`SELECT pg_database_size(current_database()) AS size`.catch(() => [{ size: BigInt(0) }]),
     db.adminLog.findMany({ orderBy: { createdAt: "desc" }, take: 10 }),
   ]);
-  const byPlan = Object.fromEntries(plans.map((p) => [p.plan, p._count])) as Partial<Record<Plan, number>>;
+  const byPlan: Partial<Record<Plan, number>> = {};
+  for (const p of plans) byPlan[p.plan] = (byPlan[p.plan] ?? 0) + p._count;
+  const paid = plans.filter((p) => p.plan === "PRO");
+  const proAi = paid.filter((p) => p.tier === "PRO_AI").reduce((a, p) => a + p._count, 0);
+  // Receita mensal aproximada (preço mensal de cada plano; o anual entra como 1/12 do valor).
+  const mrr = paid.reduce((a, p) => a + p._count * TIERS[p.tier].priceBRL, 0);
   const queue = await publishQueue().getJobCounts("waiting", "delayed", "active", "failed").catch(() => null);
   let disk: { total: number; free: number } | null = null;
   try {
@@ -200,7 +206,7 @@ export async function systemStats(now = new Date()) {
   return {
     users: { total: users, last7: users7, last30: users30, banned },
     plans: byPlan,
-    paying: { card: subs, pro: byPlan.PRO ?? 0, mrr: (byPlan.PRO ?? 0) * env.PRO_PRICE_BRL },
+    paying: { card: subs, pro: byPlan.PRO ?? 0, proAi, mrr },
     posts30: Object.fromEntries(posts30.map((p) => [p.status, p._count])) as Record<string, number>,
     media: { files: mediaBytes._count, bytes: mediaBytes._sum.size ?? 0 },
     server: {
@@ -215,7 +221,7 @@ export async function systemStats(now = new Date()) {
     },
     queue,
     recentLogs,
-    planLabels: Object.fromEntries(Object.entries(PLANS).map(([k, v]) => [k, v.label])) as Record<Plan, string>,
+    planLabels: { TRIAL: "Teste grátis", PRO: "Pago", INACTIVE: "Sem plano" } as Record<Plan, string>,
   };
 }
 

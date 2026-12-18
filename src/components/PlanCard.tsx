@@ -1,5 +1,5 @@
 import type { PlanLimits } from "@/lib/plans";
-import { formatBRL } from "@/lib/plans";
+import { formatBRL, YEARLY_MONTHS_CHARGED } from "@/lib/plans";
 import { PLATFORM_LABEL } from "@/lib/format";
 import { IconCheck } from "@/components/site/icons";
 
@@ -11,9 +11,37 @@ export function planFeatures(plan: PlanLimits) {
       ? `${plan.maxScheduledAtOnce} agendamentos ao mesmo tempo (a vaga libera quando publica)`
       : "Agendamentos ilimitados (uso justo)",
     `${plan.aiCaptionsPerMonth} legendas com IA por mês`,
+    ...(plan.aiImagesPerMonth ? [`${plan.aiImagesPerMonth} imagens criadas com IA por mês`] : []),
+    ...(plan.aiVideosPerMonth ? [`${plan.aiVideosPerMonth} vídeos curtos (8 s) criados com IA por mês`] : []),
+    ...(plan.aiAnalysesPerMonth ? [`${plan.aiAnalysesPerMonth} análises da concorrência por mês`] : []),
+    ...(plan.mcp ? ["Conexão com ChatGPT, Claude e n8n (MCP)"] : []),
     `Arquivos de até ${plan.maxUploadMB} MB`,
     plan.platforms.map((p) => PLATFORM_LABEL[p]).join(", "),
   ];
+}
+
+const yearly = (p: PlanLimits) => Math.round(p.priceBRL * YEARLY_MONTHS_CHARGED * 100) / 100;
+
+// Preço do card. Dentro de <CycleSwitch>, mostra o mensal ou o anual conforme a escolha (só CSS,
+// sem JavaScript: classes cycle-m e cycle-y em globals.css). Sem o seletor, mostra o mensal.
+export function PlanPrice({ plan }: { plan: PlanLimits }) {
+  if (plan.priceBRL === 0) return <p className="mt-2 text-5xl font-black tracking-tight">R$ 0</p>;
+  return (
+    <>
+      <p className="cycle-m mt-2 text-5xl font-black tracking-tight">
+        {formatBRL(plan.priceBRL)}<span className="text-base font-medium tracking-normal text-black/55">/mês</span>
+      </p>
+      <div className="cycle-y mt-2">
+        <p className="text-5xl font-black tracking-tight">
+          {formatBRL(yearly(plan))}<span className="text-base font-medium tracking-normal text-black/55">/ano</span>
+        </p>
+        <p className="mt-1.5 text-sm text-black/60">
+          <span className="text-black/40 line-through">{formatBRL(plan.priceBRL * 12)}</span>{" "}
+          <strong className="text-emerald-700">2 meses grátis</strong> · sai por {formatBRL(Math.round((yearly(plan) / 12) * 100) / 100)}/mês
+        </p>
+      </div>
+    </>
+  );
 }
 
 export function PlanCard({ plan, highlight, badge, children }: { plan: PlanLimits; highlight?: boolean; badge?: string; children?: React.ReactNode }) {
@@ -22,16 +50,33 @@ export function PlanCard({ plan, highlight, badge, children }: { plan: PlanLimit
       {badge && <span className="absolute -top-3.5 left-8 rounded-full bg-go px-3.5 py-1.5 text-xs font-extrabold text-night">{badge}</span>}
       <div>
         <h3 className="text-xl font-extrabold">{plan.label}</h3>
-        <p className="mt-2 text-5xl font-black tracking-tight">
-          {plan.priceBRL === 0 ? "R$ 0" : formatBRL(plan.priceBRL)}
-          <span className="text-base font-medium tracking-normal text-black/55">{plan.priceBRL === 0 ? " para sempre" : "/mês"}</span>
-        </p>
+        <PlanPrice plan={plan} />
       </div>
       <ul className="space-y-2.5 text-[15px] text-black/80">
         {planFeatures(plan).map((f) => (
           <li key={f} className="flex gap-2.5"><IconCheck className="mt-0.5 size-4 flex-none text-brand" />{f}</li>
         ))}
       </ul>
+      {children}
+    </div>
+  );
+}
+
+// Seletor Mensal / Anual (2 meses grátis). Tudo dentro dele troca entre .cycle-m e .cycle-y.
+export function CycleSwitch({ children, dark, defaultYearly }: { children: React.ReactNode; dark?: boolean; defaultYearly?: boolean }) {
+  const pill = `cursor-pointer rounded-full px-5 py-2 text-sm font-bold transition-colors ${dark ? "text-white/70" : "text-black/60"}`;
+  return (
+    <div className="cycles">
+      <input type="radio" name="ciclo" id="ciclo-mensal" className="sr-only" defaultChecked={!defaultYearly} />
+      <input type="radio" name="ciclo" id="ciclo-anual" className="sr-only" defaultChecked={defaultYearly} />
+      <div className="flex justify-center">
+        <div className={`inline-flex items-center gap-1 rounded-full p-1 ${dark ? "bg-white/10 ring-1 ring-white/15" : "bg-paper ring-1 ring-black/10"}`} role="group" aria-label="Forma de cobrança">
+          <label htmlFor="ciclo-mensal" className={`${pill} cycle-pill-m`}>Mensal</label>
+          <label htmlFor="ciclo-anual" className={`${pill} cycle-pill-y`}>
+            Anual <span className="ml-1 rounded-full bg-go px-2 py-0.5 text-[11px] font-extrabold text-night">2 MESES GRÁTIS</span>
+          </label>
+        </div>
+      </div>
       {children}
     </div>
   );

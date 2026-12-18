@@ -1,22 +1,30 @@
 import { LEGAL } from "@/lib/legal";
-import { PLANS, TRIAL_DAYS } from "@/lib/plans";
+import { TIERS, TRIAL_DAYS } from "@/lib/plans";
 
 const ITEMS = [
   {
     q: "Como funciona o teste grátis?",
-    a: `Você usa tudo do ${PLANS.PRO.label} por ${TRIAL_DAYS.PRO} dias, sem cadastrar cartão de crédito. Nada é cobrado automaticamente: no fim do teste, você escolhe se assina. Se não assinar, nada é apagado, mas as publicações param até você assinar.`,
+    a: `Você usa tudo do ${TIERS.PRO.label} por ${TRIAL_DAYS.PRO} dias (ou do ${TIERS.PRO_AI.label} por ${TRIAL_DAYS.PRO_AI} dias, com menos usos de IA no teste), sem cadastrar cartão de crédito. Nada é cobrado automaticamente: no fim do teste, você escolhe se assina. Se não assinar, nada é apagado, mas as publicações param até você assinar.`,
     open: true,
   },
   {
     q: "Como aparece a cobrança no cartão?",
-    a: `O ${PLANS.PRO.label} é cobrado todo mês pelo Mercado Pago. Na fatura, a cobrança aparece como “${LEGAL.billingName}”, a empresa responsável pelo ${LEGAL.product}.`,
+    a: `A assinatura é cobrada pelo Mercado Pago, todo mês ou uma vez por ano no plano anual. Na fatura, a cobrança aparece como “${LEGAL.billingName}”, a empresa responsável pelo ${LEGAL.product}.`,
     open: true,
   },
   {
     q: "Posso pagar com Pix?",
-    a: "Sim. O Pix paga 1 mês por vez e não renova sozinho: 3 dias antes de vencer, mandamos um e-mail para você renovar. No cartão de crédito, a renovação é automática.",
+    a: "Sim. O Pix paga 1 mês (ou 12 meses, no anual) e não renova sozinho: 3 dias antes de vencer, mandamos um e-mail para você renovar. No cartão de crédito, a renovação é automática.",
   },
-  { q: "Posso cancelar quando quiser?", a: "Sim, sem multa. Cancele na tela Plano. Você continua no Pro até o fim do mês pago. Depois, nada é apagado, mas as publicações param até você assinar de novo." },
+  {
+    q: "Como funciona o plano anual?",
+    a: "Você paga 10 mensalidades e usa 12 meses: são 2 meses grátis. Pode pagar no cartão de crédito (renova a cada 12 meses) ou no Pix.",
+  },
+  {
+    q: "O que o Pro + IA tem a mais?",
+    a: `Um estúdio de IA dentro do Postador: crie imagens (${TIERS.PRO_AI.aiImagesPerMonth} por mês) e vídeos curtos de 8 segundos (${TIERS.PRO_AI.aiVideosPerMonth} por mês) a partir de uma descrição, e receba análises de concorrentes (${TIERS.PRO_AI.aiAnalysesPerMonth} por mês) com ideias de posts. Também libera até ${TIERS.PRO_AI.maxCompanies} empresas.`,
+  },
+  { q: "Posso cancelar quando quiser?", a: "Sim, sem multa. Cancele em Meus dados. Você continua no plano até o fim do período pago. Depois, nada é apagado, mas as publicações param até você assinar de novo." },
   { q: "Facebook e Instagram saem juntos?", a: "Saem na mesma hora, mas cada um é publicado direto na sua rede, sem o recurso de compartilhar do Facebook." },
   { q: "O Instagram precisa ser conta profissional?", a: "Sim. A Meta só permite publicar por aplicativos em contas profissionais (Criador ou Empresa) ligadas a uma Página do Facebook." },
   { q: "Meus dados ficam seguros?", a: "Não guardamos a senha das suas redes. As permissões de acesso ficam criptografadas e você pode desconectar a qualquer momento." },

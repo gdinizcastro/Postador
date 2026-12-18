@@ -87,13 +87,15 @@ export async function setActiveAction(form: FormData) {
 export async function setPlanAction(form: FormData) {
   const s = await requireAdmin();
   const userId = str(form, "userId");
-  const plan = str(form, "plan") as Plan;
+  // "PRO_AI" no formulário = plano pago Pro + IA.
+  const choice = str(form, "plan");
+  const plan = (choice === "PRO_AI" ? "PRO" : choice) as Plan;
   const untilStr = str(form, "until");
   // Data do formulário (dia) vale até o fim do dia em Brasília.
   const until = untilStr ? new Date(`${untilStr}T23:59:59-03:00`) : null;
   await run(`/admin/usuarios/${userId}`, "Plano alterado.", async () => {
     if (!["TRIAL", "PRO", "INACTIVE"].includes(plan)) throw new AdminError("Plano inválido.");
-    await setWorkspacePlan(s.user.id, str(form, "workspaceId"), plan, until);
+    await setWorkspacePlan(s.user.id, str(form, "workspaceId"), plan, until, choice === "PRO_AI" ? "PRO_AI" : "PRO");
   });
 }
 

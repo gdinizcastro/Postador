@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Flash } from "@/components/Flash";
 import { listAccounts, pinterestBoards } from "@/lib/companies";
 import { db } from "@/lib/db";
-import { PLANS } from "@/lib/plans";
+import { limitsOf } from "@/lib/plans";
 import { enabledProviders } from "@/lib/social/providers";
 import { requireActiveCompany } from "@/lib/session";
 import { PLATFORM_LABEL } from "@/lib/format";
@@ -28,7 +28,7 @@ const card = "lift flex items-center gap-4 rounded-2xl border border-black/10 bg
 export default async function ContasPage({ searchParams }: PageProps<"/app/contas">) {
   const { workspace, company } = await requireActiveCompany();
   const sp = await searchParams;
-  const plan = PLANS[workspace.plan];
+  const plan = limitsOf(workspace);
   const [accounts, total] = await Promise.all([
     listAccounts(workspace.id, company.id),
     db.socialAccount.count({ where: { company: { workspaceId: workspace.id } } }),

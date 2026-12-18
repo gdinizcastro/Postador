@@ -6,7 +6,7 @@ import { z } from "zod";
 import { db } from "./db";
 import { env } from "./env";
 import { INACTIVE_MESSAGE, LimitError } from "./limits";
-import { PLANS } from "./plans";
+import { limitsOf, PLAN_SELECT } from "./plans";
 import type { AiCaptionMode, Platform } from "@/generated/prisma/enums";
 
 export class AiError extends Error {
@@ -92,6 +92,8 @@ function buildPrompt(req: CaptionRequest): string {
         `<legenda>\n${req.caption}\n</legenda>`,
         `Coloque a legenda corrigida em "main" e deixe "perPlatform" vazio.`,
       ].join("\n\n");
+    default:
+      throw new AiError("Pedido inválido.");
   }
 }
 
@@ -140,17 +142,21 @@ export const aiConfigured = () => !!clientOverride || !!env.ANTHROPIC_API_KEY;
 
 // ---------- limite mensal ----------
 
-function monthStart() {
+export function monthStart() {
   const d = new Date();
   d.setDate(1);
   d.setHours(0, 0, 0, 0);
   return d;
 }
 
+// Usos do estúdio de IA (imagem, vídeo, análise) têm limites próprios e não contam nas legendas.
+export const STUDIO_MODES: AiCaptionMode[] = ["IMAGE", "VIDEO", "ANALYSIS"];
+const captionModes = { mode: { notIn: STUDIO_MODES } };
+
 export async function aiUsageThisMonth(workspaceId: string) {
-  const ws = await db.workspace.findUniqueOrThrow({ where: { id: workspaceId }, select: { plan: true } });
-  const used = await db.aiUsage.count({ where: { workspaceId, createdAt: { gte: monthStart() } } });
-  return { used, limit: PLANS[ws.plan].aiCaptionsPerMonth, plan: ws.plan };
+  const ws = await db.workspace.findUniqueOrThrow({ where: { id: workspaceId }, select: PLAN_SELECT });
+  const used = await db.aiUsage.count({ where: { workspaceId, createdAt: { gte: monthStart() }, ...captionModes } });
+  return { used, limit: limitsOf(ws).aiCaptionsPerMonth, plan: ws.plan };
 }
 
 // Reserva um uso antes de chamar a API (evita estourar o limite com cliques em paralelo).
@@ -166,7 +172,7 @@ async function reserve(workspaceId: string, userId: string | null, mode: AiCapti
     );
   }
   if (env.AI_GLOBAL_MONTHLY_LIMIT) {
-    const total = await db.aiUsage.count({ where: { createdAt: { gte: monthStart() } } });
+    const total = await db.aiUsage.count({ where: { createdAt: { gte: monthStart() }, ...captionModes } });
     if (total > env.AI_GLOBAL_MONTHLY_LIMIT) {
       await db.aiUsage.delete({ where: { id: row.id } });
       throw new AiError("O assistente de legendas está temporariamente indisponível. Tente novamente mais tarde.");

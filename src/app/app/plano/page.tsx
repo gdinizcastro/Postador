@@ -1,81 +1,129 @@
 import Link from "next/link";
-import { PlanCard } from "@/components/PlanCard";
+import { CycleSwitch, PlanCard } from "@/components/PlanCard";
 import { daysLeft, refreshPendingSubscription } from "@/lib/billing";
 import { db } from "@/lib/db";
-import { PLANS } from "@/lib/plans";
+import { CYCLE_LABEL, TIER_ORDER, TIERS, TRIAL_DAYS, TRIALS, cycleSlug, tierOf, tierSlug } from "@/lib/plans";
 import { requireWorkspace } from "@/lib/session";
+import type { BillingCycle, PlanTier } from "@/generated/prisma/enums";
+import { startAiTrialAction } from "./actions";
 
 export const metadata = { title: "Plano" };
 
 const fmt = (d: Date) => d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+const faltam = (n: number) => (n === 1 ? "falta 1 dia" : `faltam ${n} dias`);
+const checkout = (t: PlanTier, c: BillingCycle) => `/app/checkout?plano=${tierSlug(t)}&ciclo=${cycleSlug(c)}`;
 
 export default async function PlanoPage({ searchParams }: PageProps<"/app/plano">) {
   const ctx = await requireWorkspace();
   const { role } = ctx;
   // Se o aviso do Mercado Pago ainda não chegou, confere direto na API ao abrir esta tela.
   const refreshed = await refreshPendingSubscription(ctx.workspace.id);
-  const workspace = refreshed ? { ...ctx.workspace, plan: refreshed } : ctx.workspace;
+  const workspace = refreshed ? await db.workspace.findUniqueOrThrow({ where: { id: ctx.workspace.id } }) : ctx.workspace;
   const sub = await db.subscription.findUnique({ where: { workspaceId: workspace.id } });
   const q = await searchParams;
   const erro = typeof q.erro === "string" ? q.erro : null;
-  const isPro = workspace.plan === "PRO";
+  const now = new Date();
+  const isPaid = workspace.plan === "PRO";
   const inTrial = workspace.plan === "TRIAL";
   const active = sub?.status === "AUTHORIZED";
+  const current = tierOf(workspace, now);
+  const inAiTrial = inTrial && current === "PRO_AI";
+  const canAiTrial = inTrial && !workspace.aiTrialEndsAt;
   // Cancelou (ou o pagamento falhou), mas ainda está dentro do período pago.
-  const ending = isPro && !active && sub?.currentPeriodEnd ? sub.currentPeriodEnd : null;
+  const ending = isPaid && !active && sub?.currentPeriodEnd && sub.currentPeriodEnd > now ? sub.currentPeriodEnd : null;
   const owner = role === "OWNER";
-  const left = daysLeft(workspace.trialEndsAt);
-  const pixUntil = isPro && !active && workspace.pixPaidUntil && workspace.pixPaidUntil > new Date() ? workspace.pixPaidUntil : null;
+  const pixUntil = isPaid && !active && workspace.pixPaidUntil && workspace.pixPaidUntil > now ? workspace.pixPaidUntil : null;
+
+  // Botões de cada card (mensal e anual trocam pelo seletor, sem JavaScript).
+  function actions(tier: PlanTier) {
+    if (!owner) return <p className="mt-auto text-sm text-black/60">Só o dono da conta pode alterar o plano.</p>;
+    const mine = (c: BillingCycle) => active && sub?.tier === tier && sub.cycle === c;
+    const button = (c: BillingCycle) =>
+      mine(c) ? (
+        <Link href="/app/conta" className="block w-full rounded-xl border border-black/15 py-3 text-center text-sm font-semibold">Seu plano atual · Gerenciar</Link>
+      ) : (
+        <Link href={checkout(tier, c)} className="cta block w-full rounded-xl bg-brand py-3 text-center font-bold text-white hover:bg-brand-dark">
+          {active ? `Trocar para o ${TIERS[tier].label} ${CYCLE_LABEL[c]}` : isPaid && workspace.tier === tier ? "Renovar" : "Quero esse"}
+        </Link>
+      );
+    return (
+      <div className="mt-auto space-y-3">
+        <div className="cycle-m">{button("MONTHLY")}</div>
+        <div className="cycle-y">{button("YEARLY")}</div>
+        <p className="text-center text-xs text-black/50">Cartão de crédito (renova sozinho) ou Pix.</p>
+      </div>
+    );
+  }
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-4xl">
       <h1 className="text-2xl font-black tracking-tight">Seu plano</h1>
       {erro && <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">{erro}</p>}
       {q.retorno && !active && (
-        <p className="mt-4 rounded-lg bg-amber-50 p-3 text-sm">Recebemos seu retorno do Mercado Pago. Assim que o pagamento for confirmado, o Pro é liberado automaticamente (costuma levar poucos minutos). Atualize esta página para ver.</p>
+        <p className="mt-4 rounded-lg bg-amber-50 p-3 text-sm">Recebemos seu retorno do Mercado Pago. Assim que o pagamento for confirmado, o plano é liberado automaticamente (costuma levar poucos minutos). Atualize esta página para ver.</p>
       )}
       {q.retorno && active && (
-        <p className="mt-4 rounded-lg bg-green-50 p-3 text-sm text-green-800">Pagamento confirmado. Seu plano Pro está ativo!</p>
+        <p className="mt-4 rounded-lg bg-green-50 p-3 text-sm text-green-800">Pagamento confirmado. Seu plano {TIERS[sub.tier].label} está ativo!</p>
       )}
-      {inTrial && !active && (
+
+      {inTrial && (
         <div className="mt-4 rounded-2xl bg-brand-soft p-4 text-sm">
-          <p className="font-bold">Você está no teste grátis do {PLANS.PRO.label}: {left === 1 ? "falta 1 dia" : `faltam ${left} dias`}{workspace.trialEndsAt ? ` (até ${fmt(workspace.trialEndsAt)})` : ""}.</p>
-          <p className="mt-1 text-black/65">Nada é cobrado sem você assinar. Se assinar agora, os dias de teste continuam grátis e a primeira cobrança só acontece quando o teste acabar.</p>
+          {inAiTrial ? (
+            <p className="font-bold">Você está no teste grátis do {TIERS.PRO_AI.label}: {faltam(daysLeft(workspace.aiTrialEndsAt))} (até {fmt(workspace.aiTrialEndsAt!)}).
+              {workspace.trialEndsAt && workspace.trialEndsAt > workspace.aiTrialEndsAt! ? ` Depois, o teste do ${TIERS.PRO.label} continua até ${fmt(workspace.trialEndsAt)}.` : ""}</p>
+          ) : (
+            <p className="font-bold">Você está no teste grátis do {TIERS.PRO.label}: {faltam(daysLeft(workspace.trialEndsAt))}{workspace.trialEndsAt ? ` (até ${fmt(workspace.trialEndsAt)})` : ""}.</p>
+          )}
+          <p className="mt-1 text-black/65">
+            Nada é cobrado sem você assinar. Assinando o {TIERS.PRO.label} agora, os dias de teste continuam grátis e a primeira cobrança só acontece quando o teste acabar.
+            O {TIERS.PRO_AI.label} é cobrado no dia da assinatura.
+          </p>
         </div>
       )}
+
+      {canAiTrial && owner && (
+        <div className={`mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 p-5 ${q.testar === "pro-ia" ? "border-brand bg-white shadow-[0_14px_30px_rgba(10,108,240,.18)]" : "border-brand/30 bg-white"}`}>
+          <div className="max-w-xl">
+            <p className="text-lg font-extrabold">Teste o {TIERS.PRO_AI.label} por {TRIAL_DAYS.PRO_AI} dias grátis</p>
+            <p className="mt-1 text-sm text-black/65">
+              Crie imagens ({TRIALS.PRO_AI.aiImagesPerMonth}), vídeos curtos ({TRIALS.PRO_AI.aiVideosPerMonth}) e análises da concorrência ({TRIALS.PRO_AI.aiAnalysesPerMonth}) com IA durante o teste.
+              Sem cartão. Depois dos {TRIAL_DAYS.PRO_AI} dias você volta ao teste do {TIERS.PRO.label}, se ainda houver dias. Só dá para ativar uma vez.
+            </p>
+          </div>
+          <form action={startAiTrialAction}>
+            <button className="cta rounded-xl bg-brand px-5 py-3 font-bold text-white hover:bg-brand-dark">Ativar {TRIAL_DAYS.PRO_AI} dias grátis</button>
+          </form>
+        </div>
+      )}
+
       {workspace.plan === "INACTIVE" && (
         <div className="mt-4 rounded-2xl bg-red-50 p-4 text-sm">
           <p className="font-bold text-red-800">Sua conta está sem plano.</p>
           <p className="mt-1 text-black/65">Nada foi apagado: empresas, contas e publicações continuam guardadas. Assine para voltar a criar e publicar. As publicações retidas podem ser enviadas de novo em Publicações, com Tentar de novo.</p>
         </div>
       )}
-      <div className="mt-6 max-w-md">
-        <PlanCard plan={PLANS.PRO} highlight>
-          {active ? (
-            <div className="mt-auto">
-              <p className="mb-3 text-sm text-black/60">
-                {sub?.currentPeriodEnd ? `Próxima cobrança em ${fmt(sub.currentPeriodEnd)}.` : "Assinatura ativa."}
-              </p>
-              <Link href="/app/conta" className="block w-full rounded-full border border-black/15 py-2.5 text-center text-sm">Gerenciar assinatura</Link>
-            </div>
-          ) : pixUntil ? (
-            <div className="mt-auto space-y-3">
-              <p className="text-sm text-black/60">Pago por Pix até {fmt(pixUntil)}. Avisamos por e-mail 3 dias antes de vencer.</p>
-              {owner && <Link href="/app/checkout?metodo=pix" className="cta block w-full rounded-xl bg-brand py-3 text-center font-bold text-white hover:bg-brand-dark">Renovar com Pix</Link>}
-            </div>
-          ) : owner ? (
-            <div className="mt-auto space-y-3">
-              {ending && (
-                <p className="text-sm text-black/60">Seu Pro continua até {fmt(ending)}. Se assinar de novo, a primeira cobrança só acontece nessa data.</p>
-              )}
-              <Link href="/app/checkout" className="cta block w-full rounded-xl bg-brand py-3 text-center font-bold text-white hover:bg-brand-dark">Quero esse</Link>
-              <p className="text-center text-xs text-black/50">Cartão de crédito (renova sozinho) ou Pix (1 mês por vez).</p>
-            </div>
-          ) : (
-            <p className="mt-auto text-sm text-black/60">Só o dono da conta pode alterar o plano.</p>
-          )}
-        </PlanCard>
-      </div>
+
+      {isPaid && (
+        <div className="mt-4 rounded-2xl border border-black/10 bg-white p-4 text-sm">
+          <p className="font-bold">Seu plano: {TIERS[workspace.tier].label}{active && sub ? ` ${CYCLE_LABEL[sub.cycle]}` : ""}.</p>
+          <p className="mt-1 text-black/65">
+            {active && sub?.currentPeriodEnd ? `Próxima cobrança em ${fmt(sub.currentPeriodEnd)}.`
+              : pixUntil ? `Pago por Pix até ${fmt(pixUntil)}. Avisamos por e-mail 3 dias antes de vencer.`
+              : ending ? `A assinatura foi cancelada; o plano continua até ${fmt(ending)}.` : ""}
+            {" "}Ao trocar de plano, os dias que sobram são convertidos para o novo plano pelo preço: você não perde nada.
+          </p>
+        </div>
+      )}
+
+      <CycleSwitch defaultYearly={active && sub?.cycle === "YEARLY"}>
+        <div className="mt-6 grid items-stretch gap-6 md:grid-cols-2">
+          {TIER_ORDER.map((t) => (
+            <PlanCard key={t} plan={TIERS[t]} highlight={t === "PRO_AI"} badge={(isPaid ? workspace.tier === t : current === t) ? "SEU PLANO" : t === "PRO_AI" ? "MAIS COMPLETO" : undefined}>
+              {actions(t)}
+            </PlanCard>
+          ))}
+        </div>
+      </CycleSwitch>
     </div>
   );
 }

@@ -1,6 +1,9 @@
 // Modelos dos e-mails transacionais (HTML simples e compatível com clientes de e-mail).
 import { BASE_URL } from "../env";
-import { PLANS, TRIAL_DAYS, formatBRL } from "../plans";
+import { CYCLE_LABEL, priceOf, TIERS, TRIAL_DAYS, formatBRL } from "../plans";
+import type { BillingCycle, PlanTier } from "@/generated/prisma/enums";
+
+const PLANS = { PRO: TIERS.PRO };
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const fmtDate = (d: Date) => d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
@@ -66,54 +69,59 @@ export function trialEndedEmail(name?: string | null) {
   };
 }
 
-export function proActivatedEmail(name?: string | null) {
-  const pro = PLANS.PRO;
+export function proActivatedEmail(name?: string | null, tier: PlanTier = "PRO", cycle: BillingCycle = "MONTHLY") {
+  const pro = TIERS[tier];
+  const yearly = cycle === "YEARLY";
+  const ai = tier === "PRO_AI"
+    ? `, ${pro.aiImagesPerMonth} imagens, ${pro.aiVideosPerMonth} vídeos e ${pro.aiAnalysesPerMonth} análises da concorrência com IA por mês`
+    : "";
   return {
-    subject: "Seu plano Pro está ativo",
-    ...layout("Assinatura confirmada: bem-vindo ao Pro", [
+    subject: `Seu plano ${pro.label} está ativo`,
+    ...layout(`Assinatura confirmada: bem-vindo ao ${pro.label}`, [
       { p: esc(hello(name)) },
-      { p: `Sua assinatura de ${formatBRL(pro.priceBRL)}/mês está ativa. Você tem agendamentos ilimitados, até ${pro.maxCompanies} empresas e ${pro.aiCaptionsPerMonth} legendas com IA por mês.` },
-      { p: "A cobrança é mensal pelo Mercado Pago, e você pode cancelar quando quiser na tela Plano." },
+      { p: `Sua assinatura ${CYCLE_LABEL[cycle]} de ${formatBRL(priceOf(tier, cycle))}/${yearly ? "ano" : "mês"} está ativa. Você tem agendamentos ilimitados, até ${pro.maxCompanies} empresas, ${pro.aiCaptionsPerMonth} legendas com IA por mês${ai}.` },
+      { p: `A cobrança é ${yearly ? "anual" : "mensal"} pelo Mercado Pago, e você pode cancelar quando quiser em Meus dados.` },
       { button: { label: "Ver meu plano", url: `${BASE_URL}/app/plano` } },
     ]),
   };
 }
 
-export function pixPaidEmail(name: string | null | undefined, paidUntil: Date) {
-  const pro = PLANS.PRO;
+export function pixPaidEmail(name: string | null | undefined, paidUntil: Date, tier: PlanTier = "PRO", amount: number = TIERS[tier].priceBRL) {
+  const pro = TIERS[tier];
   return {
     subject: `Pix confirmado: seu ${pro.label} está ativo`,
     ...layout("Pagamento por Pix confirmado", [
       { p: esc(hello(name)) },
-      { p: `Recebemos seu Pix de ${formatBRL(pro.priceBRL)}. Seu ${pro.label} está pago até <strong>${fmtDate(paidUntil)}</strong>.` },
+      { p: `Recebemos seu Pix de ${formatBRL(amount)}. Seu ${pro.label} está pago até <strong>${fmtDate(paidUntil)}</strong>.` },
       { p: "O Pix não renova sozinho: 3 dias antes do vencimento, mandamos um e-mail para você renovar com um clique." },
       { button: { label: "Abrir o painel", url: `${BASE_URL}/app` } },
     ]),
   };
 }
 
-export function pixRenewalEmail(name: string | null | undefined, paidUntil: Date) {
-  const pro = PLANS.PRO;
+export function pixRenewalEmail(name: string | null | undefined, paidUntil: Date, tier: PlanTier = "PRO") {
+  const pro = TIERS[tier];
   return {
     subject: `Seu ${pro.label} vence em ${fmtDate(paidUntil)}: renove com Pix`,
     ...layout(`Seu ${pro.label} vence em 3 dias`, [
       { p: esc(hello(name)) },
       { p: `Seu ${pro.label}, pago por Pix, vence em <strong>${fmtDate(paidUntil)}</strong>. Renove agora para suas publicações continuarem saindo sem parar.` },
-      { p: `São ${formatBRL(pro.priceBRL)} por mais 1 mês, contados a partir do vencimento: você não perde nenhum dia.` },
-      { button: { label: "Renovar com Pix", url: `${BASE_URL}/app/checkout?metodo=pix` } },
+      { p: `São ${formatBRL(pro.priceBRL)} por mais 1 mês (ou ${formatBRL(priceOf(tier, "YEARLY"))} por 12 meses, com 2 meses grátis), contados a partir do vencimento: você não perde nenhum dia.` },
+      { button: { label: "Renovar com Pix", url: `${BASE_URL}/app/checkout?metodo=pix&plano=${tier === "PRO_AI" ? "pro-ia" : "pro"}` } },
       { p: "Prefere não se preocupar todo mês? No cartão de crédito, a renovação é automática." },
     ]),
   };
 }
 
-export function subscriptionCancelledEmail(name: string | null | undefined, until: Date | null) {
+export function subscriptionCancelledEmail(name: string | null | undefined, until: Date | null, tier: PlanTier = "PRO") {
+  const label = TIERS[tier].label;
   return {
-    subject: "Sua assinatura do Pro foi cancelada",
+    subject: `Sua assinatura do ${label} foi cancelada`,
     ...layout("Assinatura cancelada", [
       { p: esc(hello(name)) },
       { p: until
-        ? `Sua assinatura do Pro foi cancelada e nenhuma nova cobrança será feita. Você continua no Pro até <strong>${fmtDate(until)}</strong>; depois disso a conta fica sem plano, sem apagar nada.`
-        : "Sua assinatura do Pro foi cancelada e nenhuma nova cobrança será feita. Sua conta fica sem plano, sem apagar nada." },
+        ? `Sua assinatura do ${label} foi cancelada e nenhuma nova cobrança será feita. Você continua no ${label} até <strong>${fmtDate(until)}</strong>; depois disso a conta fica sem plano, sem apagar nada.`
+        : `Sua assinatura do ${label} foi cancelada e nenhuma nova cobrança será feita. Sua conta fica sem plano, sem apagar nada.` },
       { p: "Se mudar de ideia, é só assinar de novo na tela Plano." },
       { button: { label: "Ver meu plano", url: `${BASE_URL}/app/plano` } },
     ]),

@@ -123,6 +123,19 @@ enum Plan {
   INACTIVE
 }
 
+// Qual plano pago (ou qual teste): os limites de cada um ficam em src/lib/plans.ts (TIERS).
+// Agência entra depois.
+enum PlanTier {
+  PRO
+  PRO_AI
+}
+
+// Mensal ou anual (anual = 10 mensalidades, 2 meses grátis).
+enum BillingCycle {
+  MONTHLY
+  YEARLY
+}
+
 enum Role {
   OWNER
   ADMIN
@@ -141,7 +154,13 @@ model Workspace {
   pixPaidUntil DateTime?
   // Vencimento já avisado por e-mail (o aviso sai 3 dias antes, uma vez por período).
   pixReminderSentFor DateTime?
+  // Plano pago contratado (Pro ou Pro + IA). Vale enquanto plan = PRO.
+  tier         PlanTier      @default(PRO)
+  // Teste grátis do Pro + IA (7 dias, uma vez por conta). Enquanto valer, o teste usa os limites
+  // do teste do Pro + IA; depois volta ao teste do Pro até trialEndsAt.
+  aiTrialEndsAt DateTime?
   pixPayments  PixPayment[]
+  aiCreations  AiCreation[]
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   memberships  Membership[]
@@ -179,6 +198,8 @@ model Subscription {
   externalId       String             @unique // id do preapproval no Mercado Pago
   status           SubscriptionStatus @default(PENDING)
   plan             Plan               @default(PRO)
+  tier             PlanTier           @default(PRO)
+  cycle            BillingCycle       @default(MONTHLY)
   currentPeriodEnd DateTime?
   // Cartão usado na assinatura (só para mostrar ao cliente: bandeira e 4 últimos dígitos).
   cardBrand        String?
@@ -203,6 +224,7 @@ model PixPayment {
   status       PixStatus @default(PENDING)
   amountCents  Int
   months       Int       @default(1)
+  tier         PlanTier  @default(PRO)
   qrCode       String // código "copia e cola"
   qrCodeBase64 String // imagem do QR Code (PNG em base64)
   ticketUrl    String?
@@ -317,7 +339,10 @@ model Media {
   size        Int
   createdAt   DateTime  @default(now())
   expiredAt   DateTime? // arquivo apagado por prazo (post com erro parado há 30 dias)
+  // Criada com IA: fica guardada na galeria até esta data, mesmo sem post (depois vale a regra normal).
+  keepUntil   DateTime?
   posts       Post[]
+  aiCreations AiCreation[]
 }
 
 enum PostStatus {
@@ -378,6 +403,10 @@ enum AiCaptionMode {
   GENERATE
   ADAPT
   FIX
+  // Estúdio de IA (Pro + IA): contam em limites próprios, não no de legendas.
+  IMAGE
+  VIDEO
+  ANALYSIS
 }
 
 // Um registro por uso do assistente de legendas. Serve para o limite mensal por plano
@@ -394,4 +423,44 @@ model AiUsage {
 
   @@index([workspaceId, createdAt])
   @@index([createdAt])
+}
+
+// ---------- Estúdio de IA (imagens, vídeos e análise da concorrência) ----------
+
+enum AiCreationKind {
+  IMAGE
+  VIDEO
+  ANALYSIS
+}
+
+enum AiCreationStatus {
+  PROCESSING
+  DONE
+  FAILED
+}
+
+// Cada pedido ao estúdio de IA. Imagem e vídeo viram uma Media (usável num post);
+// a análise guarda o relatório em texto (markdown).
+model AiCreation {
+  id          String           @id @default(cuid())
+  workspaceId String
+  workspace   Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  userId      String?
+  kind        AiCreationKind
+  status      AiCreationStatus @default(PROCESSING)
+  prompt      String
+  // Opções do pedido (formato, estilo, rede do concorrente…).
+  options     Json?
+  mediaId     String?
+  media       Media?           @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+  result      String? // análise: relatório em markdown
+  error       String?
+  // Vídeo: operação da API do Google, conferida pelo worker.
+  externalId  String?
+  usageId     String? // registro em AiUsage (apagado se falhar: falha não conta no limite)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([workspaceId, kind, createdAt])
+  @@index([status])
 }

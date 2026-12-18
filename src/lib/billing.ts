@@ -1,8 +1,12 @@
 // Regras de cobrança: liga o estado da assinatura no Mercado Pago ao plano do workspace.
 import { db } from "./db";
 import { onPlanChanged, onSubscriptionCancelled, onTrialEndingSoon } from "./notify";
-import { cancelPreapproval, createProSubscription, createProSubscriptionCheckout, getAuthorizedPayment, getPreapproval, updatePreapprovalCard, type Preapproval } from "./mercadopago";
-import type { Plan, SubscriptionStatus } from "@/generated/prisma/enums";
+import { cancelPreapproval, createProSubscription, createProSubscriptionCheckout, getAuthorizedPayment, getPreapproval, updatePreapprovalCard, type PlanChoice, type Preapproval } from "./mercadopago";
+import { TIERS, TRIAL_DAYS, trialEnd } from "./plans";
+import type { Plan, PlanTier, SubscriptionStatus } from "@/generated/prisma/enums";
+
+export type { PlanChoice };
+export const DEFAULT_CHOICE: PlanChoice = { tier: "PRO", cycle: "MONTHLY" };
 
 export const STATUS: Record<Preapproval["status"], SubscriptionStatus> = {
   pending: "PENDING", authorized: "AUTHORIZED", paused: "PAUSED", cancelled: "CANCELLED",
@@ -22,10 +26,21 @@ export function planFor(status: SubscriptionStatus, paidUntil: Date | null, now 
 // Data da 1ª cobrança ao assinar: adia para o fim do período já pago (cancelou mas tem dias
 // pagos) ou para o fim do teste grátis (assinou durante o teste: os dias de teste continuam
 // grátis). Sem plano ativo, cobra na hora: senão o Mercado Pago mostra os dias como "grátis".
-export function deferredStartDate(plan: Plan, paidUntil: Date | null | undefined, now = new Date(), trialEndsAt?: Date | null) {
-  if (plan === "PRO" && paidUntil && paidUntil > now) return paidUntil;
-  if (plan === "TRIAL" && trialEndsAt && trialEndsAt > now) return trialEndsAt;
+// Trocando de plano com dias pagos, os dias que sobram são convertidos pelo preço (ver carryOver).
+// O Pro + IA assinado durante um teste é cobrado na hora (a IA tem custo por uso).
+export function deferredStartDate(plan: Plan, paidUntil: Date | null | undefined, now = new Date(), trialEndsAt?: Date | null,
+  tier: PlanTier = "PRO", currentTier: PlanTier = "PRO") {
+  if (plan === "PRO" && paidUntil && paidUntil > now) return carryOver(paidUntil, currentTier, tier, now);
+  if (plan === "TRIAL" && tier === "PRO" && trialEndsAt && trialEndsAt > now) return trialEndsAt;
   return undefined;
+}
+
+// Converte os dias pagos de um plano em dias do outro, pelo preço: 10 dias de Pro valem cerca de
+// 2,5 dias de Pro + IA (e o contrário). No mesmo plano, nada muda.
+export function carryOver(paidUntil: Date, fromTier: PlanTier, toTier: PlanTier, now = new Date()) {
+  if (fromTier === toTier || paidUntil <= now) return paidUntil;
+  const ratio = TIERS[fromTier].priceBRL / TIERS[toTier].priceBRL;
+  return new Date(now.getTime() + Math.round((paidUntil.getTime() - now.getTime()) * ratio));
 }
 
 // Fim do que já está pago, somando cartão e Pix.
@@ -48,34 +63,45 @@ export class BillingError extends Error {}
 
 // Assina o Pro com cartão (checkout transparente). cardToken vem do formulário do Mercado Pago
 // no navegador. Erros do Mercado Pago sobem como MercadoPagoError (ver cardErrorMessage).
-export async function subscribeWithCard(workspaceId: string, payerEmail: string, cardToken: string, card?: CardInfo) {
+// Com assinatura ativa, só dá para trocar de plano (ou de mensal para anual): a nova assinatura
+// começa com os dias que sobraram convertidos e a antiga é cancelada logo depois.
+export async function subscribeWithCard(workspaceId: string, payerEmail: string, cardToken: string, card?: CardInfo, choice: PlanChoice = DEFAULT_CHOICE) {
   const ws = await db.workspace.findUniqueOrThrow({ where: { id: workspaceId }, include: { subscription: true } });
   const sub = ws.subscription;
-  if (sub?.status === "AUTHORIZED") throw new BillingError("Sua assinatura Pro já está ativa.");
+  if (sub?.status === "AUTHORIZED" && sub.tier === choice.tier && sub.cycle === choice.cycle)
+    throw new BillingError(`Sua assinatura do ${TIERS[choice.tier].label} já está ativa.`);
   // Quem cancelou mas ainda tem dias pagos só começa a pagar de novo quando eles acabarem.
-  const pre = await createProSubscription(workspaceId, payerEmail, cardToken, deferredStartDate(ws.plan, paidUntilOf(sub?.currentPeriodEnd, ws.pixPaidUntil), new Date(), ws.trialEndsAt));
-  // Um checkout antigo (do fluxo com conta Mercado Pago) que ficou pela metade é cancelado.
-  if (sub?.status === "PENDING" && sub.externalId !== pre.id) await cancelPreapproval(sub.externalId).catch(() => {});
+  const start = firstChargeDate(ws, choice);
+  const pre = await createProSubscription(workspaceId, payerEmail, cardToken, start, choice);
+  // A assinatura anterior (checkout pela metade, ou o plano antigo numa troca) é cancelada.
+  if (sub && sub.externalId !== pre.id && (sub.status === "PENDING" || sub.status === "AUTHORIZED" || sub.status === "PAUSED"))
+    await cancelPreapproval(sub.externalId).catch((e) => console.error("[mercadopago] falha ao cancelar a assinatura anterior", sub.externalId, e));
   await db.subscription.upsert({
     where: { workspaceId },
-    create: { workspaceId, externalId: pre.id, status: "PENDING", ...cardData(card) },
-    update: { externalId: pre.id, status: "PENDING", ...cardData(card) },
+    create: { workspaceId, externalId: pre.id, status: "PENDING", tier: choice.tier, cycle: choice.cycle, ...cardData(card) },
+    update: { externalId: pre.id, status: "PENDING", tier: choice.tier, cycle: choice.cycle, ...cardData(card) },
   });
   return applyPreapproval(pre);
 }
 
+type WsForStart = { plan: Plan; tier: PlanTier; trialEndsAt: Date | null; pixPaidUntil: Date | null; subscription: { currentPeriodEnd: Date | null } | null };
+// Data da 1ª cobrança para o plano escolhido (undefined = cobra hoje).
+export const firstChargeDate = (ws: WsForStart, choice: PlanChoice, now = new Date()) =>
+  deferredStartDate(ws.plan, paidUntilOf(ws.subscription?.currentPeriodEnd, ws.pixPaidUntil), now, ws.trialEndsAt, choice.tier, ws.tier);
+
 // Pagar com a conta Mercado Pago: cria a assinatura pendente e devolve o link do Mercado Pago.
 // O Pro é liberado quando o Mercado Pago avisa (webhook) ou quando a tela Plano confere a API.
-export async function subscribeWithMpAccount(workspaceId: string, payerEmail: string) {
+// (Só para quem ainda não tem assinatura ativa: na troca de plano o cartão é digitado no site.)
+export async function subscribeWithMpAccount(workspaceId: string, payerEmail: string, choice: PlanChoice = DEFAULT_CHOICE) {
   const ws = await db.workspace.findUniqueOrThrow({ where: { id: workspaceId }, include: { subscription: true } });
   const sub = ws.subscription;
-  if (sub?.status === "AUTHORIZED") throw new BillingError("Sua assinatura Pro já está ativa.");
-  const pre = await createProSubscriptionCheckout(workspaceId, payerEmail, deferredStartDate(ws.plan, paidUntilOf(sub?.currentPeriodEnd, ws.pixPaidUntil), new Date(), ws.trialEndsAt));
+  if (sub?.status === "AUTHORIZED") throw new BillingError("Você já tem uma assinatura ativa. Para trocar de plano, use o cartão de crédito.");
+  const pre = await createProSubscriptionCheckout(workspaceId, payerEmail, firstChargeDate(ws, choice), choice);
   if (sub?.status === "PENDING" && sub.externalId !== pre.id) await cancelPreapproval(sub.externalId).catch(() => {});
   await db.subscription.upsert({
     where: { workspaceId },
-    create: { workspaceId, externalId: pre.id, status: "PENDING", ...cardData() },
-    update: { externalId: pre.id, status: "PENDING", ...cardData() },
+    create: { workspaceId, externalId: pre.id, status: "PENDING", tier: choice.tier, cycle: choice.cycle, ...cardData() },
+    update: { externalId: pre.id, status: "PENDING", tier: choice.tier, cycle: choice.cycle, ...cardData() },
   });
   if (!pre.init_point) throw new Error("Mercado Pago não devolveu o link de pagamento");
   return pre.init_point;
@@ -111,13 +137,16 @@ export async function applyPreapproval(pre: Preapproval, now = new Date()): Prom
   const paidUntil = status === "AUTHORIZED" ? (nextPayment ?? current?.currentPeriodEnd ?? null) : (current?.currentPeriodEnd ?? null);
   const plan = planFor(status, paidUntil, now, ws.trialEndsAt, ws.pixPaidUntil);
 
+  // Assinatura ativa define o plano pago (Pro ou Pro + IA). Uma assinatura antiga adotada aqui
+  // mantém o plano que já estava registrado.
+  const tier = status === "AUTHORIZED" && current ? current.tier : undefined;
   await db.$transaction([
     db.subscription.upsert({
       where: { workspaceId },
       create: { workspaceId, externalId: pre.id, status, currentPeriodEnd: paidUntil },
       update: { externalId: pre.id, status, currentPeriodEnd: paidUntil },
     }),
-    db.workspace.update({ where: { id: workspaceId }, data: { plan } }),
+    db.workspace.update({ where: { id: workspaceId }, data: { plan, ...(tier ? { tier } : {}) } }),
   ]);
   await onPlanChanged(workspaceId, ws.plan, plan);
   // Cancelou agora, mas continua Pro até o fim do período pago: avisa a data.
@@ -199,6 +228,17 @@ export async function expireTrials(now = new Date()) {
     await onPlanChanged(w.id, "TRIAL", "INACTIVE");
   }
   return ended.length;
+}
+
+// Teste grátis do Pro + IA: 7 dias, uma vez por conta, para quem está no teste grátis.
+// Depois dele, a conta volta ao teste do Pro até o fim do teste original (se ainda houver dias).
+export async function startAiTrial(workspaceId: string, now = new Date()) {
+  const ws = await db.workspace.findUniqueOrThrow({ where: { id: workspaceId } });
+  if (ws.aiTrialEndsAt) throw new BillingError("O teste grátis do Pro + IA já foi usado nesta conta.");
+  if (ws.plan !== "TRIAL") throw new BillingError("O teste grátis do Pro + IA é para quem ainda está no teste grátis.");
+  const aiTrialEndsAt = trialEnd(now, TRIAL_DAYS.PRO_AI);
+  const trialEndsAt = ws.trialEndsAt && ws.trialEndsAt > aiTrialEndsAt ? ws.trialEndsAt : aiTrialEndsAt;
+  return db.workspace.update({ where: { id: workspaceId }, data: { aiTrialEndsAt, trialEndsAt, trialReminderSentAt: trialEndsAt.getTime() === ws.trialEndsAt?.getTime() ? ws.trialReminderSentAt : null } });
 }
 
 // Aviso por e-mail quando faltam 3 dias (ou menos) para o teste acabar. Uma vez por conta.

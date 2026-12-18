@@ -4,7 +4,7 @@ import { listCompanies } from "@/lib/companies";
 import { db } from "@/lib/db";
 import { PlatformIcon } from "@/components/PlatformIcon";
 import { IconPlus } from "@/components/site/icons";
-import { PLANS } from "@/lib/plans";
+import { limitsOf } from "@/lib/plans";
 import { getActiveCompany, requireWorkspace } from "@/lib/session";
 import { createCompanyAction, deleteCompanyAction, renameCompanyAction } from "./actions";
 
@@ -20,7 +20,7 @@ export default async function EmpresasPage({ searchParams }: PageProps<"/app/emp
     getActiveCompany(workspace.id),
     db.socialAccount.findMany({ where: { company: { workspaceId: workspace.id } }, select: { companyId: true, platform: true }, orderBy: { platform: "asc" } }),
   ]);
-  const plan = PLANS[workspace.plan];
+  const plan = limitsOf(workspace);
   const atLimit = companies.length >= plan.maxCompanies;
 
   return (

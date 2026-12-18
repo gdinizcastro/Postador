@@ -2,7 +2,8 @@
 // Docs: https://www.mercadopago.com.br/developers/pt/docs/subscriptions
 import crypto from "node:crypto";
 import { BASE_URL, env } from "./env";
-import { PLANS } from "./plans";
+import { CYCLE_LABEL, CYCLE_MONTHS, priceOf, TIERS } from "./plans";
+import type { BillingCycle, PlanTier } from "@/generated/prisma/enums";
 
 const API = "https://api.mercadopago.com";
 
@@ -32,27 +33,32 @@ export type Preapproval = {
   next_payment_date?: string;
 };
 
-// Cria a assinatura Pro já autorizada com o cartão digitado no site (checkout transparente).
+// Plano escolhido na assinatura: Pro ou Pro + IA, mensal ou anual (anual = cobrança a cada 12 meses).
+export type PlanChoice = { tier: PlanTier; cycle: BillingCycle };
+export const subscriptionReason = (c: PlanChoice) => `Postador.site ${TIERS[c.tier].label} ${CYCLE_LABEL[c.cycle]}`;
+const recurring = (c: PlanChoice, startDate?: Date) => ({
+  frequency: CYCLE_MONTHS[c.cycle],
+  frequency_type: "months",
+  transaction_amount: priceOf(c.tier, c.cycle),
+  currency_id: "BRL",
+  ...(startDate ? { start_date: startDate.toISOString() } : {}),
+});
+
+// Cria a assinatura já autorizada com o cartão digitado no site (checkout transparente).
 // O cartão vira um token no navegador (formulário do Mercado Pago), então o número nunca passa
 // pelo nosso servidor. Quem paga NÃO precisa ter conta no Mercado Pago: payerEmail é só o e-mail
 // do comprador. A 1ª cobrança sai na hora (ou em startDate, para quem ainda tem dias pagos).
-export function createProSubscription(workspaceId: string, payerEmail: string, cardToken: string, startDate?: Date) {
+export function createProSubscription(workspaceId: string, payerEmail: string, cardToken: string, startDate: Date | undefined, choice: PlanChoice) {
   return mp<Preapproval>("/preapproval", {
     method: "POST",
     body: JSON.stringify({
-      reason: "Postador.site Pro",
+      reason: subscriptionReason(choice),
       external_reference: workspaceId,
       payer_email: payerEmail,
       card_token_id: cardToken,
       back_url: `${BASE_URL}/app/conta`,
       status: "authorized",
-      auto_recurring: {
-        frequency: 1,
-        frequency_type: "months",
-        transaction_amount: PLANS.PRO.priceBRL,
-        currency_id: "BRL",
-        ...(startDate ? { start_date: startDate.toISOString() } : {}),
-      },
+      auto_recurring: recurring(choice, startDate),
     }),
   });
 }
@@ -60,25 +66,20 @@ export function createProSubscription(workspaceId: string, payerEmail: string, c
 // Alternativa para quem prefere pagar com a conta Mercado Pago: cria a assinatura pendente e
 // devolve o link (init_point) da página do Mercado Pago. Aqui payerEmail PRECISA ser o e-mail da
 // conta Mercado Pago de quem paga (sem plano associado, o Mercado Pago recusa outro e-mail).
-export function createProSubscriptionCheckout(workspaceId: string, payerEmail: string, startDate?: Date) {
+export function createProSubscriptionCheckout(workspaceId: string, payerEmail: string, startDate: Date | undefined, choice: PlanChoice) {
   return mp<Preapproval>("/preapproval", {
     method: "POST",
     body: JSON.stringify({
-      reason: "Postador.site Pro",
+      reason: subscriptionReason(choice),
       external_reference: workspaceId,
       payer_email: payerEmail,
       back_url: `${BASE_URL}/app/obrigado`,
       status: "pending",
-      auto_recurring: {
-        frequency: 1,
-        frequency_type: "months",
-        transaction_amount: PLANS.PRO.priceBRL,
-        currency_id: "BRL",
-        ...(startDate ? { start_date: startDate.toISOString() } : {}),
-      },
+      auto_recurring: recurring(choice, startDate),
     }),
   });
 }
+
 
 // Troca o cartão de uma assinatura. Se ela estava pausada (ex.: cartão anterior recusado), reativa.
 export const updatePreapprovalCard = (id: string, cardToken: string, reactivate = false) =>

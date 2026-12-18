@@ -1,10 +1,12 @@
-import type { Platform, Plan } from "@/generated/prisma/enums";
+import type { BillingCycle, Platform, Plan, PlanTier } from "@/generated/prisma/enums";
 import { isPlatformActive } from "./features";
 
 // Limites por plano (grade de 14/12/2026, revista em 17/12/2026). Ajuste aqui: tudo no app lê desta tabela.
+// Workspace.plan diz o ESTADO da conta (teste grátis, pago ou sem plano) e Workspace.tier diz QUAL
+// plano pago (Pro ou Pro + IA). Use sempre limitsOf(workspace) para saber os limites de uma conta.
 export type PlanLimits = {
   label: string;
-  priceBRL: number;
+  priceBRL: number; // por mês, no plano mensal
   maxCompanies: number;
   maxSocialAccounts: number; // Infinity = ilimitadas
   // Agendamentos simultâneos: cada post ainda não publicado ocupa 1 vaga (para 1 ou várias redes).
@@ -12,8 +14,12 @@ export type PlanLimits = {
   maxScheduledAtOnce: number;
   maxUploadMB: number;
   aiCaptionsPerMonth: number; // usos do assistente de legendas com IA por mês
+  aiImagesPerMonth: number; // imagens criadas com IA por mês
+  aiVideosPerMonth: number; // vídeos curtos (8 s) criados com IA por mês
+  aiAnalysesPerMonth: number; // análises da concorrência por mês
+  mcp: boolean; // servidor MCP (ChatGPT, Claude, n8n…)
   platforms: Platform[];
-  upgradeBanner: boolean; // mostra a faixa "Assine o Pro" no painel (teste e sem plano)
+  upgradeBanner: boolean; // mostra a faixa "Assine" no painel (teste e sem plano)
 };
 
 const ALL_PLATFORMS: Platform[] = ["FACEBOOK", "INSTAGRAM", "TIKTOK", "YOUTUBE", "THREADS", "BLUESKY", "PINTEREST", "X"];
@@ -26,37 +32,101 @@ const PRO: PlanLimits = {
   maxScheduledAtOnce: Infinity,
   maxUploadMB: 250,
   aiCaptionsPerMonth: 300,
+  aiImagesPerMonth: 10, // amostra do estúdio de IA (o Pro + IA tem bem mais)
+  aiVideosPerMonth: 0,
+  aiAnalysesPerMonth: 0,
+  mcp: false,
   platforms: ALL_PLATFORMS.filter(isPlatformActive),
   upgradeBanner: false,
 };
 
-// Não existe mais plano Grátis (decisão de 17/12/2026): só o teste grátis do Pro, sem cartão.
-export const PLANS: Record<Plan, PlanLimits> = {
-  // Teste grátis: tudo do Pro, por TRIAL_DAYS.PRO dias. Mostra a faixa com os dias que faltam.
-  // O X fica fora do teste porque a API dele é paga por uso.
-  TRIAL: { ...PRO, label: "Teste grátis do Pro", upgradeBanner: true, platforms: PRO.platforms.filter((p) => p !== "X") },
-  PRO,
-  // Sem plano (teste ou assinatura acabou): vê tudo, mas não cria nem publica nada até assinar.
-  INACTIVE: {
-    label: "Sem plano",
-    priceBRL: 0,
-    maxCompanies: 0,
-    maxSocialAccounts: 0,
-    maxScheduledAtOnce: 0,
-    maxUploadMB: 0,
-    aiCaptionsPerMonth: 0,
-    platforms: [],
-    upgradeBanner: true,
-  },
+const PRO_AI: PlanLimits = {
+  ...PRO,
+  label: "Pro + IA",
+  priceBRL: Number(process.env.PRO_AI_PRICE_BRL ?? 155.9),
+  maxCompanies: 15,
+  maxUploadMB: 500,
+  aiCaptionsPerMonth: 300,
+  aiImagesPerMonth: 60,
+  aiVideosPerMonth: 15,
+  aiAnalysesPerMonth: 20,
+  mcp: true,
 };
 
-// Dias de teste grátis por plano (Pro + IA e Agência entram quando esses planos existirem).
+// Planos pagos, do mais barato ao mais caro (ordem usada nas telas).
+export const TIERS: Record<PlanTier, PlanLimits> = { PRO, PRO_AI };
+export const TIER_ORDER: PlanTier[] = ["PRO", "PRO_AI"];
+
+// Testes grátis: tudo do plano, mas com menos IA (custo por uso) e sem o X (API paga por uso).
+const trialOf = (p: PlanLimits, ai: Partial<PlanLimits>): PlanLimits => ({
+  ...p, ...ai, label: `Teste grátis do ${p.label}`, upgradeBanner: true, platforms: p.platforms.filter((x) => x !== "X"),
+});
+export const TRIALS: Record<PlanTier, PlanLimits> = {
+  PRO: trialOf(PRO, { aiImagesPerMonth: 3 }),
+  PRO_AI: trialOf(PRO_AI, { aiImagesPerMonth: 10, aiVideosPerMonth: 2, aiAnalysesPerMonth: 3 }),
+};
+
+// Sem plano (teste ou assinatura acabou): vê tudo, mas não cria nem publica nada até assinar.
+export const INACTIVE_LIMITS: PlanLimits = {
+  label: "Sem plano",
+  priceBRL: 0,
+  maxCompanies: 0,
+  maxSocialAccounts: 0,
+  maxScheduledAtOnce: 0,
+  maxUploadMB: 0,
+  aiCaptionsPerMonth: 0,
+  aiImagesPerMonth: 0,
+  aiVideosPerMonth: 0,
+  aiAnalysesPerMonth: 0,
+  mcp: false,
+  platforms: [],
+  upgradeBanner: true,
+};
+
+// Dias de teste grátis por plano (Agência entra quando existir).
 export const TRIAL_DAYS = { PRO: 14, PRO_AI: 7, AGENCY: 3 } as const;
 
 export const trialEnd = (from = new Date(), days: number = TRIAL_DAYS.PRO) => new Date(from.getTime() + days * 86_400_000);
 
+export type PlanState = { plan: Plan; tier?: PlanTier | null; aiTrialEndsAt?: Date | null };
+
+// Qual plano vale agora: o pago (tier) ou, no teste, o Pro + IA enquanto o teste dele durar.
+export function tierOf(ws: PlanState, now = new Date()): PlanTier | null {
+  if (ws.plan === "INACTIVE") return null;
+  if (ws.plan === "TRIAL") return ws.aiTrialEndsAt && ws.aiTrialEndsAt > now ? "PRO_AI" : "PRO";
+  return ws.tier ?? "PRO";
+}
+
+export function limitsOf(ws: PlanState, now = new Date()): PlanLimits {
+  const tier = tierOf(ws, now);
+  if (!tier) return INACTIVE_LIMITS;
+  return ws.plan === "TRIAL" ? TRIALS[tier] : TIERS[tier];
+}
+
+// Plano anual: 12 meses pelo preço de 10 (2 meses grátis).
+export const YEARLY_MONTHS_CHARGED = 10;
+export const CYCLE_MONTHS: Record<BillingCycle, number> = { MONTHLY: 1, YEARLY: 12 };
+export const CYCLE_LABEL: Record<BillingCycle, string> = { MONTHLY: "mensal", YEARLY: "anual" };
+
+const round2 = (v: number) => Math.round(v * 100) / 100;
+export const priceOf = (tier: PlanTier, cycle: BillingCycle) =>
+  round2(TIERS[tier].priceBRL * (cycle === "YEARLY" ? YEARLY_MONTHS_CHARGED : 1));
+// Quanto sai por mês no anual (para mostrar "equivale a R$ X/mês").
+export const yearlyMonthlyEquivalent = (tier: PlanTier) => round2(priceOf(tier, "YEARLY") / 12);
+export const yearlySavings = (tier: PlanTier) => round2(TIERS[tier].priceBRL * 12 - priceOf(tier, "YEARLY"));
+
 // Plano que dá direito a usar o sistema (criar, agendar, publicar).
 export const isActivePlan = (plan: Plan) => plan !== "INACTIVE";
 
+// Escolha de plano vinda de formulário/URL ("pro", "pro-ia", "mensal", "anual").
+export const parseTier = (v: unknown): PlanTier =>
+  v === "PRO_AI" || v === "pro-ia" || v === "pro_ai" ? "PRO_AI" : "PRO";
+export const parseCycle = (v: unknown): BillingCycle => (v === "YEARLY" || v === "anual" ? "YEARLY" : "MONTHLY");
+export const tierSlug = (t: PlanTier) => (t === "PRO_AI" ? "pro-ia" : "pro");
+export const cycleSlug = (c: BillingCycle) => (c === "YEARLY" ? "anual" : "mensal");
+
 export const formatBRL = (v: number) =>
   v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+// Campos do workspace que limitsOf precisa (para usar em `select` do Prisma).
+export const PLAN_SELECT = { plan: true, tier: true, aiTrialEndsAt: true } as const;
