@@ -48,6 +48,16 @@ const schema = z.object({
   // X desligado por padrão (API paga). "true" mostra o X no site de novo. Ver src/lib/features.ts.
   X_ENABLED: z.string().optional(),
 
+  // Insights: métricas completas que dependem de permissão aprovada em cada rede. Desligadas
+  // ("true" liga), porque pedir uma permissão ainda não aprovada quebra a conexão da conta.
+  // Ao ligar, os clientes precisam reconectar a conta para conceder a permissão nova.
+  // Meta: read_insights (Facebook) + instagram_manage_insights (Instagram): alcance, visualizações, salvos.
+  INSIGHTS_META_FULL: z.string().optional(),
+  // Threads: threads_manage_insights (sem ela o Threads não mostra nenhum número).
+  INSIGHTS_THREADS: z.string().optional(),
+  // TikTok: video.list + user.info.stats (exige nova auditoria do app).
+  INSIGHTS_TIKTOK: z.string().optional(),
+
   MERCADOPAGO_ACCESS_TOKEN: z.string().optional(),
   MERCADOPAGO_WEBHOOK_SECRET: z.string().optional(),
   // Public Key (mesma tela das credenciais): o formulário de cartão no site usa para gerar o token do cartão.

@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconBuilding, IconCalendar, IconCard, IconHome, IconLink, IconList, IconNote, IconUser } from "@/components/site/icons";
+import { IconBuilding, IconCalendar, IconCard, IconChart, IconHome, IconLink, IconList, IconNote, IconUser } from "@/components/site/icons";
 
 const ITEMS = [
   { href: "/app", label: "Painel", Icon: IconHome },
   { href: "/app/publicacoes", label: "Publicações", Icon: IconList },
   { href: "/app/calendario", label: "Calendário", Icon: IconCalendar },
+  { href: "/app/insights", label: "Insights", Icon: IconChart },
   { href: "/app/ideias", label: "Mural de ideias", Icon: IconNote },
   { href: "/app/contas", label: "Contas", Icon: IconLink },
   { href: "/app/empresas", label: "Empresas", Icon: IconBuilding },

@@ -6,7 +6,7 @@ import { form, jfetch, sleep } from "./http";
 import type { ConnectedAccount, DiscoveredAccount, MediaFile, MetaFormat, PublishResult } from "./types";
 
 const V = "v23.0"; // conferir a versão atual da Graph API ao subir para produção
-const GRAPH = `https://graph.facebook.com/${V}`;
+export const GRAPH = `https://graph.facebook.com/${V}`;
 const GRAPH_VIDEO = `https://graph-video.facebook.com/${V}`;
 const redirectUri = () => `${BASE_URL}/api/connect/meta/callback`;
 
@@ -18,13 +18,17 @@ export const META_SCOPES = [
   "instagram_basic",
   "instagram_content_publish",
 ];
+// Insights completos (alcance, visualizações, salvos): só depois da aprovação da Meta.
+export const META_INSIGHTS_SCOPES = ["read_insights", "instagram_manage_insights"];
+export const metaInsightsFull = () => env.INSIGHTS_META_FULL === "true";
+export const metaScopes = () => (metaInsightsFull() ? [...META_SCOPES, ...META_INSIGHTS_SCOPES] : META_SCOPES);
 
 export function metaAuthUrl(state: string) {
   return `https://www.facebook.com/${V}/dialog/oauth?${form({
     client_id: env.META_APP_ID!,
     redirect_uri: redirectUri(),
     state,
-    scope: META_SCOPES.join(","),
+    scope: metaScopes().join(","),
     response_type: "code",
   })}`;
 }
@@ -85,7 +89,7 @@ export async function publishFacebook(acc: ConnectedAccount, media: MediaFile, c
     await waitVideoReady(init.video_id, token);
     await jfetch(`${GRAPH}/${page}/video_reels`, { method: "POST", body: form({
       upload_phase: "finish", video_id: init.video_id, video_state: "PUBLISHED", description: caption, access_token: token }) });
-    return { message: `Reels publicado no Facebook (id ${init.video_id})`, url: `https://www.facebook.com/reel/${init.video_id}` };
+    return { message: `Reels publicado no Facebook (id ${init.video_id})`, url: `https://www.facebook.com/reel/${init.video_id}`, externalId: `video:${init.video_id}` };
   }
   if (format === "STORY") {
     // Story não tem legenda: a imagem ou o vídeo vão sozinhos.
@@ -111,12 +115,12 @@ export async function publishFacebook(acc: ConnectedAccount, media: MediaFile, c
   if (media.kind === "video") {
     fd.append("description", caption);
     const r = await jfetch(`${GRAPH_VIDEO}/${page}/videos`, { method: "POST", body: fd });
-    return { message: `Vídeo enviado ao Facebook (id ${r.id})`, url: `https://www.facebook.com/${page}/videos/${r.id}` };
+    return { message: `Vídeo enviado ao Facebook (id ${r.id})`, url: `https://www.facebook.com/${page}/videos/${r.id}`, externalId: `video:${r.id}` };
   }
   fd.append("caption", caption);
   fd.append("published", "true");
   const r = await jfetch(`${GRAPH}/${page}/photos`, { method: "POST", body: fd });
-  return { message: `Foto publicada no Facebook (id ${r.post_id || r.id})`, url: `https://www.facebook.com/${r.post_id || r.id}` };
+  return { message: `Foto publicada no Facebook (id ${r.post_id || r.id})`, url: `https://www.facebook.com/${r.post_id || r.id}`, externalId: String(r.post_id || r.id) };
 }
 
 export async function publishInstagram(acc: ConnectedAccount, media: MediaFile, caption: string, format: MetaFormat = "FEED"): Promise<PublishResult> {
@@ -147,5 +151,5 @@ export async function publishInstagram(acc: ConnectedAccount, media: MediaFile, 
   // O link (permalink) vem numa consulta separada; se falhar, a publicação continua valendo.
   const link = await jfetch(`${GRAPH}/${p.id}?${form({ fields: "permalink", access_token: acc.accessToken })}`).catch(() => null);
   const what = story ? "Story publicado" : media.kind === "video" ? "Reels publicado" : "Publicado";
-  return { message: `${what} no Instagram (id ${p.id})`, url: link?.permalink };
+  return { message: `${what} no Instagram (id ${p.id})`, url: link?.permalink, externalId: story ? undefined : String(p.id) };
 }

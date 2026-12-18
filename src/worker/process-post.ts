@@ -65,7 +65,7 @@ export async function processPost(postId: string, opts: { lastAttempt: boolean }
         await ig?.cleanup();
       }
       await db.postTarget.update({ where: { id: t.id }, data: {
-        status: "PUBLISHED", result: r.message, url: r.url ?? null, error: null,
+        status: "PUBLISHED", result: r.message, url: r.url ?? null, externalPostId: r.externalId ?? null, error: null,
         publishedAt: new Date(), attempts: { increment: 1 } } });
     } catch (e) {
       await db.postTarget.update({ where: { id: t.id }, data: {
