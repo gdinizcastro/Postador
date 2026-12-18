@@ -5,7 +5,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { AiError, fitX, generateCaption, setClaudeClientForTests, supportsServerFallback, X_MAX_CHARS } from "@/lib/ai-captions";
 import { db } from "@/lib/db";
 import { LimitError } from "@/lib/limits";
-import { PLANS } from "@/lib/plans";
+import { TIERS, TRIALS } from "@/lib/plans";
 import { cleanup, seedWorkspace } from "./helpers";
 
 type Output = { main: string; perPlatform: { platform: string; text: string }[] };
@@ -58,7 +58,7 @@ test("gera legenda geral e por rede, com o Haiku, esforço baixo e saída estrut
   assert.match(r.perPlatform.INSTAGRAM!, /#bolodepote/);
   assert.equal(r.perPlatform.X, "Bolo de pote de morango hoje! #bolodepote");
   assert.equal(r.perPlatform.TIKTOK, undefined, "ignora rede que não foi escolhida");
-  assert.deepEqual([r.used, r.limit], [1, PLANS.PRO.aiCaptionsPerMonth]);
+  assert.deepEqual([r.used, r.limit], [1, TIERS.PRO.aiCaptionsPerMonth]);
 
   const req = calls[0] as { model: string; fallbacks: unknown; betas: string[]; output_config: { effort: string; format: { type: string } }; messages: { content: string }[] };
   assert.equal(req.model, "claude-haiku-5-5");
@@ -96,7 +96,7 @@ test("corrigir ortografia devolve só a legenda principal", async () => {
 
 test("limite mensal de legendas; erro da API não gasta uso", async () => {
   const { workspace, user } = await seedWorkspace({ plan: "TRIAL" });
-  const limit = PLANS.TRIAL.aiCaptionsPerMonth;
+  const limit = TRIALS.PRO.aiCaptionsPerMonth;
   const ok = { main: "ok", perPlatform: [] };
 
   // Uma falha da API (ex.: 500) não conta.
@@ -136,7 +136,7 @@ test("usos do mês passado não contam no limite", async () => {
   const lastMonth = new Date();
   lastMonth.setMonth(lastMonth.getMonth() - 1, 1);
   await db.aiUsage.createMany({
-    data: Array.from({ length: PLANS.TRIAL.aiCaptionsPerMonth }, () => ({ workspaceId: workspace.id, mode: "FIX" as const, createdAt: lastMonth })),
+    data: Array.from({ length: TRIALS.PRO.aiCaptionsPerMonth }, () => ({ workspaceId: workspace.id, mode: "FIX" as const, createdAt: lastMonth })),
   });
   fakeClaude({ main: "ok", perPlatform: [] });
   const r = await generateCaption(workspace.id, user.id, { mode: "FIX", caption: "oi", platforms: [] });

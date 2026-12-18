@@ -5,7 +5,7 @@ import { IconCalendar, IconCheck, IconLink, IconPlane } from "@/components/site/
 import { refreshPendingSubscription } from "@/lib/billing";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
-import { PLANS, formatBRL } from "@/lib/plans";
+import { CYCLE_LABEL, formatBRL, priceOf, TIERS } from "@/lib/plans";
 import { requireWorkspace } from "@/lib/session";
 
 export const metadata = { title: "Obrigado pela compra" };
@@ -24,14 +24,22 @@ export default async function ObrigadoPage({ searchParams }: PageProps<"/app/obr
   const ctx = await requireWorkspace();
   // Quem volta do Mercado Pago pode chegar antes do aviso (webhook): confere direto na API.
   const refreshed = await refreshPendingSubscription(ctx.workspace.id);
-  const plan = refreshed ?? ctx.workspace.plan;
+  const ws = refreshed ? await db.workspace.findUniqueOrThrow({ where: { id: ctx.workspace.id } }) : ctx.workspace;
+  const plan = ws.plan;
   const sub = await db.subscription.findUnique({ where: { workspaceId: ctx.workspace.id } });
   const pixUntil = ctx.workspace.pixPaidUntil;
   if (!sub && !pixUntil) redirect("/app/plano");
 
   const paidByPix = viaPix || (sub?.status !== "AUTHORIZED" && !!pixUntil);
   const confirmed = plan === "PRO" && (paidByPix ? !!pixUntil && pixUntil > new Date() : sub?.status === "AUTHORIZED");
-  const pro = PLANS.PRO;
+  // Pix: o último pagamento aprovado diz o plano e o período; cartão: a assinatura.
+  const lastPix = paidByPix
+    ? await db.pixPayment.findFirst({ where: { workspaceId: ws.id, status: "APPROVED" }, orderBy: { paidAt: "desc" } })
+    : null;
+  const tier = paidByPix ? (lastPix?.tier ?? ws.tier) : (sub?.tier ?? ws.tier);
+  const cycle = paidByPix ? (lastPix?.months === 12 ? "YEARLY" : "MONTHLY") : (sub?.cycle ?? "MONTHLY");
+  const pro = TIERS[tier];
+  const amount = paidByPix && lastPix ? lastPix.amountCents / 100 : priceOf(tier, cycle);
   const firstName = ctx.user.name?.split(" ")[0];
 
   return (
@@ -77,8 +85,8 @@ export default async function ObrigadoPage({ searchParams }: PageProps<"/app/obr
         <div className="rounded-3xl border border-black/10 bg-white p-6">
           <h2 className="text-lg font-bold">Resumo</h2>
           <dl className="mt-3 divide-y divide-black/5 text-sm">
-            <div className="flex justify-between gap-4 py-2.5"><dt className="text-black/60">Plano</dt><dd className="font-medium">{pro.label} mensal</dd></div>
-            <div className="flex justify-between gap-4 py-2.5"><dt className="text-black/60">Valor</dt><dd className="font-medium">{formatBRL(pro.priceBRL)}{paidByPix ? "" : "/mês"}</dd></div>
+            <div className="flex justify-between gap-4 py-2.5"><dt className="text-black/60">Plano</dt><dd className="font-medium">{pro.label} {CYCLE_LABEL[cycle]}</dd></div>
+            <div className="flex justify-between gap-4 py-2.5"><dt className="text-black/60">Valor</dt><dd className="font-medium">{formatBRL(amount)}{paidByPix ? "" : cycle === "YEARLY" ? "/ano" : "/mês"}</dd></div>
             <div className="flex justify-between gap-4 py-2.5"><dt className="text-black/60">Forma de pagamento</dt><dd className="font-medium">{paidByPix ? "Pix" : "Cartão de crédito"}</dd></div>
             {confirmed && paidByPix && pixUntil && (
               <div className="flex justify-between gap-4 py-2.5"><dt className="text-black/60">Pago até</dt><dd className="font-medium">{fmt(pixUntil)}</dd></div>
