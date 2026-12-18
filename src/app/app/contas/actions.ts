@@ -6,10 +6,12 @@ import { userMessageOf, withQuery } from "@/lib/action-result";
 import { connectDiscoveredAccounts, disconnectAccount, setPinterestBoard } from "@/lib/companies";
 import { limitsOf } from "@/lib/plans";
 import { blueskyLogin } from "@/lib/social/bluesky";
-import { getActiveCompany, requireWorkspace } from "@/lib/session";
+import { getActiveCompany, requirePermission } from "@/lib/session";
+
+const PAGE = "/app/contas";
 
 export async function disconnectAccountAction(formData: FormData) {
-  const { workspace } = await requireWorkspace();
+  const { workspace } = await requirePermission("companies", PAGE);
   const erro = await userMessageOf(() => disconnectAccount(workspace.id, String(formData.get("id"))));
   revalidatePath("/app", "layout");
   redirect(withQuery("/app/contas", { erro, ok: erro ? null : "Conta desconectada." }));
@@ -17,8 +19,9 @@ export async function disconnectAccountAction(formData: FormData) {
 
 // Bluesky não usa OAuth aqui: a pessoa informa o usuário e uma senha de app.
 export async function connectBlueskyAction(formData: FormData) {
-  const { workspace } = await requireWorkspace();
-  const company = await getActiveCompany(workspace.id);
+  const ctx = await requirePermission("companies", PAGE);
+  const { workspace } = ctx;
+  const company = await getActiveCompany(ctx);
   if (!company) redirect("/app/empresas?primeira=1");
   const plan = limitsOf(workspace);
   if (!plan.platforms.includes("BLUESKY"))
@@ -41,7 +44,7 @@ export async function connectBlueskyAction(formData: FormData) {
 
 // Pinterest: troca a pasta onde os pins desta conta são criados.
 export async function setPinterestBoardAction(formData: FormData) {
-  const { workspace } = await requireWorkspace();
+  const { workspace } = await requirePermission("companies", PAGE);
   let name = "";
   const erro = await userMessageOf(async () => {
     name = (await setPinterestBoard(workspace.id, String(formData.get("id")), String(formData.get("boardId")))).name;

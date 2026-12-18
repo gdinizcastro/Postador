@@ -144,10 +144,14 @@ enum BillingCycle {
   YEARLY
 }
 
+// Papéis na conta (equipe do plano Agência). Regras em src/lib/team-shared.ts.
+// OWNER = dono (paga o plano). ADMIN = tudo menos pagar/cancelar. EDITOR = cria, agenda e usa a IA.
+// VIEWER = só vê.
 enum Role {
   OWNER
   ADMIN
-  MEMBER
+  EDITOR
+  VIEWER
 }
 
 model Workspace {
@@ -178,6 +182,7 @@ model Workspace {
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   memberships  Membership[]
+  invitations  Invitation[]
   companies    Company[]
   subscription Subscription?
   media        Media[]
@@ -192,9 +197,41 @@ model Membership {
   workspaceId String
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  // Editor/Leitor: vê todas as empresas ou só as escolhidas (MembershipCompany). Dono e admin veem todas.
+  allCompanies Boolean  @default(true)
+  companies   MembershipCompany[]
   createdAt   DateTime  @default(now())
 
   @@unique([userId, workspaceId])
+}
+
+// Empresas que um membro pode ver quando allCompanies = false.
+model MembershipCompany {
+  membershipId String
+  companyId    String
+  membership   Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  company      Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@id([membershipId, companyId])
+  @@index([companyId])
+}
+
+// Convite para a equipe (por e-mail). O link leva o token; guardamos só o hash.
+model Invitation {
+  id           String    @id @default(cuid())
+  workspaceId  String
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  email        String
+  role         Role      @default(EDITOR)
+  allCompanies Boolean   @default(true)
+  companyIds   String[]
+  tokenHash    String    @unique
+  invitedById  String
+  expiresAt    DateTime
+  acceptedAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([workspaceId])
 }
 
 enum SubscriptionStatus {
@@ -268,6 +305,7 @@ model Company {
   accounts    SocialAccount[]
   posts       Post[]
   ideas       Idea[]
+  memberAccess MembershipCompany[]
   createdAt   DateTime        @default(now())
 
   @@index([workspaceId])

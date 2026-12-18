@@ -1,7 +1,7 @@
 "use server";
 
 import { db } from "@/lib/db";
-import { requireWorkspace } from "@/lib/session";
+import { companyWhere, requireWorkspace } from "@/lib/session";
 import { loadAccount } from "@/lib/social";
 import { isAuthError, markNeedsReconnect, reconnectHref, reconnectMessage } from "@/lib/social/reconnect";
 import { tiktokCreatorInfo, type TikTokCreatorInfo } from "@/lib/social/tiktok";
@@ -12,8 +12,8 @@ export type CreatorInfoResult = { ok: true; info: TikTokCreatorInfo } | { ok: fa
 // Consulta os dados atuais do criador no TikTok sempre que a conta é escolhida na tela de publicação
 // (nome, privacidades permitidas, interações desligadas e duração máxima do vídeo).
 export async function tiktokCreatorInfoAction(accountId: string): Promise<CreatorInfoResult> {
-  const { workspace } = await requireWorkspace();
-  const sa = await db.socialAccount.findFirst({ where: { id: accountId, platform: "TIKTOK", company: { workspaceId: workspace.id } } });
+  const ctx = await requireWorkspace();
+  const sa = await db.socialAccount.findFirst({ where: { id: accountId, platform: "TIKTOK", company: companyWhere(ctx) } });
   if (!sa) return { ok: false, error: "Conta do TikTok não encontrada." };
   try {
     return { ok: true, info: await tiktokCreatorInfo(await loadAccount(sa)) };

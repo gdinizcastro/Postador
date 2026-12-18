@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconBuilding, IconCalendar, IconCard, IconChart, IconHome, IconLink, IconList, IconNote, IconSparkle, IconUser } from "@/components/site/icons";
+import { IconBuilding, IconCalendar, IconCard, IconChart, IconHome, IconLink, IconList, IconNote, IconSparkle, IconUser, IconUsers } from "@/components/site/icons";
 
 const ITEMS = [
   { href: "/app", label: "Painel", Icon: IconHome },
@@ -13,18 +13,20 @@ const ITEMS = [
   { href: "/app/ia", label: "Estúdio de IA", Icon: IconSparkle },
   { href: "/app/contas", label: "Contas", Icon: IconLink },
   { href: "/app/empresas", label: "Empresas", Icon: IconBuilding },
+  { href: "/app/equipe", label: "Equipe", Icon: IconUsers },
   { href: "/app/mcp", label: "Conectar IA", Icon: IconSparkle },
   { href: "/app/plano", label: "Plano", Icon: IconCard },
   { href: "/app/conta", label: "Meus dados", Icon: IconUser },
 ];
 
 // Menu do painel: destaca a seção atual.
-export function AppNav() {
+// hide: itens que a pessoa não usa (ex.: Equipe para quem não é dono/admin).
+export function AppNav({ hide = [] }: { hide?: string[] }) {
   const path = usePathname();
   const isActive = (href: string) => (href === "/app" ? path === "/app" : path === href || path.startsWith(href + "/"));
   return (
     <nav className="flex flex-wrap gap-0.5 md:flex-col">
-      {ITEMS.map(({ href, label, Icon }) => (
+      {ITEMS.filter((i) => !hide.includes(i.href)).map(({ href, label, Icon }) => (
         <Link
           key={href}
           href={href}

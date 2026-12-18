@@ -22,7 +22,8 @@ const oauthQuery = () =>
 
 const input = "w-full rounded-lg border border-black/15 px-3 py-2 outline-none focus:border-brand";
 
-export function AuthForm({ mode, next = "/app" }: { mode: "entrar" | "cadastrar"; next?: string }) {
+// defaultEmail: e-mail já preenchido (convite da equipe).
+export function AuthForm({ mode, next = "/app", defaultEmail }: { mode: "entrar" | "cadastrar"; next?: string; defaultEmail?: string }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -86,7 +87,7 @@ export function AuthForm({ mode, next = "/app" }: { mode: "entrar" | "cadastrar"
       {mode === "cadastrar" && (
         <label className="text-sm">Nome<input name="name" required className={input} /></label>
       )}
-      <label className="text-sm">E-mail<input name="email" type="email" required className={input} /></label>
+      <label className="text-sm">E-mail<input name="email" type="email" required defaultValue={defaultEmail} className={input} /></label>
       <label className="text-sm">Senha<input name="password" type="password" minLength={8} required className={input} /></label>
       {mode === "entrar" && (
         <Link href="/esqueci-senha" className="-mt-2 self-end text-xs text-black/60 hover:text-brand">Esqueci minha senha</Link>

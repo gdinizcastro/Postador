@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { limitsOf } from "@/lib/plans";
 import { enabledProviders } from "@/lib/social/providers";
 import { requireActiveCompany } from "@/lib/session";
+import { can, permissionMessage } from "@/lib/team-shared";
 import { PLATFORM_LABEL } from "@/lib/format";
 import { PlatformIcon } from "@/components/PlatformIcon";
 import { IconLock, IconUnlink } from "@/components/site/icons";
@@ -27,7 +28,8 @@ const HINT: Record<ProviderSlug, string> = {
 const card = "lift flex items-center gap-4 rounded-2xl border border-black/10 bg-white p-4 text-left";
 
 export default async function ContasPage({ searchParams }: PageProps<"/app/contas">) {
-  const { workspace, company } = await requireActiveCompany();
+  const { workspace, company, role } = await requireActiveCompany();
+  const manage = can(role, "companies");
   const sp = await searchParams;
   const plan = limitsOf(workspace);
   const [accounts, total] = await Promise.all([
@@ -58,6 +60,8 @@ export default async function ContasPage({ searchParams }: PageProps<"/app/conta
       </div>
       <Flash ok={sp.ok} erro={sp.erro} />
 
+      {!manage && <p className="mt-6 rounded-lg bg-amber-50 p-3 text-sm">{permissionMessage("companies")}</p>}
+      {manage && <>
       <h2 className="mt-8 text-lg font-extrabold">Conectar uma rede</h2>
       <section className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {enabledProviders().map((p) => {
@@ -129,6 +133,7 @@ export default async function ContasPage({ searchParams }: PageProps<"/app/conta
       <p className="mt-3 text-xs text-black/50">
         Instagram: precisa ser conta profissional (Criador ou Empresa) ligada a uma Página do Facebook. É uma exigência da Meta.
       </p>
+      </>}
 
       <h2 className="mt-10 text-lg font-extrabold">Conectadas nesta empresa</h2>
       {accounts.length === 0 ? (
@@ -149,7 +154,7 @@ export default async function ContasPage({ searchParams }: PageProps<"/app/conta
                     A conexão expirou. {a.platform === "BLUESKY" ? "Conecte o Bluesky de novo no formulário acima com uma senha de app." : "Clique em Reconectar para voltar a publicar."}
                   </p>
                 )}
-                {a.platform === "PINTEREST" && (
+                {a.platform === "PINTEREST" && manage && (
                   <form action={setPinterestBoardAction} className="mt-2 flex flex-wrap items-center gap-2 text-sm">
                     <input type="hidden" name="id" value={a.id} />
                     <label htmlFor={`board-${a.id}`} className="text-black/60">Pasta:</label>
@@ -170,18 +175,18 @@ export default async function ContasPage({ searchParams }: PageProps<"/app/conta
                   </form>
                 )}
               </div>
-              {a.needsReconnect && a.platform !== "BLUESKY" && (
+              {manage && a.needsReconnect && a.platform !== "BLUESKY" && (
                 // Link normal (não prefetch): a rota redireciona para o login da rede.
                 <a href={reconnectHref(a.platform, a.companyId)} className="cta inline-flex items-center rounded-xl bg-brand px-3.5 py-2 text-sm font-semibold text-white hover:bg-brand-dark">
                   Reconectar
                 </a>
               )}
-              <form action={disconnectAccountAction}>
+              {manage && <form action={disconnectAccountAction}>
                 <input type="hidden" name="id" value={a.id} />
                 <button className="inline-flex items-center gap-1.5 rounded-xl border border-black/15 px-3.5 py-2 text-sm hover:border-red-600 hover:text-red-600">
                   <IconUnlink /> Desconectar
                 </button>
-              </form>
+              </form>}
             </li>
           ))}
         </ul>

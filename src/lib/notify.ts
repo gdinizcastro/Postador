@@ -2,7 +2,7 @@
 // Tudo aqui é "melhor esforço": uma falha no Brevo nunca derruba o cadastro, o webhook ou o worker.
 import { db } from "./db";
 import { sendEmail, setContactList, type Email } from "./email/brevo";
-import { pixPaidEmail, pixRenewalEmail, proActivatedEmail, proEndedEmail, subscriptionCancelledEmail, trialEndedEmail, trialEndingEmail, welcomeEmail } from "./email/templates";
+import { pixPaidEmail, pixRenewalEmail, proActivatedEmail, proEndedEmail, subscriptionCancelledEmail, teamInviteEmail, trialEndedEmail, trialEndingEmail, welcomeEmail } from "./email/templates";
 import type { Plan, PlanTier } from "@/generated/prisma/enums";
 
 type Person = { email: string; name?: string | null };
@@ -71,4 +71,9 @@ export async function onPixRenewalDue(workspaceId: string, paidUntil: Date) {
   if (!owner) return;
   const ws = await db.workspace.findUnique({ where: { id: workspaceId }, select: { tier: true } });
   await safe("e-mail de renovação do Pix", () => mail(owner, pixRenewalEmail(owner.name, paidUntil, ws?.tier)));
+}
+
+// Convite para a equipe (plano Agência).
+export async function onTeamInvite(email: string, inviter: string, workspaceName: string, roleLabel: string, url: string, expiresAt: Date) {
+  await safe("e-mail de convite da equipe", () => mail({ email }, teamInviteEmail(inviter, workspaceName, roleLabel, url, expiresAt)));
 }

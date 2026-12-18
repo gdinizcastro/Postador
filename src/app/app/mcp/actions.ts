@@ -6,7 +6,7 @@ import { userMessageOf, withQuery } from "@/lib/action-result";
 import { LimitError } from "@/lib/limits";
 import { mcpAllowed, MCP_UPGRADE_MESSAGE } from "@/lib/mcp/access";
 import { createMcpToken, deleteMcpToken, revokeAuthorizedClient } from "@/lib/mcp/tokens";
-import { requireWorkspace } from "@/lib/session";
+import { permissionError, requireWorkspace } from "@/lib/session";
 
 const PAGE = "/app/mcp";
 
@@ -14,7 +14,10 @@ export type CreateTokenState = { token?: string; erro?: string } | null;
 
 // Cria um token pessoal e devolve o valor só nesta resposta (não vai para a URL nem para o banco).
 export async function createTokenAction(_prev: CreateTokenState, formData: FormData): Promise<CreateTokenState> {
-  const { user, workspace } = await requireWorkspace();
+  const ctx = await requireWorkspace();
+  const { user, workspace } = ctx;
+  const denied = permissionError(ctx, "companies");
+  if (denied) return { erro: denied };
   if (!mcpAllowed(workspace, user.email)) return { erro: MCP_UPGRADE_MESSAGE };
   try {
     const t = await createMcpToken(user.id, workspace.id, formData.get("name"));

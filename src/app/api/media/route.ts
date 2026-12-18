@@ -1,4 +1,8 @@
+import { cookies } from "next/headers";
 import { auth } from "@/lib/auth";
+import { ACTIVE_WORKSPACE_COOKIE } from "@/lib/session";
+import { effectiveRole } from "@/lib/session-role";
+import { can, permissionMessage } from "@/lib/team-shared";
 import { db } from "@/lib/db";
 import { saveUpload } from "@/lib/media";
 import { INACTIVE_MESSAGE, LimitError } from "@/lib/limits";
@@ -10,10 +14,15 @@ import { limitsOf, isActivePlan } from "@/lib/plans";
 export async function POST(req: Request) {
   const session = await auth.api.getSession({ headers: req.headers });
   if (!session) return Response.json({ error: "Faça login de novo." }, { status: 401 });
-  const membership = await db.membership.findFirst({
+  // Mesma conta ativa do painel (quem é de uma equipe pode ter mais de uma).
+  const memberships = await db.membership.findMany({
     where: { userId: session.user.id }, include: { workspace: true }, orderBy: { createdAt: "asc" },
   });
+  const wanted = (await cookies()).get(ACTIVE_WORKSPACE_COOKIE)?.value;
+  const membership = memberships.find((m) => m.workspaceId === wanted) ?? memberships[0];
   if (!membership) return Response.json({ error: "Usuário sem workspace." }, { status: 403 });
+  if (!can(effectiveRole(membership.role, membership.workspace), "publish"))
+    return Response.json({ error: permissionMessage("publish") }, { status: 403 });
   if (!req.body) return Response.json({ error: "Arquivo vazio." }, { status: 400 });
 
   if (!isActivePlan(membership.workspace.plan)) return Response.json({ error: INACTIVE_MESSAGE }, { status: 403 });

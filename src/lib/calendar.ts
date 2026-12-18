@@ -180,12 +180,13 @@ export type CalendarEvent = {
   }[];
 };
 
+// scope: id do workspace, ou o filtro de empresas que a pessoa pode ver (companyWhere da sessão).
 export async function listCalendarEvents(
-  workspaceId: string,
+  scope: string | Prisma.CompanyWhereInput,
   opts: { from: Date; to: Date; companyId?: string; platform?: Platform },
 ): Promise<CalendarEvent[]> {
   const where: Prisma.PostWhereInput = {
-    company: { workspaceId, ...(opts.companyId ? { id: opts.companyId } : {}) },
+    company: { ...(typeof scope === "string" ? { workspaceId: scope } : scope), ...(opts.companyId ? { id: opts.companyId } : {}) },
     scheduledAt: { gte: opts.from, lt: opts.to },
     ...(opts.platform ? { targets: { some: { socialAccount: { platform: opts.platform } } } } : {}),
   };

@@ -5,6 +5,7 @@ import { mcpAllowed, MCP_UPGRADE_MESSAGE } from "@/lib/mcp/access";
 import { MCP_RESOURCE } from "@/lib/mcp/config";
 import { listAuthorizedClients, listMcpTokens } from "@/lib/mcp/tokens";
 import { requireWorkspace } from "@/lib/session";
+import { can, permissionMessage } from "@/lib/team-shared";
 import { deleteTokenAction, revokeClientAction } from "./actions";
 
 export const metadata = { title: "Conectar IA (MCP)" };
@@ -21,9 +22,11 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 export default async function McpPage({ searchParams }: PageProps<"/app/mcp">) {
-  const { user, workspace } = await requireWorkspace();
+  const { user, workspace, role } = await requireWorkspace();
   const q = await searchParams;
-  const allowed = mcpAllowed(workspace, user.email);
+  // Na equipe de uma agência, só dono e administrador usam o MCP (ele mexe em todas as empresas).
+  const roleOk = can(role, "companies");
+  const allowed = roleOk && mcpAllowed(workspace, user.email);
   const [tokens, clients] = await Promise.all([listMcpTokens(user.id), listAuthorizedClients(user.id)]);
 
   return (
@@ -35,7 +38,8 @@ export default async function McpPage({ searchParams }: PageProps<"/app/mcp">) {
       </p>
       <Flash ok={q.ok} erro={q.erro} />
 
-      {!allowed && (
+      {!roleOk && <div className="mt-6 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">{permissionMessage("companies")}</div>}
+      {roleOk && !allowed && (
         <div className="mt-6 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">
           {MCP_UPGRADE_MESSAGE} <Link href="/app/plano" className="font-semibold underline">Ver planos</Link>
         </div>

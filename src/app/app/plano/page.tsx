@@ -93,7 +93,7 @@ export default async function PlanoPage({ searchParams }: PageProps<"/app/plano"
           <div className="max-w-xl">
             <p className="text-lg font-extrabold">Teste o {TIERS.PRO_AI.label} por {TRIAL_DAYS.PRO_AI} dias grátis</p>
             <p className="mt-1 text-sm text-black/65">
-              Crie imagens ({TRIALS.PRO_AI.aiImagesPerMonth}), vídeos curtos ({TRIALS.PRO_AI.aiVideosPerMonth}) e análises da concorrência ({TRIALS.PRO_AI.aiAnalysesPerMonth}) com IA durante o teste.
+              Crie imagens ({TRIALS.PRO_AI.aiImagesPerMonth}), vídeos curtos ({TRIALS.PRO_AI.aiVideosPerMonth}) e análises da concorrência ({TRIALS.PRO_AI.aiAnalysesPerMonth}) com IA durante o teste (menos usos que no plano pago, por ser teste).
               Sem cartão. Depois dos {TRIAL_DAYS.PRO_AI} dias você volta ao teste do {TIERS.PRO.label}, se ainda houver dias. Só dá para ativar uma vez.
             </p>
           </div>
@@ -109,7 +109,7 @@ export default async function PlanoPage({ searchParams }: PageProps<"/app/plano"
             <p className="text-lg font-extrabold">Teste o {TIERS.AGENCY.label} por {TRIAL_DAYS.AGENCY} dias grátis</p>
             <p className="mt-1 text-sm text-black/65">
               Até {TIERS.AGENCY.maxCompanies} empresas, equipe de até {TIERS.AGENCY.maxTeamMembers} pessoas e aprovação dos posts pelo cliente, com o estúdio de IA
-              ({TRIALS.AGENCY.aiImagesPerMonth} imagens, {TRIALS.AGENCY.aiVideosPerMonth} vídeos e {TRIALS.AGENCY.aiAnalysesPerMonth} análises no teste).
+              ({TRIALS.AGENCY.aiImagesPerMonth} imagens, {TRIALS.AGENCY.aiVideosPerMonth} vídeos e {TRIALS.AGENCY.aiAnalysesPerMonth} análises no teste: a IA fica reduzida por ser teste).
               Sem cartão. Só dá para ativar uma vez.
             </p>
           </div>

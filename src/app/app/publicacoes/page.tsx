@@ -7,7 +7,8 @@ import { PlatformIcon } from "@/components/PlatformIcon";
 import { CompanyFilter, PlatformFilter } from "@/components/Filters";
 import { IconAlert, IconCalendar, IconCheck, IconExternal, IconImage, IconPlane, IconRetry, IconTrash, IconVideo } from "@/components/site/icons";
 import { Flash } from "@/components/Flash";
-import { getActiveCompany, requireWorkspace } from "@/lib/session";
+import { companyWhere, getActiveCompany, requireWorkspace } from "@/lib/session";
+import { can } from "@/lib/team-shared";
 import { cancelAction, rescheduleAction, retryAction } from "./actions";
 import { ACTIVE_PLATFORMS } from "@/lib/features";
 import { reconnectHref } from "@/lib/social/reconnect";
@@ -37,20 +38,21 @@ function Chip({ platform, name }: { platform: Platform; name?: string }) {
 const snippet = (s: string) => (s.length > 140 ? s.slice(0, 140) + "…" : s);
 
 export default async function PublicacoesPage({ searchParams }: PageProps<"/app/publicacoes">) {
-  const { workspace } = await requireWorkspace();
+  const ctx = await requireWorkspace();
+  const canEdit = can(ctx.role, "publish");
   const sp = await searchParams;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const tab: Tab = (TABS.find((t) => t.id === one(sp.aba))?.id ?? "agendadas");
   // Sem filtro na URL, mostra a empresa escolhida no seletor do topo; "todas" mostra todas.
-  const companyParam = one(sp.empresa) || (await getActiveCompany(workspace.id))?.id;
+  const companyParam = one(sp.empresa) || (await getActiveCompany(ctx))?.id;
   const platform = PLATFORMS.find((p) => p === one(sp.rede));
 
-  const companies = await db.company.findMany({ where: { workspaceId: workspace.id }, orderBy: { name: "asc" } });
+  const companies = await db.company.findMany({ where: companyWhere(ctx), orderBy: { name: "asc" } });
   const company = companies.find((c) => c.id === companyParam);
 
   // Filtro comum: só destinos deste workspace, da empresa e da rede escolhidas.
   const targetWhere: Prisma.PostTargetWhereInput = {
-    post: { company: { workspaceId: workspace.id, ...(company ? { id: company.id } : {}) } },
+    post: { company: { ...companyWhere(ctx), ...(company ? { id: company.id } : {}) } },
     ...(platform ? { socialAccount: { platform } } : {}),
   };
   const [nScheduled, nPublished, nFailed] = await Promise.all([
@@ -98,9 +100,9 @@ export default async function PublicacoesPage({ searchParams }: PageProps<"/app/
       </div>
 
       <div className="mt-4">
-        {tab === "agendadas" && <Scheduled targetWhere={targetWhere} back={back} />}
+        {tab === "agendadas" && <Scheduled targetWhere={targetWhere} back={back} canEdit={canEdit} />}
         {tab === "publicadas" && <Published targetWhere={targetWhere} />}
-        {tab === "erros" && <Failed targetWhere={targetWhere} back={back} />}
+        {tab === "erros" && <Failed targetWhere={targetWhere} back={back} canEdit={canEdit} />}
       </div>
     </div>
   );
@@ -110,7 +112,7 @@ function Empty({ children }: { children: React.ReactNode }) {
   return <p className="rounded-2xl border border-dashed border-black/15 bg-white p-8 text-center text-sm text-black/60">{children}</p>;
 }
 
-async function Scheduled({ targetWhere, back }: { targetWhere: Prisma.PostTargetWhereInput; back: string }) {
+async function Scheduled({ targetWhere, back, canEdit }: { targetWhere: Prisma.PostTargetWhereInput; back: string; canEdit: boolean }) {
   // Nos destinos do próprio post, só o filtro de rede importa.
   const accountFilter: Prisma.PostTargetWhereInput = targetWhere.socialAccount ? { socialAccount: targetWhere.socialAccount } : {};
   const posts = await db.post.findMany({
@@ -143,7 +145,7 @@ async function Scheduled({ targetWhere, back }: { targetWhere: Prisma.PostTarget
                   </p>
                 ))}
               </div>
-              {p.status === "SCHEDULED" && (
+              {canEdit && p.status === "SCHEDULED" && (
                 <div className="flex flex-col items-end gap-2">
                   <form action={rescheduleAction} className="flex items-center gap-1.5">
                     <input type="hidden" name="postId" value={p.id} />
@@ -195,7 +197,7 @@ async function Published({ targetWhere }: { targetWhere: Prisma.PostTargetWhereI
   );
 }
 
-async function Failed({ targetWhere, back }: { targetWhere: Prisma.PostTargetWhereInput; back: string }) {
+async function Failed({ targetWhere, back, canEdit }: { targetWhere: Prisma.PostTargetWhereInput; back: string; canEdit: boolean }) {
   const targets = await db.postTarget.findMany({
     where: { ...targetWhere, status: "FAILED" },
     include: { socialAccount: true, post: { include: { company: true, targets: { select: { status: true } } } } },
@@ -219,7 +221,7 @@ async function Failed({ targetWhere, back }: { targetWhere: Prisma.PostTargetWhe
                 <p className="mt-2 text-sm text-black/80">{snippet(t.captionOverride ?? t.post.caption)}</p>
                 <p className="mt-2 flex gap-2 rounded-lg bg-red-50 p-2.5 text-sm text-red-800"><IconAlert className="mt-0.5 size-4 flex-none" /><span><strong>Motivo:</strong> {t.error ?? "desconhecido"}</span></p>
               </div>
-              <div className="flex flex-col items-end gap-2">
+              {canEdit && <div className="flex flex-col items-end gap-2">
                 {t.socialAccount.needsReconnect && (
                   <a href={reconnectHref(t.socialAccount.platform, t.socialAccount.companyId)}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-bold text-white hover:bg-amber-600">Reconectar conta</a>
@@ -237,7 +239,7 @@ async function Failed({ targetWhere, back }: { targetWhere: Prisma.PostTargetWhe
                     <button className={`${btn} hover:border-red-600 hover:text-red-700`}><IconTrash className="size-3.5" /> Descartar</button>
                   </form>
                 )}
-              </div>
+              </div>}
             </div>
           </li>
         );

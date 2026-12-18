@@ -4,12 +4,14 @@ import { ColorChoice } from "@/components/ideas/notes";
 import { IconPlus } from "@/components/site/icons";
 import { IDEA_MAX_CHARS, listIdeas } from "@/lib/ideas";
 import { requireActiveCompany } from "@/lib/session";
+import { can } from "@/lib/team-shared";
 import { createIdeaAction } from "./actions";
 
 export const metadata = { title: "Mural de ideias" };
 
 export default async function IdeiasPage({ searchParams }: PageProps<"/app/ideias">) {
-  const { workspace, company } = await requireActiveCompany();
+  const { workspace, company, role } = await requireActiveCompany();
+  const readOnly = !can(role, "publish");
   const sp = await searchParams;
   const ideas = await listIdeas(workspace.id, company.id);
   // A chave muda quando a lista muda no servidor (criar, editar, apagar): o mural recomeça dela.
@@ -23,7 +25,7 @@ export default async function IdeiasPage({ searchParams }: PageProps<"/app/ideia
       </p>
       <Flash ok={sp.ok} erro={sp.erro} />
 
-      <form action={createIdeaAction} className="mt-6 flex flex-col gap-3 rounded-2xl border border-black/10 bg-white p-5">
+      {!readOnly && <form action={createIdeaAction} className="mt-6 flex flex-col gap-3 rounded-2xl border border-black/10 bg-white p-5">
         <label htmlFor="idea-new" className="flex items-center gap-2 font-bold"><IconPlus className="size-4 text-brand" /> Nova ideia</label>
         <textarea id="idea-new" name="text" required maxLength={IDEA_MAX_CHARS} rows={3}
           placeholder="Ex.: vídeo mostrando o pão saindo do forno, sexta de manhã"
@@ -32,14 +34,14 @@ export default async function IdeiasPage({ searchParams }: PageProps<"/app/ideia
           <ColorChoice name="color" value="yellow" />
           <button className="rounded-xl bg-brand px-5 py-2 font-semibold text-white hover:bg-brand-dark">Colar no mural</button>
         </div>
-      </form>
+      </form>}
 
       {ideas.length === 0 ? (
         <p className="mt-6 rounded-2xl border border-dashed border-black/15 bg-white p-8 text-center text-sm text-black/60">
-          O mural está vazio. Escreva a primeira ideia acima.
+          O mural está vazio.{readOnly ? "" : " Escreva a primeira ideia acima."}
         </p>
       ) : (
-        <IdeaBoard key={boardKey} ideas={ideas.map((i) => ({ id: i.id, text: i.text, color: i.color }))} />
+        <IdeaBoard key={boardKey} readOnly={readOnly} ideas={ideas.map((i) => ({ id: i.id, text: i.text, color: i.color }))} />
       )}
     </div>
   );

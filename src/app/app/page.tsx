@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Flash } from "@/components/Flash";
 import { IconAlert, IconCalendar, IconCheck, IconPlane, IconSparkle } from "@/components/site/icons";
 import { aiUsageThisMonth } from "@/lib/ai-captions";
 import { listAccounts } from "@/lib/companies";
@@ -7,7 +8,7 @@ import { APP_TIMEZONE, PLATFORM_LABEL } from "@/lib/format";
 import { PlatformIcon } from "@/components/PlatformIcon";
 import { countOpenPosts, OPEN_POST_STATUSES } from "@/lib/limits";
 import { limitsOf } from "@/lib/plans";
-import { getActiveCompany, requireWorkspace } from "@/lib/session";
+import { companyWhere, getActiveCompany, requireWorkspace } from "@/lib/session";
 
 export const metadata = { title: "Painel" };
 
@@ -28,11 +29,13 @@ function monthStartBR() {
   return new Date(`${y}-${m}-01T03:00:00Z`); // meia-noite em Brasília
 }
 
-export default async function Dashboard() {
-  const { user, workspace } = await requireWorkspace();
+export default async function Dashboard({ searchParams }: PageProps<"/app">) {
+  const sp = await searchParams;
+  const ctx = await requireWorkspace();
+  const { user, workspace } = ctx;
   const plan = limitsOf(workspace);
-  const company = await getActiveCompany(workspace.id);
-  const inWorkspace = { company: { workspaceId: workspace.id } };
+  const company = await getActiveCompany(ctx);
+  const inWorkspace = { company: companyWhere(ctx) };
   const now = new Date();
   const weekEnd = new Date(now.getTime() + 8 * 86_400_000);
 
@@ -87,6 +90,7 @@ export default async function Dashboard() {
 
   return (
     <div className="space-y-5">
+      {(sp.ok || sp.erro) && <div className="-mt-4"><Flash ok={sp.ok} erro={sp.erro} /></div>}
       {/* Boas-vindas */}
       <section className="bg-dots relative overflow-hidden rounded-3xl px-7 py-7 text-white md:px-8">
         <div aria-hidden className="pointer-events-none absolute -right-28 -top-52 size-[420px] rounded-full bg-[radial-gradient(circle,rgba(10,108,240,.5),rgba(10,108,240,0)_65%)]" />
