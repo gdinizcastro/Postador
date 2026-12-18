@@ -132,10 +132,10 @@ enum Plan {
 }
 
 // Qual plano pago (ou qual teste): os limites de cada um ficam em src/lib/plans.ts (TIERS).
-// Agência entra depois.
 enum PlanTier {
   PRO
   PRO_AI
+  AGENCY
 }
 
 // Mensal ou anual (anual = 10 mensalidades, 2 meses grátis).
@@ -167,6 +167,8 @@ model Workspace {
   // Teste grátis do Pro + IA (7 dias, uma vez por conta). Enquanto valer, o teste usa os limites
   // do teste do Pro + IA; depois volta ao teste do Pro até trialEndsAt.
   aiTrialEndsAt DateTime?
+  // Teste grátis do Agência (3 dias, uma vez por conta, durante o teste grátis). Vale sobre o do Pro + IA.
+  agencyTrialEndsAt DateTime?
   // Oferta com desconto (ex.: página de anúncios "50% off nos 3 primeiros meses", ver src/lib/promo.ts).
   // promoMonthsLeft = meses com desconto que ainda podem ser usados (no cartão ou no Pix).
   promoCode       String?

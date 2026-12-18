@@ -62,7 +62,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <button className="rounded-lg bg-amber-950 px-3 py-1.5 font-semibold text-white">Voltar para o admin</button>
           </form>
         )}
-        {plan.upgradeBanner && <UpgradeBanner plan={workspace.plan} trialEndsAt={workspace.trialEndsAt} aiTrialEndsAt={workspace.aiTrialEndsAt} />}
+        {plan.upgradeBanner && <UpgradeBanner plan={workspace.plan} trialEndsAt={workspace.trialEndsAt} aiTrialEndsAt={workspace.aiTrialEndsAt} agencyTrialEndsAt={workspace.agencyTrialEndsAt} />}
         <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 md:px-9">{children}</main>
       </div>
     </div>

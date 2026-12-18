@@ -2,10 +2,10 @@ import Link from "next/link";
 import { CycleSwitch, PlanCard } from "@/components/PlanCard";
 import { daysLeft, refreshPendingSubscription } from "@/lib/billing";
 import { db } from "@/lib/db";
-import { CYCLE_LABEL, TIER_ORDER, TIERS, TRIAL_DAYS, TRIALS, cycleSlug, tierOf, tierSlug } from "@/lib/plans";
+import { AGENCY_ENABLED, CYCLE_LABEL, TIER_ORDER, TIERS, TRIAL_DAYS, TRIALS, cycleSlug, tierOf, tierSlug } from "@/lib/plans";
 import { requireWorkspace } from "@/lib/session";
 import type { BillingCycle, PlanTier } from "@/generated/prisma/enums";
-import { startAiTrialAction } from "./actions";
+import { startAgencyTrialAction, startAiTrialAction } from "./actions";
 
 export const metadata = { title: "Plano" };
 
@@ -22,13 +22,16 @@ export default async function PlanoPage({ searchParams }: PageProps<"/app/plano"
   const sub = await db.subscription.findUnique({ where: { workspaceId: workspace.id } });
   const q = await searchParams;
   const erro = typeof q.erro === "string" ? q.erro : null;
+  const ok = typeof q.ok === "string" ? q.ok : null;
   const now = new Date();
   const isPaid = workspace.plan === "PRO";
   const inTrial = workspace.plan === "TRIAL";
   const active = sub?.status === "AUTHORIZED";
   const current = tierOf(workspace, now);
   const inAiTrial = inTrial && current === "PRO_AI";
-  const canAiTrial = inTrial && !workspace.aiTrialEndsAt;
+  const inAgencyTrial = inTrial && current === "AGENCY";
+  const canAiTrial = inTrial && !workspace.aiTrialEndsAt && !inAgencyTrial;
+  const canAgencyTrial = AGENCY_ENABLED && inTrial && !workspace.agencyTrialEndsAt;
   // Cancelou (ou o pagamento falhou), mas ainda está dentro do período pago.
   const ending = isPaid && !active && sub?.currentPeriodEnd && sub.currentPeriodEnd > now ? sub.currentPeriodEnd : null;
   const owner = role === "OWNER";
@@ -59,6 +62,7 @@ export default async function PlanoPage({ searchParams }: PageProps<"/app/plano"
     <div className="max-w-4xl">
       <h1 className="text-2xl font-black tracking-tight">Seu plano</h1>
       {erro && <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">{erro}</p>}
+      {ok && <p className="mt-4 rounded-lg bg-green-50 p-3 text-sm text-green-800">{ok}</p>}
       {q.retorno && !active && (
         <p className="mt-4 rounded-lg bg-amber-50 p-3 text-sm">Recebemos seu retorno do Mercado Pago. Assim que o pagamento for confirmado, o plano é liberado automaticamente (costuma levar poucos minutos). Atualize esta página para ver.</p>
       )}
@@ -68,7 +72,10 @@ export default async function PlanoPage({ searchParams }: PageProps<"/app/plano"
 
       {inTrial && (
         <div className="mt-4 rounded-2xl bg-brand-soft p-4 text-sm">
-          {inAiTrial ? (
+          {inAgencyTrial ? (
+            <p className="font-bold">Você está no teste grátis do {TIERS.AGENCY.label}: {faltam(daysLeft(workspace.agencyTrialEndsAt))} (até {fmt(workspace.agencyTrialEndsAt!)}).
+              {workspace.trialEndsAt && workspace.trialEndsAt > workspace.agencyTrialEndsAt! ? ` Depois, o teste do ${TIERS.PRO.label} continua até ${fmt(workspace.trialEndsAt)}.` : ""}</p>
+          ) : inAiTrial ? (
             <p className="font-bold">Você está no teste grátis do {TIERS.PRO_AI.label}: {faltam(daysLeft(workspace.aiTrialEndsAt))} (até {fmt(workspace.aiTrialEndsAt!)}).
               {workspace.trialEndsAt && workspace.trialEndsAt > workspace.aiTrialEndsAt! ? ` Depois, o teste do ${TIERS.PRO.label} continua até ${fmt(workspace.trialEndsAt)}.` : ""}</p>
           ) : (
@@ -76,7 +83,7 @@ export default async function PlanoPage({ searchParams }: PageProps<"/app/plano"
           )}
           <p className="mt-1 text-black/65">
             Nada é cobrado sem você assinar. Assinando o {TIERS.PRO.label} agora, os dias de teste continuam grátis e a primeira cobrança só acontece quando o teste acabar.
-            O {TIERS.PRO_AI.label} é cobrado no dia da assinatura.
+            {AGENCY_ENABLED ? `O ${TIERS.PRO_AI.label} e o ${TIERS.AGENCY.label} são cobrados` : `O ${TIERS.PRO_AI.label} é cobrado`} no dia da assinatura.
           </p>
         </div>
       )}
@@ -92,6 +99,22 @@ export default async function PlanoPage({ searchParams }: PageProps<"/app/plano"
           </div>
           <form action={startAiTrialAction}>
             <button className="cta rounded-xl bg-brand px-5 py-3 font-bold text-white hover:bg-brand-dark">Ativar {TRIAL_DAYS.PRO_AI} dias grátis</button>
+          </form>
+        </div>
+      )}
+
+      {canAgencyTrial && owner && (
+        <div className={`mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 p-5 ${q.testar === "agencia" ? "border-brand bg-white shadow-[0_14px_30px_rgba(10,108,240,.18)]" : "border-brand/30 bg-white"}`}>
+          <div className="max-w-xl">
+            <p className="text-lg font-extrabold">Teste o {TIERS.AGENCY.label} por {TRIAL_DAYS.AGENCY} dias grátis</p>
+            <p className="mt-1 text-sm text-black/65">
+              Até {TIERS.AGENCY.maxCompanies} empresas, equipe de até {TIERS.AGENCY.maxTeamMembers} pessoas e aprovação dos posts pelo cliente, com o estúdio de IA
+              ({TRIALS.AGENCY.aiImagesPerMonth} imagens, {TRIALS.AGENCY.aiVideosPerMonth} vídeos e {TRIALS.AGENCY.aiAnalysesPerMonth} análises no teste).
+              Sem cartão. Só dá para ativar uma vez.
+            </p>
+          </div>
+          <form action={startAgencyTrialAction}>
+            <button className="cta rounded-xl bg-brand px-5 py-3 font-bold text-white hover:bg-brand-dark">Ativar {TRIAL_DAYS.AGENCY} dias grátis</button>
           </form>
         </div>
       )}
@@ -116,7 +139,7 @@ export default async function PlanoPage({ searchParams }: PageProps<"/app/plano"
       )}
 
       <CycleSwitch defaultYearly={active && sub?.cycle === "YEARLY"}>
-        <div className="mt-6 grid items-stretch gap-6 md:grid-cols-2">
+        <div className={`mt-6 grid items-stretch gap-6 md:grid-cols-2 ${TIER_ORDER.length > 2 ? "lg:grid-cols-3" : ""}`}>
           {TIER_ORDER.map((t) => (
             <PlanCard key={t} plan={TIERS[t]} highlight={t === "PRO_AI"} badge={(isPaid ? workspace.tier === t : current === t) ? "SEU PLANO" : t === "PRO_AI" ? "MAIS COMPLETO" : undefined}>
               {actions(t)}

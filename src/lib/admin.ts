@@ -195,6 +195,7 @@ export async function systemStats(now = new Date()) {
   for (const p of plans) byPlan[p.plan] = (byPlan[p.plan] ?? 0) + p._count;
   const paid = plans.filter((p) => p.plan === "PRO");
   const proAi = paid.filter((p) => p.tier === "PRO_AI").reduce((a, p) => a + p._count, 0);
+  const agency = paid.filter((p) => p.tier === "AGENCY").reduce((a, p) => a + p._count, 0);
   // Receita mensal aproximada (preço mensal de cada plano; o anual entra como 1/12 do valor).
   const mrr = paid.reduce((a, p) => a + p._count * TIERS[p.tier].priceBRL, 0);
   const queue = await publishQueue().getJobCounts("waiting", "delayed", "active", "failed").catch(() => null);
@@ -206,7 +207,7 @@ export async function systemStats(now = new Date()) {
   return {
     users: { total: users, last7: users7, last30: users30, banned },
     plans: byPlan,
-    paying: { card: subs, pro: byPlan.PRO ?? 0, proAi, mrr },
+    paying: { card: subs, pro: byPlan.PRO ?? 0, proAi, agency, mrr },
     posts30: Object.fromEntries(posts30.map((p) => [p.status, p._count])) as Record<string, number>,
     media: { files: mediaBytes._count, bytes: mediaBytes._sum.size ?? 0 },
     server: {

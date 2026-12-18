@@ -18,6 +18,8 @@ export type PlanLimits = {
   aiVideosPerMonth: number; // vídeos curtos (8 s) criados com IA por mês
   aiAnalysesPerMonth: number; // análises da concorrência por mês
   mcp: boolean; // servidor MCP (ChatGPT, Claude, n8n…)
+  maxTeamMembers: number; // pessoas com acesso à conta, contando o dono (equipe só no Agência)
+  approvals: boolean; // aprovação de posts pelo cliente (e-mail + WhatsApp), só no Agência
   platforms: Platform[];
   upgradeBanner: boolean; // mostra a faixa "Assine" no painel (teste e sem plano)
 };
@@ -36,6 +38,8 @@ const PRO: PlanLimits = {
   aiVideosPerMonth: 0,
   aiAnalysesPerMonth: 0,
   mcp: false,
+  maxTeamMembers: 1,
+  approvals: false,
   platforms: ALL_PLATFORMS.filter(isPlatformActive),
   upgradeBanner: false,
 };
@@ -53,9 +57,29 @@ const PRO_AI: PlanLimits = {
   mcp: true,
 };
 
+// Agência (grade de 14/12/2026): para quem cuida das redes de vários clientes.
+const AGENCY: PlanLimits = {
+  ...PRO_AI,
+  label: "Agência",
+  priceBRL: Number(process.env.AGENCY_PRICE_BRL ?? 298.9),
+  maxCompanies: 25,
+  aiCaptionsPerMonth: 500,
+  aiImagesPerMonth: 100,
+  aiVideosPerMonth: 25,
+  aiAnalysesPerMonth: 40,
+  maxTeamMembers: 15,
+  approvals: true,
+};
+
+// O Agência só aparece para venda quando equipe e aprovações estiverem prontas (AGENCY_ENABLED=true no .env).
+// Lido direto de process.env: páginas estáticas leem o valor na hora do build da imagem.
+export const AGENCY_ENABLED = process.env.AGENCY_ENABLED === "true";
+
 // Planos pagos, do mais barato ao mais caro (ordem usada nas telas).
-export const TIERS: Record<PlanTier, PlanLimits> = { PRO, PRO_AI };
-export const TIER_ORDER: PlanTier[] = ["PRO", "PRO_AI"];
+export const TIERS: Record<PlanTier, PlanLimits> = { PRO, PRO_AI, AGENCY };
+// Planos à venda (telas, checkout).
+export const TIER_ORDER: PlanTier[] = AGENCY_ENABLED ? ["PRO", "PRO_AI", "AGENCY"] : ["PRO", "PRO_AI"];
+export const isTierForSale = (t: PlanTier) => TIER_ORDER.includes(t);
 
 // Testes grátis: tudo do plano, mas com menos IA (custo por uso) e sem o X (API paga por uso).
 const trialOf = (p: PlanLimits, ai: Partial<PlanLimits>): PlanLimits => ({
@@ -64,6 +88,7 @@ const trialOf = (p: PlanLimits, ai: Partial<PlanLimits>): PlanLimits => ({
 export const TRIALS: Record<PlanTier, PlanLimits> = {
   PRO: trialOf(PRO, { aiImagesPerMonth: 3 }),
   PRO_AI: trialOf(PRO_AI, { aiImagesPerMonth: 10, aiVideosPerMonth: 2, aiAnalysesPerMonth: 3 }),
+  AGENCY: trialOf(AGENCY, { aiImagesPerMonth: 10, aiVideosPerMonth: 2, aiAnalysesPerMonth: 3 }),
 };
 
 // Sem plano (teste ou assinatura acabou): vê tudo, mas não cria nem publica nada até assinar.
@@ -79,21 +104,26 @@ export const INACTIVE_LIMITS: PlanLimits = {
   aiVideosPerMonth: 0,
   aiAnalysesPerMonth: 0,
   mcp: false,
+  maxTeamMembers: 1,
+  approvals: false,
   platforms: [],
   upgradeBanner: true,
 };
 
-// Dias de teste grátis por plano (Agência entra quando existir).
+// Dias de teste grátis por plano.
 export const TRIAL_DAYS = { PRO: 14, PRO_AI: 7, AGENCY: 3 } as const;
 
 export const trialEnd = (from = new Date(), days: number = TRIAL_DAYS.PRO) => new Date(from.getTime() + days * 86_400_000);
 
-export type PlanState = { plan: Plan; tier?: PlanTier | null; aiTrialEndsAt?: Date | null };
+export type PlanState = { plan: Plan; tier?: PlanTier | null; aiTrialEndsAt?: Date | null; agencyTrialEndsAt?: Date | null };
 
-// Qual plano vale agora: o pago (tier) ou, no teste, o Pro + IA enquanto o teste dele durar.
+// Qual plano vale agora: o pago (tier) ou, no teste, o Agência / Pro + IA enquanto o teste deles durar.
 export function tierOf(ws: PlanState, now = new Date()): PlanTier | null {
   if (ws.plan === "INACTIVE") return null;
-  if (ws.plan === "TRIAL") return ws.aiTrialEndsAt && ws.aiTrialEndsAt > now ? "PRO_AI" : "PRO";
+  if (ws.plan === "TRIAL") {
+    if (ws.agencyTrialEndsAt && ws.agencyTrialEndsAt > now) return "AGENCY";
+    return ws.aiTrialEndsAt && ws.aiTrialEndsAt > now ? "PRO_AI" : "PRO";
+  }
   return ws.tier ?? "PRO";
 }
 
@@ -118,15 +148,20 @@ export const yearlySavings = (tier: PlanTier) => round2(TIERS[tier].priceBRL * 1
 // Plano que dá direito a usar o sistema (criar, agendar, publicar).
 export const isActivePlan = (plan: Plan) => plan !== "INACTIVE";
 
-// Escolha de plano vinda de formulário/URL ("pro", "pro-ia", "mensal", "anual").
-export const parseTier = (v: unknown): PlanTier =>
-  v === "PRO_AI" || v === "pro-ia" || v === "pro_ai" ? "PRO_AI" : "PRO";
+// Escolha de plano vinda de formulário/URL ("pro", "pro-ia", "agencia", "mensal", "anual").
+// O Agência só é aceito quando está à venda.
+export const parseTier = (v: unknown): PlanTier => {
+  if (v === "PRO_AI" || v === "pro-ia" || v === "pro_ai") return "PRO_AI";
+  if ((v === "AGENCY" || v === "agencia") && AGENCY_ENABLED) return "AGENCY";
+  return "PRO";
+};
 export const parseCycle = (v: unknown): BillingCycle => (v === "YEARLY" || v === "anual" ? "YEARLY" : "MONTHLY");
-export const tierSlug = (t: PlanTier) => (t === "PRO_AI" ? "pro-ia" : "pro");
+const SLUGS: Record<PlanTier, string> = { PRO: "pro", PRO_AI: "pro-ia", AGENCY: "agencia" };
+export const tierSlug = (t: PlanTier) => SLUGS[t];
 export const cycleSlug = (c: BillingCycle) => (c === "YEARLY" ? "anual" : "mensal");
 
 export const formatBRL = (v: number) =>
   v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 // Campos do workspace que limitsOf precisa (para usar em `select` do Prisma).
-export const PLAN_SELECT = { plan: true, tier: true, aiTrialEndsAt: true } as const;
+export const PLAN_SELECT = { plan: true, tier: true, aiTrialEndsAt: true, agencyTrialEndsAt: true } as const;

@@ -5,7 +5,7 @@ import { Flash } from "@/components/Flash";
 import { daysLeft, refreshPendingSubscription } from "@/lib/billing";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
-import { CYCLE_LABEL, formatBRL, limitsOf, priceOf, TIERS } from "@/lib/plans";
+import { CYCLE_LABEL, formatBRL, limitsOf, priceOf, tierSlug, TIERS } from "@/lib/plans";
 import { requireWorkspace } from "@/lib/session";
 import { cancelPro, changeCardAction } from "../plano/actions";
 import { reportProblem } from "./actions";
@@ -82,8 +82,8 @@ export default async function ContaPage({ searchParams }: PageProps<"/app/conta"
               <Row label="Pago até">{fmt(pixUntil)} ({daysLeft(pixUntil) === 1 ? "falta 1 dia" : `faltam ${daysLeft(pixUntil)} dias`})</Row>
               {owner && (
                 <div className="mt-4 flex flex-wrap items-center gap-3">
-                  <Link href={`/app/checkout?metodo=pix&plano=${workspace.tier === "PRO_AI" ? "pro-ia" : "pro"}`} className="cta rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-dark">Renovar com Pix</Link>
-                  <Link href={`/app/checkout?plano=${workspace.tier === "PRO_AI" ? "pro-ia" : "pro"}`} className="text-sm text-brand underline">Prefiro renovação automática no cartão</Link>
+                  <Link href={`/app/checkout?metodo=pix&plano=${tierSlug(workspace.tier)}`} className="cta rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-dark">Renovar com Pix</Link>
+                  <Link href={`/app/checkout?plano=${tierSlug(workspace.tier)}`} className="text-sm text-brand underline">Prefiro renovação automática no cartão</Link>
                 </div>
               )}
               <p className="mt-3 text-sm text-black/60">Mandamos um e-mail 3 dias antes de vencer. Renovando antes, o novo mês começa no vencimento.</p>

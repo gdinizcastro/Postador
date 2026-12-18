@@ -1,6 +1,6 @@
 // Modelos dos e-mails transacionais (HTML simples e compatível com clientes de e-mail).
 import { BASE_URL } from "../env";
-import { CYCLE_LABEL, priceOf, TIERS, TRIAL_DAYS, formatBRL } from "../plans";
+import { CYCLE_LABEL, priceOf, TIERS, TRIAL_DAYS, formatBRL, tierSlug } from "../plans";
 import type { BillingCycle, PlanTier } from "@/generated/prisma/enums";
 
 // E-mails do teste e do fim do plano falam do Pro (o plano de entrada).
@@ -108,7 +108,7 @@ export function pixRenewalEmail(name: string | null | undefined, paidUntil: Date
       { p: esc(hello(name)) },
       { p: `Seu ${pro.label}, pago por Pix, vence em <strong>${fmtDate(paidUntil)}</strong>. Renove agora para suas publicações continuarem saindo sem parar.` },
       { p: `São ${formatBRL(pro.priceBRL)} por mais 1 mês (ou ${formatBRL(priceOf(tier, "YEARLY"))} por 12 meses, com 2 meses grátis), contados a partir do vencimento: você não perde nenhum dia.` },
-      { button: { label: "Renovar com Pix", url: `${BASE_URL}/app/checkout?metodo=pix&plano=${tier === "PRO_AI" ? "pro-ia" : "pro"}` } },
+      { button: { label: "Renovar com Pix", url: `${BASE_URL}/app/checkout?metodo=pix&plano=${tierSlug(tier)}` } },
       { p: "Prefere não se preocupar todo mês? No cartão de crédito, a renovação é automática." },
     ]),
   };
