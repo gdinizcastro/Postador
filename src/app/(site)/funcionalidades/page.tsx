@@ -8,7 +8,7 @@ import { TRIAL_DAYS } from "@/lib/plans";
 
 export const metadata: Metadata = {
   title: "Funcionalidades",
-  description: `Tudo o que o Postador faz: publicar no ${networksText()}, calendário, mural de ideias, funções de IA, MCP e várias empresas no mesmo painel.`,
+  description: `Tudo o que o Postador faz: publicar no ${networksText()}, calendário, métricas (Insights), mural de ideias, funções de IA, MCP e várias empresas no mesmo painel.`,
   alternates: { canonical: "/funcionalidades" },
 };
 
@@ -20,7 +20,7 @@ export default function FuncionalidadesPage() {
         <div className="relative mx-auto max-w-4xl px-6 pb-20 pt-14 text-center md:pt-20">
           <p className="text-sm font-extrabold tracking-[.12em] text-brand-light">FUNCIONALIDADES</p>
           <h1 className="mt-4 text-4xl font-black leading-[1.05] tracking-tight md:text-6xl">Tudo para as suas redes sociais, <span className="text-brand-light">num lugar só.</span></h1>
-          <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-white/75">Publique, organize, tenha ideias e deixe a IA ajudar. Conheça cada parte do Postador.</p>
+          <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-white/75">Publique, organize, acompanhe os resultados e deixe a IA ajudar. Conheça cada parte do Postador.</p>
         </div>
       </section>
       <section className="bg-white">
