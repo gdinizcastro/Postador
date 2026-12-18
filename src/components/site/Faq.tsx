@@ -27,6 +27,10 @@ const ITEMS = [
   { q: "Posso cancelar quando quiser?", a: "Sim, sem multa. Cancele em Meus dados. Você continua no plano até o fim do período pago. Depois, nada é apagado, mas as publicações param até você assinar de novo." },
   { q: "Facebook e Instagram saem juntos?", a: "Saem na mesma hora, mas cada um é publicado direto na sua rede, sem o recurso de compartilhar do Facebook." },
   { q: "O Instagram precisa ser conta profissional?", a: "Sim. A Meta só permite publicar por aplicativos em contas profissionais (Criador ou Empresa) ligadas a uma Página do Facebook." },
+  {
+    q: "O que o Postador faz com a minha conta do YouTube?",
+    a: "Ao conectar seu canal com o login do Google, o Postador lê só o nome e o identificador do canal e envia a ele os vídeos que você mandar publicar, com o título e a descrição que você escreveu. Não lemos nem mexemos em outros vídeos, comentários ou inscritos, e os dados do Google não são compartilhados com terceiros nem usados para treinar IA. Você pode desconectar a qualquer momento. Detalhes na Política de Privacidade.",
+  },
   { q: "Meus dados ficam seguros?", a: "Não guardamos a senha das suas redes. As permissões de acesso ficam criptografadas e você pode desconectar a qualquer momento." },
 ];
 
