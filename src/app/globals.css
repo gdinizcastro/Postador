@@ -87,8 +87,23 @@ html {
   to { transform: translateX(-50%); }
 }
 
+/* Página de oferta (anúncios): botão laranja pulsando e selo balançando. */
+.anim-pulse-hot { animation: pd-pulse-hot 1.8s ease-out infinite; }
+@keyframes pd-pulse-hot {
+  from { box-shadow: 0 0 0 0 rgba(255, 77, 26, 0.7); }
+  to { box-shadow: 0 0 0 20px rgba(255, 77, 26, 0); }
+}
+.anim-wiggle { animation: pd-wiggle 3s ease-in-out infinite; }
+@keyframes pd-wiggle {
+  0%, 80%, 100% { transform: rotate(-6deg) scale(1); }
+  85% { transform: rotate(4deg) scale(1.08); }
+  90% { transform: rotate(-10deg) scale(1.08); }
+  95% { transform: rotate(2deg) scale(1.04); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .anim-pulse-hot, .anim-wiggle,
   .anim-pulse, .anim-fly, .anim-ok, .anim-bob, .anim-type, .anim-marquee { animation: none; }
   .anim-fly { display: none; }
 }

@@ -141,6 +141,10 @@ model Workspace {
   pixPaidUntil DateTime?
   // Vencimento já avisado por e-mail (o aviso sai 3 dias antes, uma vez por período).
   pixReminderSentFor DateTime?
+  // Oferta com desconto (ex.: página de anúncios "50% off nos 3 primeiros meses", ver src/lib/promo.ts).
+  // promoMonthsLeft = meses com desconto que ainda podem ser usados (no cartão ou no Pix).
+  promoCode       String?
+  promoMonthsLeft Int     @default(0)
   pixPayments  PixPayment[]
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
@@ -183,6 +187,10 @@ model Subscription {
   // Cartão usado na assinatura (só para mostrar ao cliente: bandeira e 4 últimos dígitos).
   cardBrand        String?
   cardLastFour     String?
+  // Oferta: a assinatura foi criada com desconto por promoMonths cobranças. Depois delas o worker
+  // volta o valor ao preço cheio no Mercado Pago (promoFullPriceAt = data de reserva para isso).
+  promoMonths      Int                @default(0)
+  promoFullPriceAt DateTime?
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
 }
@@ -203,6 +211,7 @@ model PixPayment {
   status       PixStatus @default(PENDING)
   amountCents  Int
   months       Int       @default(1)
+  promo        Boolean   @default(false) // cobrança com o desconto da oferta (gasta 1 mês da oferta ao ser paga)
   qrCode       String // código "copia e cola"
   qrCodeBase64 String // imagem do QR Code (PNG em base64)
   ticketUrl    String?
