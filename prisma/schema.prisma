@@ -385,6 +385,7 @@ enum AiCaptionMode {
   GENERATE
   ADAPT
   FIX
+  HASHTAGS
 }
 
 // Um registro por uso do assistente de legendas. Serve para o limite mensal por plano
