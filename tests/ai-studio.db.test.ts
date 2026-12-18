@@ -1,4 +1,4 @@
-// Estúdio de IA: imagens e vídeos (API do Gemini mockada) e análise da concorrência (Claude mockado).
+// Estúdio de IA: imagens e vídeos (API do fal.ai mockada) e análise da concorrência (Claude mockado).
 // Precisa de PostgreSQL e Redis (a fila de vídeos e análises).
 import assert from "node:assert/strict";
 import { after, afterEach, before, test } from "node:test";
@@ -15,7 +15,7 @@ import { cleanup, mockFetch, restoreFetch, seedWorkspace } from "./helpers";
 
 let png = "";
 before(async () => {
-  (env as { GEMINI_API_KEY?: string }).GEMINI_API_KEY = "chave-falsa";
+  (env as { FAL_KEY?: string }).FAL_KEY = "chave-falsa";
   png = (await sharp({ create: { width: 8, height: 8, channels: 4, background: "#0a6cf0" } }).png().toBuffer()).toString("base64");
 });
 afterEach(() => { restoreFetch(); setStudioClaudeForTests(null); });
@@ -25,20 +25,25 @@ after(async () => {
   await db.$disconnect();
 });
 
-const imageReply = () => ({ candidates: [{ content: { parts: [{ inlineData: { mimeType: "image/png", data: png } }] } }] });
+const imageReply = () => ({ images: [{ url: "https://fal.media/files/img.jpg" }], has_nsfw_concepts: [false] });
+const imageFile: [RegExp, () => Response] = [/fal\.media\/files\/img\.jpg/, () => new Response(Buffer.from(png, "base64"), { status: 200 })];
+const IMAGE_RE = /fal\.run\/fal-ai\/flux-2$/;
 const proAi = async () => {
   const s = await seedWorkspace({ plan: "PRO" });
   await db.workspace.update({ where: { id: s.workspace.id }, data: { tier: "PRO_AI" } });
   return s;
 };
 
-test("imagem: cria pelo Gemini, salva em JPEG na galeria e conta no limite", async () => {
+test("imagem: cria pelo FLUX no fal.ai, salva em JPEG na galeria e conta no limite", async () => {
   const { workspace, user } = await proAi();
   let body: Record<string, unknown> = {};
-  const calls = mockFetch([[/:generateContent$/, (_u, init) => { body = JSON.parse(String(init?.body)); return imageReply(); }]]);
+  let auth = "";
+  const calls = mockFetch([[IMAGE_RE, (_u, init) => { body = JSON.parse(String(init?.body)); auth = String((init?.headers as Record<string, string>).Authorization); return imageReply(); }], imageFile]);
   const c = await createImage(workspace.id, user.id, { prompt: "café na mesa", format: "4:5", style: "produto" });
-  assert.match(calls[0].url, new RegExp(`models/${env.AI_IMAGE_MODEL}:generateContent`));
-  assert.deepEqual((body.generationConfig as { imageConfig: unknown }).imageConfig, { aspectRatio: "4:5" });
+  assert.equal(calls[0].url, `https://fal.run/${env.AI_IMAGE_MODEL}`);
+  assert.equal(auth, "Key chave-falsa");
+  assert.deepEqual(body.image_size, { width: 896, height: 1120 });
+  assert.equal(body.output_format, "jpeg");
   assert.equal(c.status, "DONE");
   assert.equal(c.media?.mime, "image/jpeg");
   assert.ok(c.media?.keepUntil && c.media.keepUntil > new Date());
@@ -51,7 +56,7 @@ test("imagem: cria pelo Gemini, salva em JPEG na galeria e conta no limite", asy
 
 test("imagem: recusa da IA não conta no limite", async () => {
   const { workspace, user } = await proAi();
-  mockFetch([[/:generateContent$/, () => ({ candidates: [{ finishReason: "IMAGE_SAFETY", content: { parts: [] } }] })]]);
+  mockFetch([[IMAGE_RE, () => ({ images: [{ url: "https://fal.media/files/img.jpg" }], has_nsfw_concepts: [true] })], imageFile]);
   await assert.rejects(createImage(workspace.id, user.id, { prompt: "algo" }), StudioError);
   assert.equal((await studioUsage(workspace.id)).IMAGE.used, 0);
   const c = await db.aiCreation.findFirstOrThrow({ where: { workspaceId: workspace.id } });
@@ -62,7 +67,7 @@ test("limites: Pro tem amostra de imagens e nenhum vídeo; limite do mês trava"
   const { workspace, user } = await seedWorkspace({ plan: "PRO" });
   await assert.rejects(requestVideo(workspace.id, user.id, { prompt: "um vídeo" }), (e) => e instanceof LimitError && /Pro \+ IA/.test(e.message));
   await db.aiUsage.createMany({ data: Array.from({ length: TIERS.PRO.aiImagesPerMonth }, () => ({ workspaceId: workspace.id, mode: "IMAGE" as const })) });
-  mockFetch([[/:generateContent$/, imageReply]]);
+  mockFetch([[IMAGE_RE, imageReply], imageFile]);
   await assert.rejects(createImage(workspace.id, user.id, { prompt: "café" }), (e) => e instanceof LimitError && /renova/.test(e.message));
   // Legendas e estúdio contam separado.
   const { aiUsageThisMonth } = await import("@/lib/ai-captions");
@@ -73,22 +78,24 @@ test("limites: Pro tem amostra de imagens e nenhum vídeo; limite do mês trava"
   assert.equal((await studioUsage(trial.id)).VIDEO.limit, TRIALS.PRO_AI.aiVideosPerMonth);
 });
 
-test("vídeo: pedido vai para a fila e o worker salva o MP4 (entrega por URI)", async () => {
+test("vídeo: pedido vai para a fila e o worker salva o MP4 do Kling", async () => {
   const { workspace, user } = await proAi();
   const c = await requestVideo(workspace.id, user.id, { prompt: "bolos na vitrine", format: "9:16" });
   assert.equal(c.status, "PROCESSING");
   let body: Record<string, unknown> = {};
-  mockFetch([
-    [/\/interactions$/, (_u, init) => {
+  const q = "https://queue.fal.run/fal-ai/kling-video/requests/req1";
+  const calls = mockFetch([
+    [/queue\.fal\.run\/fal-ai\/kling-video\/o3\/standard\/text-to-video$/, (_u, init) => {
       body = JSON.parse(String(init?.body));
-      return { id: "int1", status: "completed", steps: [{ type: "model_output", content: [{ type: "video", mime_type: "video/mp4", uri: "files/abc" }] }] };
+      return { request_id: "req1", status_url: `${q}/status`, response_url: q };
     }],
-    [/\/files\/abc:download/, () => new Response(Buffer.from("MP4FALSO"), { status: 200 })],
-    [/\/files\/abc$/, () => ({ state: "ACTIVE" })],
+    [/requests\/req1\/status$/, () => ({ status: "COMPLETED" })],
+    [/requests\/req1$/, () => ({ video: { url: "https://fal.media/files/v.mp4" } })],
+    [/fal\.media\/files\/v\.mp4/, () => new Response(Buffer.from("MP4FALSO"), { status: 200 })],
   ]);
   await processAiCreation(c.id);
-  assert.equal(body.model, env.AI_VIDEO_MODEL);
-  assert.deepEqual(body.response_format, { type: "video", aspect_ratio: "9:16", resolution: "720p", delivery: "uri" });
+  assert.equal(calls[0].url, `https://queue.fal.run/${env.AI_VIDEO_MODEL}`);
+  assert.deepEqual(body, { prompt: body.prompt, duration: "8", aspect_ratio: "9:16", generate_audio: false });
   const done = await db.aiCreation.findUniqueOrThrow({ where: { id: c.id }, include: { media: true } });
   assert.equal(done.status, "DONE");
   assert.equal(done.media?.mime, "video/mp4");
@@ -98,7 +105,7 @@ test("vídeo: pedido vai para a fila e o worker salva o MP4 (entrega por URI)", 
 test("vídeo: falha devolve o uso", async () => {
   const { workspace, user } = await proAi();
   const c = await requestVideo(workspace.id, user.id, { prompt: "algo" });
-  mockFetch([[/\/interactions$/, () => new Response(JSON.stringify({ error: { message: "blocked by safety policy" } }), { status: 400 })]]);
+  mockFetch([[/queue\.fal\.run/, () => new Response(JSON.stringify({ detail: "Content flagged by safety checker" }), { status: 422 })]]);
   await processAiCreation(c.id);
   const failed = await db.aiCreation.findUniqueOrThrow({ where: { id: c.id } });
   assert.equal(failed.status, "FAILED");

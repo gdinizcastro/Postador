@@ -1,8 +1,8 @@
 // Estúdio de IA (Pro + IA; o Pro tem algumas imagens de amostra): criar imagens e vídeos curtos
 // a partir de uma descrição e analisar concorrentes. Cada uso conta no limite mensal do plano
 // (src/lib/plans.ts). Se a criação falhar, o uso é devolvido.
-// - Imagens: API do Google Gemini (na hora, ~10 a 30 s).
-// - Vídeos (8 s, 720p, com áudio): API do Google Gemini, no worker (pode levar minutos).
+// - Imagens: FLUX 2 no fal.ai (na hora, ~5 a 20 s).
+// - Vídeos (8 s, sem som): Kling no fal.ai, no worker (pode levar minutos).
 // - Análise da concorrência: Claude com busca na web, no worker.
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -25,7 +25,8 @@ export class StudioError extends Error {
   }
 }
 
-const GEMINI = "https://generativelanguage.googleapis.com/v1beta";
+const FAL_RUN = "https://fal.run";
+const FAL_QUEUE = "https://queue.fal.run";
 export const KEEP_DAYS = 30; // criações ficam guardadas na galeria por 30 dias (depois, regra normal das mídias)
 export const VIDEO_SECONDS = 8;
 const MAX_PROMPT = 1500;
@@ -96,7 +97,8 @@ function checkPrompt(prompt: string, what: string) {
   return p;
 }
 
-export const imagesConfigured = () => !!env.GEMINI_API_KEY;
+export const imagesConfigured = () => !!env.FAL_KEY;
+export const videosConfigured = () => !!env.FAL_KEY;
 export const analysisConfigured = () => !!env.ANTHROPIC_API_KEY || !!claudeOverride;
 
 // Grava os bytes como mídia do workspace, guardada na galeria por KEEP_DAYS dias.
@@ -116,32 +118,47 @@ async function saveMedia(workspaceId: string, bytes: Buffer, mime: "image/jpeg" 
   });
 }
 
-async function gemini<T>(url: string, init: RequestInit = {}, timeoutMs = 120_000): Promise<T> {
-  if (!env.GEMINI_API_KEY) throw new StudioError("A criação de imagens e vídeos ainda não está configurada.");
+// Chamada à API do fal.ai (imagens FLUX 2 e vídeos Kling). Erros viram mensagens amigáveis.
+async function fal<T>(url: string, init: RequestInit = {}, timeoutMs = 120_000): Promise<T> {
+  if (!env.FAL_KEY) throw new StudioError("A criação de imagens e vídeos ainda não está configurada.");
   const r = await fetch(url, {
     ...init,
-    headers: { "x-goog-api-key": env.GEMINI_API_KEY, "Content-Type": "application/json", ...init.headers },
+    headers: { Authorization: `Key ${env.FAL_KEY}`, "Content-Type": "application/json", ...init.headers },
     signal: AbortSignal.timeout(timeoutMs),
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) {
-    const msg = (j as { error?: { message?: string } }).error?.message ?? `HTTP ${r.status}`;
-    console.error("[ia] Gemini recusou o pedido", r.status, msg);
+    const d = (j as { detail?: unknown }).detail;
+    const msg = typeof d === "string" ? d : JSON.stringify(d ?? j).slice(0, 300);
+    console.error("[ia] fal.ai recusou o pedido", r.status, msg);
     if (r.status === 429) throw new StudioError("Muitos pedidos agora. Tente de novo em alguns minutos.");
-    if (r.status === 400 && /safety|policy|blocked/i.test(msg))
+    if (r.status === 422 && /safety|nsfw|content|policy/i.test(msg))
       throw new StudioError("A IA não pode criar isso. Tente descrever de outro jeito.");
     throw new StudioError("Não foi possível falar com a IA agora. Tente de novo em alguns minutos.");
   }
   return j as T;
 }
 
-// ---------- imagens ----------
+async function download(url: string, timeoutMs = 5 * 60_000) {
+  if (url.startsWith("data:")) return Buffer.from(url.slice(url.indexOf(",") + 1), "base64");
+  const r = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+  if (!r.ok) throw new Error(`download: HTTP ${r.status}`);
+  return Buffer.from(await r.arrayBuffer());
+}
 
-type GeminiPart = { text?: string; inlineData?: { mimeType?: string; data?: string }; inline_data?: { mime_type?: string; data?: string } };
-type GeminiResponse = {
-  candidates?: { content?: { parts?: GeminiPart[] }; finishReason?: string }[];
-  promptFeedback?: { blockReason?: string };
+// ---------- imagens (FLUX 2 no fal.ai) ----------
+
+// Tamanho pedido ao FLUX (cerca de 1 megapixel, o preço é por imagem nesse tamanho).
+// Depois a imagem é ajustada para a largura de 1080 px usada nas redes.
+export const IMAGE_SIZES: Record<ImageFormat, { width: number; height: number }> = {
+  "1:1": { width: 1024, height: 1024 },
+  "4:5": { width: 896, height: 1120 },
+  "9:16": { width: 768, height: 1344 },
+  "16:9": { width: 1344, height: 768 },
 };
+const OUTPUT_WIDTH: Record<ImageFormat, number> = { "1:1": 1080, "4:5": 1080, "9:16": 1080, "16:9": 1920 };
+
+type FalImages = { images?: { url?: string }[]; has_nsfw_concepts?: boolean[] };
 
 export function imagePrompt(prompt: string, style: ImageStyle | undefined, format: ImageFormat) {
   return [
@@ -161,22 +178,29 @@ export async function createImage(workspaceId: string, userId: string | null, re
     data: { workspaceId, userId, kind: "IMAGE", prompt, options: { format, style }, usageId: usage.id },
   });
   try {
-    const r = await gemini<GeminiResponse>(`${GEMINI}/models/${env.AI_IMAGE_MODEL}:generateContent`, {
+    const r = await fal<FalImages>(`${FAL_RUN}/${env.AI_IMAGE_MODEL}`, {
       method: "POST",
       body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: imagePrompt(prompt, style, format) }] }],
-        generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: format } },
+        prompt: imagePrompt(prompt, style, format),
+        image_size: IMAGE_SIZES[format],
+        num_images: 1,
+        output_format: "jpeg",
+        enable_safety_checker: true,
       }),
     });
-    const part = r.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data || p.inline_data?.data);
-    const data = part?.inlineData?.data ?? part?.inline_data?.data;
-    if (!data) {
-      console.error("[ia] imagem sem dados", r.promptFeedback?.blockReason, r.candidates?.[0]?.finishReason);
+    const url = r.images?.[0]?.url;
+    // Imagem barrada pelo filtro de segurança volta preta: trata como recusa.
+    if (!url || r.has_nsfw_concepts?.[0]) {
+      console.error("[ia] imagem sem resultado ou barrada", !!url, r.has_nsfw_concepts);
       throw new StudioError("A IA não conseguiu criar essa imagem. Tente descrever de outro jeito.");
     }
     // JPEG: o Instagram e o TikTok só publicam foto em JPEG.
     const sharp = (await import("sharp")).default;
-    const jpeg = await sharp(Buffer.from(data, "base64")).flatten({ background: "#ffffff" }).jpeg({ quality: 90 }).toBuffer();
+    const jpeg = await sharp(await download(url, 60_000))
+      .resize({ width: OUTPUT_WIDTH[format] })
+      .flatten({ background: "#ffffff" })
+      .jpeg({ quality: 90 })
+      .toBuffer();
     const media = await saveMedia(workspaceId, jpeg, "image/jpeg");
     return db.aiCreation.update({ where: { id: creation.id }, data: { status: "DONE", mediaId: media.id }, include: { media: true } });
   } catch (e) {
@@ -193,7 +217,7 @@ export async function createImage(workspaceId: string, userId: string | null, re
 export async function requestVideo(workspaceId: string, userId: string | null, req: { prompt: string; format?: VideoFormat }) {
   const prompt = checkPrompt(req.prompt, "o vídeo que você quer");
   const format: VideoFormat = req.format && req.format in VIDEO_FORMATS ? req.format : "9:16";
-  if (!imagesConfigured()) throw new StudioError("A criação de vídeos ainda não está configurada.");
+  if (!videosConfigured()) throw new StudioError("A criação de vídeos ainda não está configurada.");
   return queueCreation(workspaceId, userId, "VIDEO", prompt, { format });
 }
 
@@ -255,64 +279,47 @@ export async function failStuckCreations(now = new Date()) {
   return stuck.length;
 }
 
-// ---------- vídeo (API Interactions do Gemini, modelo Omni Flash) ----------
+// ---------- vídeo (Kling no fal.ai, pela fila do fal) ----------
 
-type VideoContent = { type?: string; mime_type?: string; data?: string; uri?: string };
-type Interaction = {
-  id?: string; status?: string;
-  steps?: { type?: string; content?: VideoContent[] }[];
-  error?: { message?: string };
-};
+type FalQueued = { request_id?: string; status_url?: string; response_url?: string };
+type FalStatus = { status?: "IN_QUEUE" | "IN_PROGRESS" | "COMPLETED" | string; error?: string };
+type FalVideo = { video?: { url?: string } };
 
 export function videoPrompt(prompt: string) {
   return [
     `Vídeo curto de ${VIDEO_SECONDS} segundos para redes sociais de uma pequena empresa brasileira: ${prompt}`,
-    "Se houver falas ou textos, em português do Brasil. Sem marcas d'água nem logotipos de outras empresas.",
+    "Se houver textos, em português do Brasil. Sem marcas d'água nem logotipos de outras empresas.",
   ].join("\n");
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const findVideo = (i: Interaction) =>
-  i.steps?.filter((s) => s.type === "model_output").flatMap((s) => s.content ?? []).find((c) => c.type === "video" && (c.data || c.uri));
 
 async function generateVideo(prompt: string, format: VideoFormat): Promise<Buffer> {
-  let it = await gemini<Interaction>(`${GEMINI}/interactions`, {
+  const model = env.AI_VIDEO_MODEL;
+  const q = await fal<FalQueued>(`${FAL_QUEUE}/${model}`, {
     method: "POST",
-    body: JSON.stringify({
-      model: env.AI_VIDEO_MODEL,
-      input: videoPrompt(prompt),
-      response_format: { type: "video", aspect_ratio: format, resolution: "720p", delivery: "uri" },
-    }),
-  }, 15 * 60_000);
-  // Se a API devolver a interação ainda em andamento, confere até terminar (até ~15 min).
-  for (let i = 0; !findVideo(it) && it.id && it.status && it.status !== "completed" && it.status !== "failed" && i < 90; i++) {
+    // Sem som (escolha de custo: o som encarece cerca de 33%).
+    body: JSON.stringify({ prompt: videoPrompt(prompt), duration: String(VIDEO_SECONDS), aspect_ratio: format, generate_audio: false }),
+  });
+  if (!q.request_id) throw new Error("fal.ai não devolveu o id do pedido de vídeo");
+  const base = `${FAL_QUEUE}/${model.split("/").slice(0, 2).join("/")}/requests/${q.request_id}`;
+  const statusUrl = q.status_url ?? `${base}/status`;
+  const responseUrl = q.response_url ?? base;
+  // Confere a cada 10 s, até ~15 min.
+  let st: FalStatus = {};
+  for (let i = 0; i < 90; i++) {
+    st = await fal<FalStatus>(statusUrl);
+    if (st.status === "COMPLETED") break;
     await sleep(10_000);
-    it = await gemini<Interaction>(`${GEMINI}/interactions/${it.id}`);
   }
-  const video = findVideo(it);
-  if (!video) {
-    console.error("[ia] vídeo sem resultado", it.status, it.error?.message);
+  if (st.status !== "COMPLETED") throw new StudioError("O vídeo demorou demais. O uso não foi contado; tente de novo.");
+  const r = await fal<FalVideo>(responseUrl);
+  const url = r.video?.url;
+  if (!url) {
+    console.error("[ia] vídeo sem resultado", st.error);
     throw new StudioError("A IA não conseguiu criar esse vídeo. Tente descrever de outro jeito.");
   }
-  if (video.data) return Buffer.from(video.data, "base64");
-  return downloadGeminiFile(video.uri!);
-}
-
-// Arquivo grande entregue por URI: espera ficar pronto (ACTIVE) e baixa.
-async function downloadGeminiFile(uri: string) {
-  const fileUrl = uri.startsWith("http") ? uri.split("?")[0].replace(/:download$/, "") : `${GEMINI}/${uri.replace(/^\/+/, "")}`;
-  for (let i = 0; i < 60; i++) {
-    const f = await gemini<{ state?: string }>(fileUrl);
-    if (!f.state || f.state === "ACTIVE") break;
-    if (f.state === "FAILED") throw new StudioError("A IA não conseguiu terminar o vídeo. Tente de novo.");
-    await sleep(5_000);
-  }
-  const r = await fetch(`${fileUrl}:download?alt=media`, {
-    headers: { "x-goog-api-key": env.GEMINI_API_KEY ?? "" },
-    signal: AbortSignal.timeout(5 * 60_000),
-  });
-  if (!r.ok) throw new Error(`download do vídeo: HTTP ${r.status}`);
-  return Buffer.from(await r.arrayBuffer());
+  return download(url);
 }
 
 // ---------- análise da concorrência (Claude + busca na web) ----------

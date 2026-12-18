@@ -73,11 +73,11 @@ const schema = z.object({
   PRO_PRICE_BRL: z.coerce.number().default(39.9),
   PRO_AI_PRICE_BRL: z.coerce.number().default(155.9),
 
-  // Estúdio de IA (Pro + IA). Imagens e vídeos pela API do Google Gemini (aistudio.google.com/apikey,
-  // com faturamento ativo). Sem a chave, imagens e vídeos aparecem desativados.
-  GEMINI_API_KEY: z.string().optional(),
-  AI_IMAGE_MODEL: z.preprocess((v) => (v === "" ? undefined : v), z.string().default("gemini-3.1-flash-image")),
-  AI_VIDEO_MODEL: z.preprocess((v) => (v === "" ? undefined : v), z.string().default("gemini-omni-1.1-flash")),
+  // Estúdio de IA (Pro + IA). Imagens (FLUX 2) e vídeos (Kling) pelo fal.ai (fal.ai/dashboard/keys,
+  // com crédito na conta). Sem a chave, imagens e vídeos aparecem desativados.
+  FAL_KEY: z.string().optional(),
+  AI_IMAGE_MODEL: z.preprocess((v) => (v === "" ? undefined : v), z.string().default("fal-ai/flux-2")),
+  AI_VIDEO_MODEL: z.preprocess((v) => (v === "" ? undefined : v), z.string().default("fal-ai/kling-video/o3/standard/text-to-video")),
   // Análise da concorrência: Claude com busca na web (usa a mesma ANTHROPIC_API_KEY das legendas).
   AI_ANALYSIS_MODEL: z.preprocess((v) => (v === "" ? undefined : v), z.string().default("claude-opus-5-5")),
 
