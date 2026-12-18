@@ -86,10 +86,11 @@ export default async function Page({ params, searchParams }: { params: Promise<{
               <input type="hidden" name="userId" value={u.id} />
               <input type="hidden" name="workspaceId" value={ws.id} />
               <label className="text-xs text-black/55">Mudar plano
-                <select name="plan" defaultValue={ws.plan === "PRO" && ws.tier === "PRO_AI" ? "PRO_AI" : ws.plan} className={`${input} mt-1 block`}>
+                <select name="plan" defaultValue={ws.plan === "PRO" && ws.tier !== "PRO" ? ws.tier : ws.plan} className={`${input} mt-1 block`}>
                   <option value="TRIAL">Teste grátis</option>
                   <option value="PRO">Pro (liberado à mão)</option>
                   <option value="PRO_AI">Pro + IA (liberado à mão)</option>
+                  <option value="AGENCY">Agência (liberado à mão)</option>
                   <option value="INACTIVE">Sem plano</option>
                 </select>
               </label>

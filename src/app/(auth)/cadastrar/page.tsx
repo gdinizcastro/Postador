@@ -11,11 +11,11 @@ export const metadata = pageMetadata({
 });
 
 // ?oferta=pro50 (página de anúncios): depois do cadastro, a oferta é ligada à conta e abre o checkout.
-// ?plano=pro-ia (página de preços): depois do cadastro, abre a tela para ligar o teste do Pro + IA.
+// ?plano=pro-ia|agencia (página de preços): depois do cadastro, abre a tela para ligar o teste do plano.
 export default async function Page({ searchParams }: PageProps<"/cadastrar">) {
   const { oferta, plano } = await searchParams;
   const promo = findPromo(typeof oferta === "string" ? oferta : null);
-  const next = promo ? `/app/oferta/${promo.code.toLowerCase()}` : plano === "pro-ia" ? "/app/plano?testar=pro-ia" : "/app";
+  const next = promo ? `/app/oferta/${promo.code.toLowerCase()}` : plano === "pro-ia" || plano === "agencia" ? `/app/plano?testar=${plano}` : "/app";
   return (
     <>
       {promo && (

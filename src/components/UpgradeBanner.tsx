@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { daysLeft } from "@/lib/billing";
-import { TIERS, TRIAL_DAYS, formatBRL } from "@/lib/plans";
+import { TIERS, TRIAL_DAYS, formatBRL, tierOf } from "@/lib/plans";
 import type { Plan } from "@/generated/prisma/enums";
 
 const fmt = (d: Date) => d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
@@ -8,12 +8,14 @@ const faltam = (n: number) => (n === 1 ? "falta 1 dia" : `faltam ${n} dias`);
 
 // Faixa no topo do painel: dias que faltam do teste grátis, ou aviso de conta sem plano.
 // (Banner próprio do Postador, sem anúncios de terceiros.)
-export function UpgradeBanner({ plan, trialEndsAt, aiTrialEndsAt }: { plan: Plan; trialEndsAt: Date | null; aiTrialEndsAt?: Date | null }) {
+type Props = { plan: Plan; trialEndsAt: Date | null; aiTrialEndsAt?: Date | null; agencyTrialEndsAt?: Date | null };
+export function UpgradeBanner({ plan, trialEndsAt, aiTrialEndsAt, agencyTrialEndsAt }: Props) {
   const pro = TIERS.PRO;
   if (plan === "PRO") return null;
   const inactive = plan === "INACTIVE";
-  const inAiTrial = !inactive && !!aiTrialEndsAt && aiTrialEndsAt > new Date();
-  const until = inAiTrial ? aiTrialEndsAt : trialEndsAt;
+  const tier = inactive ? null : tierOf({ plan, aiTrialEndsAt, agencyTrialEndsAt });
+  const inAiTrial = tier === "PRO_AI";
+  const until = tier === "AGENCY" ? agencyTrialEndsAt : inAiTrial ? aiTrialEndsAt : trialEndsAt;
   const left = daysLeft(until);
   return (
     <div className={inactive ? "border-b border-red-200 bg-red-50" : "border-b border-brand/20 bg-brand-soft"}>
@@ -25,9 +27,9 @@ export function UpgradeBanner({ plan, trialEndsAt, aiTrialEndsAt }: { plan: Plan
           </p>
         ) : (
           <p className="text-black/80">
-            <strong>Teste grátis do {inAiTrial ? TIERS.PRO_AI.label : pro.label}: {faltam(left)}</strong>
+            <strong>Teste grátis do {TIERS[tier ?? "PRO"].label}: {faltam(left)}</strong>
             {until ? ` (até ${fmt(until)})` : ""}. Sem cartão e sem cobrança automática.
-            {!inAiTrial && !aiTrialEndsAt ? <> Quer testar também o estúdio de IA? <Link href="/app/plano" className="font-semibold text-brand underline">Ative {TRIAL_DAYS.PRO_AI} dias do {TIERS.PRO_AI.label}</Link>.</> : null}
+            {tier === "PRO" && !aiTrialEndsAt ? <> Quer testar também o estúdio de IA? <Link href="/app/plano" className="font-semibold text-brand underline">Ative {TRIAL_DAYS.PRO_AI} dias do {TIERS.PRO_AI.label}</Link>.</> : null}
           </p>
         )}
         <Link href="/app/plano" className="cta rounded-xl bg-brand px-4 py-2 font-bold text-white hover:bg-brand-dark">

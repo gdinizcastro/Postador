@@ -156,7 +156,7 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/app/che
                   : `Você já tem o ${pro.label} pago até ${fmt(firstCharge)}. Nada é cobrado hoje: a primeira cobrança acontece nessa data.`}
             </p>
           )}
-          {workspace.plan === "TRIAL" && choice.tier === "PRO_AI" && (
+          {workspace.plan === "TRIAL" && choice.tier !== "PRO" && (
             <p className="mt-3 rounded-lg bg-brand-soft p-3 text-sm">O {pro.label} começa hoje, com todos os limites do plano pago. Por isso a cobrança é feita na hora, sem esperar o fim do teste.</p>
           )}
           {switching && (

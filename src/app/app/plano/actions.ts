@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { withQuery } from "@/lib/action-result";
-import { applyPreapproval, BillingError, changeCard, startAiTrial, subscribeWithCard, subscribeWithMpAccount, type CardInfo, type PlanChoice } from "@/lib/billing";
+import { applyPreapproval, BillingError, changeCard, startAgencyTrial, startAiTrial, subscribeWithCard, subscribeWithMpAccount, type CardInfo, type PlanChoice } from "@/lib/billing";
 import { db } from "@/lib/db";
 import { cancelPreapproval, cardErrorMessage, MercadoPagoError } from "@/lib/mercadopago";
 import { createPixCharge } from "@/lib/pix";
@@ -17,7 +17,7 @@ export type CardSubmit = { token: string; email?: string; brand?: string; lastFo
 export type CardResult = { ok: true } | { ok: false; error: string };
 
 const card = (d: CardSubmit): CardInfo => ({ brand: d.brand, lastFour: d.lastFour });
-// Plano escolhido no checkout (?plano=pro|pro-ia&ciclo=mensal|anual).
+// Plano escolhido no checkout (?plano=pro|pro-ia|agencia&ciclo=mensal|anual).
 const choiceOf = (plano: unknown, ciclo: unknown): PlanChoice => ({ tier: parseTier(plano), cycle: parseCycle(ciclo) });
 const checkoutPath = (c: PlanChoice, pix = false) =>
   `/app/checkout?plano=${tierSlug(c.tier)}&ciclo=${cycleSlug(c.cycle)}${pix ? "&metodo=pix" : ""}`;
@@ -115,4 +115,17 @@ export async function startAiTrialAction() {
     throw e;
   }
   redirect(withQuery("/app/ia", { ok: "Teste do Pro + IA ativado. Aproveite o estúdio de IA!" }));
+}
+
+// Liga o teste grátis de 3 dias do Agência (uma vez por conta, durante o teste grátis).
+export async function startAgencyTrialAction() {
+  const { workspace, role } = await requireWorkspace();
+  if (role !== "OWNER") fail("Só o dono da conta pode mudar o plano.");
+  try {
+    await startAgencyTrial(workspace.id);
+  } catch (e) {
+    if (e instanceof BillingError) return fail(e.message);
+    throw e;
+  }
+  redirect(withQuery("/app/plano", { ok: "Teste do Agência ativado. Convide sua equipe e aproveite!" }));
 }

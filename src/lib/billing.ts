@@ -2,7 +2,7 @@
 import { db } from "./db";
 import { onPlanChanged, onSubscriptionCancelled, onTrialEndingSoon } from "./notify";
 import { cancelPreapproval, createProSubscription, createProSubscriptionCheckout, getAuthorizedPayment, getPreapproval, updatePreapprovalAmount, updatePreapprovalCard, type Charge, type PlanChoice, type Preapproval } from "./mercadopago";
-import { priceOf, TIERS, TRIAL_DAYS, trialEnd } from "./plans";
+import { AGENCY_ENABLED, priceOf, TIERS, TRIAL_DAYS, trialEnd } from "./plans";
 import { activePromo, promoPrice } from "./promo";
 import type { Plan, PlanTier, SubscriptionStatus } from "@/generated/prisma/enums";
 
@@ -293,6 +293,18 @@ export async function startAiTrial(workspaceId: string, now = new Date()) {
   const aiTrialEndsAt = trialEnd(now, TRIAL_DAYS.PRO_AI);
   const trialEndsAt = ws.trialEndsAt && ws.trialEndsAt > aiTrialEndsAt ? ws.trialEndsAt : aiTrialEndsAt;
   return db.workspace.update({ where: { id: workspaceId }, data: { aiTrialEndsAt, trialEndsAt, trialReminderSentAt: trialEndsAt.getTime() === ws.trialEndsAt?.getTime() ? ws.trialReminderSentAt : null } });
+}
+
+// Teste grátis do Agência: 3 dias, uma vez por conta, para quem está no teste grátis.
+// Enquanto vale, passa por cima do teste do Pro + IA; depois a conta volta ao teste que ainda restar.
+export async function startAgencyTrial(workspaceId: string, now = new Date()) {
+  const ws = await db.workspace.findUniqueOrThrow({ where: { id: workspaceId } });
+  if (!AGENCY_ENABLED) throw new BillingError("O plano Agência ainda não está disponível.");
+  if (ws.agencyTrialEndsAt) throw new BillingError("O teste grátis do Agência já foi usado nesta conta.");
+  if (ws.plan !== "TRIAL") throw new BillingError("O teste grátis do Agência é para quem ainda está no teste grátis.");
+  const agencyTrialEndsAt = trialEnd(now, TRIAL_DAYS.AGENCY);
+  const trialEndsAt = ws.trialEndsAt && ws.trialEndsAt > agencyTrialEndsAt ? ws.trialEndsAt : agencyTrialEndsAt;
+  return db.workspace.update({ where: { id: workspaceId }, data: { agencyTrialEndsAt, trialEndsAt, trialReminderSentAt: trialEndsAt.getTime() === ws.trialEndsAt?.getTime() ? ws.trialReminderSentAt : null } });
 }
 
 // Aviso por e-mail quando faltam 3 dias (ou menos) para o teste acabar. Uma vez por conta.
