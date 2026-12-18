@@ -2,7 +2,7 @@
 // Tudo aqui é "melhor esforço": uma falha no Brevo nunca derruba o cadastro, o webhook ou o worker.
 import { db } from "./db";
 import { sendEmail, setContactList, type Email } from "./email/brevo";
-import { pixPaidEmail, pixRenewalEmail, proActivatedEmail, proEndedEmail, subscriptionCancelledEmail, teamInviteEmail, trialEndedEmail, trialEndingEmail, welcomeEmail } from "./email/templates";
+import { approvalDecisionEmail, approvalHeldEmail, approvalRequestEmail, type ApprovalEmailKind, pixPaidEmail, pixRenewalEmail, proActivatedEmail, proEndedEmail, subscriptionCancelledEmail, teamInviteEmail, trialEndedEmail, trialEndingEmail, welcomeEmail } from "./email/templates";
 import type { Plan, PlanTier } from "@/generated/prisma/enums";
 
 type Person = { email: string; name?: string | null };
@@ -76,4 +76,37 @@ export async function onPixRenewalDue(workspaceId: string, paidUntil: Date) {
 // Convite para a equipe (plano Agência).
 export async function onTeamInvite(email: string, inviter: string, workspaceName: string, roleLabel: string, url: string, expiresAt: Date) {
   await safe("e-mail de convite da equipe", () => mail({ email }, teamInviteEmail(inviter, workspaceName, roleLabel, url, expiresAt)));
+}
+
+// ---------- Aprovação dos posts (plano Agência) ----------
+
+// Para o cliente. WhatsApp entra na próxima etapa (API oficial da Meta).
+export async function onApprovalRequest(to: { name: string; email: string | null; phone: string | null }, companyName: string, when: Date, url: string, kind: ApprovalEmailKind) {
+  if (to.email) await safe("e-mail de aprovação", () => mail({ email: to.email!, name: to.name }, approvalRequestEmail(to.name, companyName, when, url, kind)));
+}
+
+// Quem da agência é avisado: dono, administradores e quem criou o post.
+async function agencyOf(postId: string) {
+  const post = await db.post.findUnique({ where: { id: postId }, select: { createdById: true, scheduledAt: true, company: { select: { name: true, workspaceId: true } } } });
+  if (!post) return null;
+  const members = await db.membership.findMany({
+    where: { workspaceId: post.company.workspaceId, OR: [{ role: { in: ["OWNER", "ADMIN"] } }, { userId: post.createdById }] },
+    select: { user: { select: { email: true, name: true } } },
+  });
+  const people = [...new Map(members.map((m) => [m.user.email, m.user])).values()];
+  return { post, people };
+}
+
+export async function onApprovalDecision(postId: string, decision: "APPROVE" | "CHANGES", by: string, note: string | null, held: boolean) {
+  const a = await agencyOf(postId);
+  if (!a) return;
+  const email = approvalDecisionEmail(a.post.company.name, decision === "APPROVE", by, note, held, a.post.scheduledAt);
+  for (const p of a.people) await safe("e-mail da decisão do cliente", () => mail(p, email));
+}
+
+export async function onApprovalHeld(postId: string) {
+  const a = await agencyOf(postId);
+  if (!a) return;
+  const email = approvalHeldEmail(a.post.company.name, a.post.scheduledAt);
+  for (const p of a.people) await safe("e-mail de post retido", () => mail(p, email));
 }

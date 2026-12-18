@@ -6,7 +6,7 @@ import { IconPlus } from "@/components/site/icons";
 import { limitsOf } from "@/lib/plans";
 import { companyWhere, getActiveCompany, requireWorkspace } from "@/lib/session";
 import { can } from "@/lib/team-shared";
-import { createCompanyAction, deleteCompanyAction, renameCompanyAction } from "./actions";
+import { addApproverAction, createCompanyAction, deleteCompanyAction, removeApproverAction, renameCompanyAction, setApprovalAction } from "./actions";
 
 export const metadata = { title: "Empresas" };
 
@@ -18,7 +18,7 @@ export default async function EmpresasPage({ searchParams }: PageProps<"/app/emp
   const manage = can(role, "companies");
   const sp = await searchParams;
   const [companies, active, accounts] = await Promise.all([
-    db.company.findMany({ where: companyWhere(ctx), orderBy: { createdAt: "asc" }, include: { _count: { select: { accounts: true } } } }),
+    db.company.findMany({ where: companyWhere(ctx), orderBy: { createdAt: "asc" }, include: { _count: { select: { accounts: true } }, approvers: { orderBy: { createdAt: "asc" } } } }),
     getActiveCompany(ctx),
     db.socialAccount.findMany({ where: { company: companyWhere(ctx) }, select: { companyId: true, platform: true }, orderBy: { platform: "asc" } }),
   ]);
@@ -77,6 +77,45 @@ export default async function EmpresasPage({ searchParams }: PageProps<"/app/emp
                 <Link href="/app/contas" className="flex-none rounded-lg border border-black/15 px-3 py-1.5 text-sm font-semibold hover:border-brand hover:text-brand">Gerenciar contas</Link>
               )}
             </div>
+            {c.approvalEnabled && plan.approvals && (
+              <p className="mt-3 text-xs text-black/55">Aprovação do cliente ligada: {c.approvers.map((a) => a.name).join(", ")}.</p>
+            )}
+            {manage && plan.approvals && (
+              <details className="mt-3 text-sm">
+                <summary className="cursor-pointer text-black/60 hover:text-brand">Aprovação do cliente</summary>
+                <div className="mt-3 space-y-3 rounded-lg bg-paper p-3">
+                  <p className="text-xs text-black/60">
+                    Com a aprovação ligada, cada post desta empresa vai para o cliente aprovar por um link (sem senha). Ele recebe
+                    lembretes 24 h e 2 h antes. Sem aprovação na hora marcada, o post não sai e avisamos você.
+                  </p>
+                  <form action={setApprovalAction} className="flex flex-wrap items-center gap-3">
+                    <input type="hidden" name="id" value={c.id} />
+                    <label className="flex items-center gap-2 font-semibold"><input type="checkbox" name="enabled" defaultChecked={c.approvalEnabled} /> Pedir aprovação do cliente</label>
+                    <button className="rounded-lg border border-black/15 px-3 py-1.5 text-xs font-semibold hover:border-brand hover:text-brand">Salvar</button>
+                  </form>
+                  {c.approvers.length > 0 && (
+                    <ul className="divide-y divide-black/5 rounded-lg bg-white">
+                      {c.approvers.map((a) => (
+                        <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                          <span><strong>{a.name}</strong> <span className="text-black/55">{[a.email, a.phone && `+${a.phone}`].filter(Boolean).join(" · ")}</span></span>
+                          <form action={removeApproverAction}>
+                            <input type="hidden" name="id" value={a.id} />
+                            <button className="text-xs text-red-600 hover:underline">Remover</button>
+                          </form>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <form action={addApproverAction} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
+                    <input type="hidden" name="companyId" value={c.id} />
+                    <input name="name" required minLength={2} maxLength={80} placeholder="Nome do aprovador" className={input} />
+                    <input name="email" type="email" placeholder="E-mail" className={input} />
+                    <input name="phone" inputMode="tel" placeholder="WhatsApp (DDD + número)" className={input} />
+                    <button className="rounded-lg bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-dark">Adicionar</button>
+                  </form>
+                </div>
+              </details>
+            )}
             {manage && <details className="mt-3 text-sm">
               <summary className="cursor-pointer text-black/60 hover:text-brand">Editar</summary>
               <form action={renameCompanyAction} className="mt-3 flex gap-3">

@@ -3,11 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { LimitError } from "@/lib/limits";
-import { cancelPost, createPost, PostError, reschedulePost, retryPost } from "@/lib/posts";
+import { ApprovalError, resendApproval } from "@/lib/approvals";
+import { cancelPost, createPost, PostError, reschedulePost, retryPost, updatePostCaption } from "@/lib/posts";
 import { canSeePost, findVisibleCompany, permissionError, requireWorkspace } from "@/lib/session";
 import type { MetaFormat, TikTokOptions } from "@/lib/social/types";
 
-const friendly = (e: unknown) => (e instanceof PostError || e instanceof LimitError ? e.message : null);
+const friendly = (e: unknown) => (e instanceof PostError || e instanceof LimitError || e instanceof ApprovalError ? e.message : null);
 
 export type CreateState = { error?: string } | undefined;
 
@@ -72,7 +73,17 @@ async function run(form: FormData, fn: (workspaceId: string) => Promise<void>) {
 }
 
 export async function retryAction(form: FormData) {
-  await run(form, (ws) => retryPost(ws, String(form.get("postId")), (form.get("targetId") as string) || undefined));
+  // scheduledAt: nova data de um post retido (aprovado depois da hora); sem ela, publica agora.
+  const at = form.get("scheduledAt") ? new Date(String(form.get("scheduledAt"))) : undefined;
+  await run(form, (ws) => retryPost(ws, String(form.get("postId")), (form.get("targetId") as string) || undefined, at));
+}
+
+export async function resendApprovalAction(form: FormData) {
+  await run(form, (ws) => resendApproval(ws, String(form.get("postId"))));
+}
+
+export async function updateCaptionAction(form: FormData) {
+  await run(form, (ws) => updatePostCaption(ws, String(form.get("postId")), String(form.get("caption") ?? "")));
 }
 
 export async function cancelAction(form: FormData) {

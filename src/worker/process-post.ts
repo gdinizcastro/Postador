@@ -8,6 +8,7 @@ import { isAuthError, markNeedsReconnect, reconnectMessage } from "../lib/social
 import { prepareInstagramImage } from "../lib/social/instagram-image";
 import type { PublishOptions } from "../lib/social/types";
 import { isActivePlan } from "../lib/plans";
+import { APPROVAL_HELD_MESSAGE, isWaitingApproval, notifyHeld } from "../lib/approvals";
 
 export const HELD_MESSAGE = "Não publicado: o teste grátis ou a assinatura terminou. Assine o Pro e clique em Tentar de novo.";
 export const DISABLED_MESSAGE = "Não publicado: a conta está suspensa. Fale com contato@postador.site.";
@@ -46,6 +47,15 @@ export async function processPost(postId: string, opts: { lastAttempt: boolean }
       db.postTarget.updateMany({ where: { postId, status: "PENDING" }, data: { status: "FAILED", error: disabled ? DISABLED_MESSAGE : HELD_MESSAGE } }),
       db.post.update({ where: { id: postId }, data: { status: post.targets.some((t) => t.status === "PUBLISHED") ? "PARTIAL" : "FAILED" } }),
     ]);
+    return;
+  }
+  // Aprovação do cliente (plano Agência): sem aprovação na hora marcada, fica retido e a agência é avisada.
+  if (isWaitingApproval(post.approvalStatus)) {
+    await db.$transaction([
+      db.postTarget.updateMany({ where: { postId, status: "PENDING" }, data: { status: "FAILED", error: APPROVAL_HELD_MESSAGE } }),
+      db.post.update({ where: { id: postId }, data: { status: post.targets.some((t) => t.status === "PUBLISHED") ? "PARTIAL" : "FAILED" } }),
+    ]);
+    await notifyHeld(postId);
     return;
   }
   await db.post.update({ where: { id: postId }, data: { status: "PUBLISHING" } });

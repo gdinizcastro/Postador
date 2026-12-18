@@ -179,3 +179,49 @@ export function teamInviteEmail(inviter: string, workspaceName: string, roleLabe
     ]),
   };
 }
+
+// ---------- Aprovação dos posts pelo cliente (plano Agência) ----------
+const fmtWhen = (d: Date) => d.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+export type ApprovalEmailKind = "request" | "reminder24h" | "reminder2h";
+
+// Para o cliente (aprovador): link para ver a prévia e aprovar ou pedir ajuste.
+export function approvalRequestEmail(name: string, companyName: string, when: Date, url: string, kind: ApprovalEmailKind) {
+  const subject = kind === "request" ? `Aprovar post de ${companyName} para ${fmtWhen(when)}`
+    : kind === "reminder24h" ? `Lembrete: post de ${companyName} esperando sua aprovação`
+    : `Falta pouco: aprove o post de ${companyName} (sai ${fmtWhen(when)})`;
+  return {
+    subject,
+    ...layout(kind === "request" ? "Tem um post esperando sua aprovação" : "O post ainda está esperando sua aprovação", [
+      { p: esc(hello(name)) },
+      { p: `O post de <strong>${esc(companyName)}</strong> está marcado para <strong>${fmtWhen(when)}</strong>. Veja como ficou e aprove ou peça um ajuste. Não precisa de senha.` },
+      ...(kind === "request" ? [] : [{ p: "Sem aprovação até a hora marcada, o post não é publicado." }]),
+      { button: { label: "Ver e aprovar", url } },
+    ]),
+  };
+}
+
+// Para a agência: o cliente decidiu, ou o post foi retido.
+export function approvalDecisionEmail(companyName: string, approved: boolean, by: string, note: string | null, held: boolean, when: Date) {
+  const title = approved ? `${by} aprovou o post de ${companyName}` : `${by} pediu ajuste no post de ${companyName}`;
+  return {
+    subject: title,
+    ...layout(title, [
+      ...(approved
+        ? [{ p: held ? "O horário marcado já tinha passado e o post ficou retido. Escolha a nova data em Publicações › Com erro." : `Ele vai sair como marcado: ${fmtWhen(when)}.` }]
+        : [{ p: `Comentário: <em>${esc(note ?? "")}</em>` }, { p: "Ajuste a legenda em Publicações e clique em Reenviar para aprovação." }]),
+      { button: { label: "Abrir Publicações", url: `${BASE_URL}/app/publicacoes${held ? "?aba=erros" : ""}` } },
+    ]),
+  };
+}
+
+export function approvalHeldEmail(companyName: string, when: Date) {
+  return {
+    subject: `Post de ${companyName} não saiu: faltou a aprovação do cliente`,
+    ...layout("Post retido por falta de aprovação", [
+      { p: `O post de <strong>${esc(companyName)}</strong> marcado para <strong>${fmtWhen(when)}</strong> não foi aprovado a tempo e não foi publicado.` },
+      { p: "Quando o cliente aprovar, avisamos você para escolher a nova data. Você também pode reenviar o pedido." },
+      { button: { label: "Ver publicações retidas", url: `${BASE_URL}/app/publicacoes?aba=erros` } },
+    ]),
+  };
+}

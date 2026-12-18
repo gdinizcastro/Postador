@@ -5,11 +5,12 @@ import { db } from "@/lib/db";
 import { formatDateTime, PLATFORM_LABEL } from "@/lib/format";
 import { PlatformIcon } from "@/components/PlatformIcon";
 import { CompanyFilter, PlatformFilter } from "@/components/Filters";
-import { IconAlert, IconCalendar, IconCheck, IconExternal, IconImage, IconPlane, IconRetry, IconTrash, IconVideo } from "@/components/site/icons";
+import { IconAlert, IconCalendar, IconCheck, IconClock, IconExternal, IconImage, IconPlane, IconRetry, IconTrash, IconVideo } from "@/components/site/icons";
 import { Flash } from "@/components/Flash";
 import { companyWhere, getActiveCompany, requireWorkspace } from "@/lib/session";
 import { can } from "@/lib/team-shared";
-import { cancelAction, rescheduleAction, retryAction } from "./actions";
+import { cancelAction, rescheduleAction, resendApprovalAction, retryAction, updateCaptionAction } from "./actions";
+import { APPROVAL_HELD_MESSAGE } from "@/lib/approvals";
 import { ACTIVE_PLATFORMS } from "@/lib/features";
 import { reconnectHref } from "@/lib/social/reconnect";
 
@@ -36,6 +37,17 @@ function Chip({ platform, name }: { platform: Platform; name?: string }) {
 }
 
 const snippet = (s: string) => (s.length > 140 ? s.slice(0, 140) + "…" : s);
+
+// Situação da aprovação do cliente (plano Agência).
+type ApprovalInfo = { approvalStatus: string; approvalBy: string | null; approvalNote: string | null };
+function ApprovalBadge({ p }: { p: ApprovalInfo }) {
+  if (p.approvalStatus === "NONE") return null;
+  if (p.approvalStatus === "APPROVED")
+    return <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800"><IconCheck className="size-3.5" /> Aprovado{p.approvalBy ? ` por ${p.approvalBy}` : ""}</p>;
+  if (p.approvalStatus === "CHANGES_REQUESTED")
+    return <p className="mt-2 rounded-lg bg-amber-50 p-2.5 text-xs text-amber-900"><strong>{p.approvalBy ?? "O cliente"} pediu ajuste:</strong> {p.approvalNote}</p>;
+  return <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900"><IconClock className="size-3.5" /> Esperando aprovação do cliente</p>;
+}
 
 export default async function PublicacoesPage({ searchParams }: PageProps<"/app/publicacoes">) {
   const ctx = await requireWorkspace();
@@ -136,6 +148,7 @@ async function Scheduled({ targetWhere, back, canEdit }: { targetWhere: Prisma.P
                   <span className="ml-2 inline-flex items-center gap-1 font-normal text-black/50">{p.company.name} · {p.media.kind === "VIDEO" ? <><IconVideo className="size-3.5" /> Vídeo</> : <><IconImage className="size-3.5" /> Foto</>}</span>
                 </p>
                 <p className="mt-1 whitespace-pre-line text-sm text-black/80">{snippet(p.caption)}</p>
+                <ApprovalBadge p={p} />
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {p.targets.map((t) => <Chip key={t.id} platform={t.socialAccount.platform} name={t.socialAccount.name} />)}
                 </div>
@@ -158,9 +171,27 @@ async function Scheduled({ targetWhere, back, canEdit }: { targetWhere: Prisma.P
                     <input type="hidden" name="back" value={back} />
                     <button className={`${btn} hover:border-red-600 hover:text-red-700`}><IconTrash className="size-3.5" /> Cancelar</button>
                   </form>
+                  {p.approvalStatus !== "NONE" && (
+                    <form action={resendApprovalAction}>
+                      <input type="hidden" name="postId" value={p.id} />
+                      <input type="hidden" name="back" value={back} />
+                      <button className={btn}><IconRetry className="size-3.5" /> Reenviar para aprovação</button>
+                    </form>
+                  )}
                 </div>
               )}
             </div>
+            {canEdit && p.status === "SCHEDULED" && (
+              <details className="mt-3 text-sm">
+                <summary className="cursor-pointer text-xs font-semibold text-black/60 hover:text-brand">Editar legenda{p.approvalStatus !== "NONE" ? " (o cliente recebe o pedido de aprovação de novo)" : ""}</summary>
+                <form action={updateCaptionAction} className="mt-2 flex flex-col gap-2">
+                  <input type="hidden" name="postId" value={p.id} />
+                  <input type="hidden" name="back" value={back} />
+                  <textarea name="caption" required rows={4} defaultValue={p.caption} className="w-full rounded-lg border border-black/15 px-3 py-2 outline-none focus:border-brand" />
+                  <button className={`${btn} self-start`}>Salvar legenda</button>
+                </form>
+              </details>
+            )}
           </li>
         );
       })}
@@ -209,6 +240,9 @@ async function Failed({ targetWhere, back, canEdit }: { targetWhere: Prisma.Post
     <ul className="space-y-3">
       {targets.map((t) => {
         const canCancel = t.post.status !== "PUBLISHING" && !t.post.targets.some((x) => x.status === "PUBLISHED");
+        // Retido por falta de aprovação: aprovado depois, a agência escolhe a nova data.
+        const heldForApproval = t.error === APPROVAL_HELD_MESSAGE;
+        const waiting = t.post.approvalStatus === "PENDING" || t.post.approvalStatus === "CHANGES_REQUESTED";
         return (
           <li key={t.id} className="rounded-2xl border border-red-200 bg-white p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -220,18 +254,37 @@ async function Failed({ targetWhere, back, canEdit }: { targetWhere: Prisma.Post
                 </div>
                 <p className="mt-2 text-sm text-black/80">{snippet(t.captionOverride ?? t.post.caption)}</p>
                 <p className="mt-2 flex gap-2 rounded-lg bg-red-50 p-2.5 text-sm text-red-800"><IconAlert className="mt-0.5 size-4 flex-none" /><span><strong>Motivo:</strong> {t.error ?? "desconhecido"}</span></p>
+                {heldForApproval && <ApprovalBadge p={t.post} />}
               </div>
               {canEdit && <div className="flex flex-col items-end gap-2">
                 {t.socialAccount.needsReconnect && (
                   <a href={reconnectHref(t.socialAccount.platform, t.socialAccount.companyId)}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-bold text-white hover:bg-amber-600">Reconectar conta</a>
                 )}
-                <form action={retryAction}>
-                  <input type="hidden" name="postId" value={t.postId} />
-                  <input type="hidden" name="targetId" value={t.id} />
-                  <input type="hidden" name="back" value={back} />
-                  <button disabled={t.post.status === "PUBLISHING"} className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-xs font-bold text-white hover:bg-brand-dark disabled:opacity-50"><IconRetry className="size-3.5" /> Tentar de novo</button>
-                </form>
+                {waiting ? (
+                  <form action={resendApprovalAction}>
+                    <input type="hidden" name="postId" value={t.postId} />
+                    <input type="hidden" name="back" value={back} />
+                    <button className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-xs font-bold text-white hover:bg-brand-dark"><IconRetry className="size-3.5" /> Reenviar para aprovação</button>
+                  </form>
+                ) : (
+                  <>
+                    <form action={retryAction}>
+                      <input type="hidden" name="postId" value={t.postId} />
+                      <input type="hidden" name="targetId" value={t.id} />
+                      <input type="hidden" name="back" value={back} />
+                      <button disabled={t.post.status === "PUBLISHING"} className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-xs font-bold text-white hover:bg-brand-dark disabled:opacity-50"><IconRetry className="size-3.5" /> {heldForApproval ? "Publicar agora" : "Tentar de novo"}</button>
+                    </form>
+                    {heldForApproval && (
+                      <form action={retryAction} className="flex items-center gap-1.5">
+                        <input type="hidden" name="postId" value={t.postId} />
+                        <input type="hidden" name="back" value={back} />
+                        <LocalDateTimeInput name="scheduledAt" defaultValue={new Date(new Date().getTime() + 3_600_000).toISOString()} className={field} required />
+                        <button className={btn}><IconCalendar className="size-3.5" /> Agendar</button>
+                      </form>
+                    )}
+                  </>
+                )}
                 {canCancel && (
                   <form action={cancelAction}>
                     <input type="hidden" name="postId" value={t.postId} />
