@@ -10,9 +10,10 @@ export const whatsappConfigured = () => !!(env.WHATSAPP_TOKEN && env.WHATSAPP_PH
 export type ApprovalMessageKind = "request" | "reminder24h" | "reminder2h";
 
 // Corpo dos modelos (cadastrar igual no WhatsApp Manager, idioma pt_BR):
-//  postador_aprovacao: "Olá, {{1}}! O post de {{2}} está marcado para {{3}}. Toque no botão para ver como ficou e aprovar ou pedir ajuste."
-//  postador_lembrete:  "Olá, {{1}}! O post de {{2}}, marcado para {{3}}, ainda espera sua aprovação. Sem aprovação, ele não é publicado."
-// Os dois com um botão "Ver e aprovar" do tipo URL: https://postador.site/aprovar/{{1}}
+// (enviados para análise em 18/12/2026; Utilidade, validade de 1 hora, rodapé "Postador.site")
+//  postador_aprovacao: "Olá, {{1}}! A equipe preparou um novo post da empresa {{2}}, marcado para ser publicado em {{3}}. Toque no botão abaixo para ver como o post ficou e aprovar ou pedir algum ajuste. Sem a sua aprovação, ele não será publicado."
+//  postador_lembrete:  "Olá, {{1}}! O post da empresa {{2}}, marcado para ser publicado em {{3}}, ainda está esperando a sua aprovação. Toque no botão abaixo para ver como o post ficou e aprovar ou pedir algum ajuste. Sem a sua aprovação, ele não será publicado."
+// Os dois com um botão "Ver e aprovar" do tipo URL dinâmica: https://postador.site/aprovar/{{1}}
 export function approvalTemplate(kind: ApprovalMessageKind, name: string, companyName: string, when: string, token: string) {
   return {
     name: kind === "request" ? env.WHATSAPP_TEMPLATE_REQUEST : env.WHATSAPP_TEMPLATE_REMINDER,
