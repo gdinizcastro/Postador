@@ -70,6 +70,20 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, i
     return f && allowed.includes(f) ? f : allowed[0];
   };
 
+  // Coloca as hashtags escolhidas no fim da legenda (na mesma linha se ela já termina com hashtags).
+  function addHashtags(tags: string[]) {
+    setCaption((c) => {
+      const have = new Set((c.match(/#[\p{L}\p{N}_]+/gu) ?? []).map((t) => t.toLowerCase()));
+      const fresh = tags.filter((t) => !have.has(t.toLowerCase()));
+      if (!fresh.length) return c;
+      const base = c.trimEnd();
+      if (!base) return fresh.join(" ");
+      const lastLine = base.split("\n").pop() ?? "";
+      const endsWithTags = /^(\s*#[\p{L}\p{N}_]+)+\s*$/u.test(lastLine);
+      return `${base}${endsWithTags ? " " : "\n\n"}${fresh.join(" ")}`;
+    });
+  }
+
   // Aplica o que a IA devolveu: legenda principal e, com mais de uma rede, uma versão por conta.
   function applyAi(mode: "GENERATE" | "ADAPT" | "FIX", r: { main: string; perPlatform: Partial<Record<Platform, string>> }) {
     if (mode === "FIX" || chosenPlatforms.length === 0) return setCaption(r.main);
@@ -182,7 +196,7 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, i
         </span>
       </label>
 
-      <CaptionAssistant ai={ai} caption={caption} platforms={chosenPlatforms} onResult={applyAi} />
+      <CaptionAssistant ai={ai} caption={caption} platforms={chosenPlatforms} onResult={applyAi} onAddHashtags={addHashtags} />
 
       {chosen.length > 1 && (
         <div>

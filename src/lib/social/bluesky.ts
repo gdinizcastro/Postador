@@ -179,5 +179,5 @@ export async function publishBluesky(acc: ConnectedAccount, media: MediaFile, ca
       $type: "app.bsky.feed.post", text, createdAt: new Date().toISOString(), langs: ["pt"], embed,
       ...(facets.length ? { facets } : {}) } }) });
   const rkey = String(r.uri).split("/").pop();
-  return { message: "Publicado no Bluesky", url: `https://bsky.app/profile/${acc.externalId}/post/${rkey}` };
+  return { message: "Publicado no Bluesky", url: `https://bsky.app/profile/${acc.externalId}/post/${rkey}`, externalId: String(r.uri) };
 }

@@ -9,6 +9,7 @@ import { deferredStartDate, paidUntilOf } from "@/lib/billing";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { PLANS, formatBRL } from "@/lib/plans";
+import { activePromo, promoPrice } from "@/lib/promo";
 import { requireWorkspace } from "@/lib/session";
 import { payWithPix, subscribeProWithCard, subscribeProWithMpAccount } from "../plano/actions";
 
@@ -49,12 +50,25 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/app/che
     .reduce<Date>((a, d) => (d && d > a ? d : a), now);
   const periodStart = pix ? pixStart : firstCharge;
   const statement = env.MERCADOPAGO_STATEMENT_NAME;
+  // Oferta com desconto (página de anúncios): vale no cartão (meses seguidos) e no Pix (mês a mês).
+  const promo = activePromo(workspace);
+  const price = promo ? promoPrice(promo) : pro.priceBRL;
+  const promoMonths = promo ? (promo.monthsLeft === 1 ? "no 1º mês" : `nos ${promo.monthsLeft} primeiros meses`) : "";
 
   return (
     <div className="max-w-5xl">
       <Link href="/app/plano" className="text-sm text-black/55 hover:text-black">← Voltar aos planos</Link>
       <h1 className="mt-3 text-2xl font-semibold">Finalizar assinatura</h1>
       <Flash erro={q.erro} />
+      {promo && (
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-[#FF4D1A] px-5 py-4 text-white">
+          <span className="rounded-lg bg-white px-2.5 py-1 text-sm font-black text-[#FF4D1A]">-{promo.percentOff}%</span>
+          <p className="font-bold">
+            Oferta ativada: {formatBRL(price)}/mês {promoMonths}
+            {pix ? " pagos com Pix" : ""}. Depois, {formatBRL(pro.priceBRL)}/mês.
+          </p>
+        </div>
+      )}
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         {/* Resumo da compra */}
@@ -71,7 +85,14 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/app/che
 
           <div className="mt-4 divide-y divide-black/5">
             <Line label="Plano">{pro.label} mensal</Line>
-            <Line label="Valor">{formatBRL(pro.priceBRL)}/mês</Line>
+            {promo ? (
+              <>
+                <Line label="Valor"><s className="mr-1.5 text-black/40">{formatBRL(pro.priceBRL)}</s>{formatBRL(price)}/mês</Line>
+                <Line label="Oferta">{promo.percentOff}% off {promoMonths}{pix ? " (1 mês por Pix)" : `, depois ${formatBRL(pro.priceBRL)}/mês`}</Line>
+              </>
+            ) : (
+              <Line label="Valor">{formatBRL(pro.priceBRL)}/mês</Line>
+            )}
             <Line label="Forma de pagamento">{pix ? "Pix" : "Cartão de crédito"}</Line>
             <Line label="Prazo contratado">
               {pix ? "1 mês, sem renovação automática" : "1 mês, renovado automaticamente"}
@@ -88,7 +109,7 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/app/che
               </>
             )}
             <Line label="Cliente">{user.email}</Line>
-            <Line label={pix || chargesToday ? "Total hoje" : `Total em ${fmt(firstCharge)}`} strong>{formatBRL(pro.priceBRL)}</Line>
+            <Line label={pix || chargesToday ? "Total hoje" : `Total em ${fmt(firstCharge)}`} strong>{formatBRL(price)}</Line>
           </div>
 
           {pix && periodStart > now && (
@@ -136,7 +157,7 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/app/che
                 O Pix não renova sozinho: <strong className="text-black">3 dias antes de vencer, mandamos um e-mail</strong> para você renovar.
               </p>
               <form action={payWithPix} className="mt-5">
-                <button className="cta w-full rounded-xl bg-brand py-3.5 font-bold text-white hover:bg-brand-dark">Gerar Pix de {formatBRL(pro.priceBRL)}</button>
+                <button className="cta w-full rounded-xl bg-brand py-3.5 font-bold text-white hover:bg-brand-dark">Gerar Pix de {formatBRL(price)}</button>
               </form>
             </div>
           ) : (
@@ -146,9 +167,9 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/app/che
             {env.MERCADOPAGO_PUBLIC_KEY ? (
               <CardForm
                 publicKey={env.MERCADOPAGO_PUBLIC_KEY}
-                amount={pro.priceBRL}
+                amount={price}
                 email={user.email}
-                submitLabel={chargesToday ? `Pagar ${formatBRL(pro.priceBRL)} e assinar` : "Assinar o Pro"}
+                submitLabel={chargesToday ? `Pagar ${formatBRL(price)} e assinar` : "Assinar o Pro"}
                 action={subscribeProWithCard}
                 successUrl="/app/obrigado"
               />

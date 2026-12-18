@@ -6,9 +6,13 @@ import type { ConnectedAccount, DiscoveredAccount, MediaFile, PublishResult, Tik
 const API = "https://open.tiktokapis.com";
 const redirectUri = () => `${BASE_URL}/api/connect/tiktok/callback`;
 
+// Insights do TikTok (visualizações e seguidores): escopos que exigem nova auditoria do app.
+export const tiktokInsightsEnabled = () => env.INSIGHTS_TIKTOK === "true";
+export const tiktokScopes = () => ["user.info.basic", "video.publish", ...(tiktokInsightsEnabled() ? ["video.list", "user.info.stats"] : [])];
+
 export function tiktokAuthUrl(state: string) {
   return `https://www.tiktok.com/v2/auth/authorize/?${form({
-    client_key: env.TIKTOK_CLIENT_KEY!, scope: "user.info.basic,video.publish", response_type: "code",
+    client_key: env.TIKTOK_CLIENT_KEY!, scope: tiktokScopes().join(","), response_type: "code",
     redirect_uri: redirectUri(), state })}`;
 }
 
@@ -140,7 +144,11 @@ async function publishTikTokRaw(acc: ConnectedAccount, media: MediaFile, caption
     await sleep(4000);
     const s = await jfetch(`${API}/v2/post/publish/status/fetch/`, { method: "POST", headers: H, body: JSON.stringify({ publish_id: publishId }) });
     // O TikTok não devolve um link direto; posts privados (SELF_ONLY) nem têm link público.
-    if (s.data.status === "PUBLISH_COMPLETE") return { message: "Publicado no TikTok" };
+    if (s.data.status === "PUBLISH_COMPLETE") {
+      // Post público: o TikTok devolve o id do vídeo (o nome do campo tem esse erro de grafia na API).
+      const id = s.data.publicaly_available_post_id?.[0];
+      return id ? { message: "Publicado no TikTok", externalId: String(id) } : { message: "Publicado no TikTok" };
+    }
     if (s.data.status === "FAILED") throw new Error(`TikTok recusou: ${s.data.fail_reason || "motivo desconhecido"}`);
   }
   return { message: "Enviado ao TikTok; ainda processando (confira no app)." };

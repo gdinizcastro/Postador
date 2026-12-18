@@ -69,7 +69,10 @@ export default async function ContaPage({ searchParams }: PageProps<"/app/conta"
         </Section>
 
         <Section title="Assinatura">
-          <Row label="Plano">{PLANS[plan].label}{isPro ? ` · ${formatBRL(PLANS.PRO.priceBRL)}/mês` : ""}</Row>
+          <Row label="Plano">
+            {PLANS[plan].label}{isPro ? ` · ${formatBRL(PLANS.PRO.priceBRL)}/mês` : ""}
+            {active && sub.promoMonths > 0 && <span className="block text-xs text-black/55">Com a oferta: {sub.promoMonths === 1 ? "1ª cobrança" : `${sub.promoMonths} primeiras cobranças`} com desconto</span>}
+          </Row>
           {byPix && pixUntil && (
             <>
               <Row label="Forma de pagamento">Pix (sem renovação automática)</Row>

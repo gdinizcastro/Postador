@@ -101,7 +101,7 @@ export function AuthForm({ mode, next = "/app" }: { mode: "entrar" | "cadastrar"
       </button>
       <p className="text-center text-sm text-black/60">
         {mode === "cadastrar"
-          ? <>Já tem conta? <Link href={`/entrar${oq}`} className="text-brand">Entrar</Link></>
+          ? <>Já tem conta? <Link href={oq ? `/entrar${oq}` : next === "/app" ? "/entrar" : `/entrar?proximo=${encodeURIComponent(next)}`} className="text-brand">Entrar</Link></>
           : <>Não tem conta? <Link href={`/cadastrar${oq}`} className="text-brand">Testar grátis</Link></>}
       </p>
     </form>

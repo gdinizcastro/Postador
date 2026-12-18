@@ -94,7 +94,7 @@ export async function publishYouTube(acc: ConnectedAccount, media: MediaFile, ca
       method: "PUT", headers: { "Content-Type": media.mime, "Content-Length": String(size) },
       body: Readable.toWeb(fs.createReadStream(media.path)) as ReadableStream, duplex: "half",
     } as RequestInit);
-    return { message: `Vídeo enviado ao YouTube (id ${video.id})`, url: `https://www.youtube.com/watch?v=${video.id}` };
+    return { message: `Vídeo enviado ao YouTube (id ${video.id})`, url: `https://www.youtube.com/watch?v=${video.id}`, externalId: String(video.id) };
   } catch (e) {
     const msg = (e as Error).message;
     const hint = HINTS.find(([re]) => re.test(msg));

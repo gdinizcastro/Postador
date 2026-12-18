@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { userMessageOf, withQuery } from "@/lib/action-result";
-import { createIdea, deleteIdea, moveIdea, updateIdea } from "@/lib/ideas";
+import { createIdea, deleteIdea, moveIdea, reorderIdeas, updateIdea } from "@/lib/ideas";
 import { requireActiveCompany, requireWorkspace } from "@/lib/session";
 
 const PAGE = "/app/ideias";
@@ -32,4 +32,12 @@ export async function moveIdeaAction(formData: FormData) {
 export async function deleteIdeaAction(formData: FormData) {
   const { workspace } = await requireWorkspace();
   done(await userMessageOf(() => deleteIdea(workspace.id, String(formData.get("id")))), "Ideia apagada.");
+}
+
+// Chamada pelo mural ao soltar um post-it (sem recarregar a página).
+export async function reorderIdeasAction(ids: string[]): Promise<{ error?: string }> {
+  const { workspace, company } = await requireActiveCompany();
+  const erro = await userMessageOf(() => reorderIdeas(workspace.id, company.id, ids));
+  revalidatePath(PAGE);
+  return erro ? { error: erro } : {};
 }

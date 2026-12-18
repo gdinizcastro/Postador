@@ -21,7 +21,8 @@ export type ConnectedAccount = {
 };
 
 // Resultado de uma publicação: mensagem para o painel e, quando a rede informa, o link do post.
-export type PublishResult = { message: string; url?: string };
+// externalId: id do post na rede, usado pelos Insights para buscar as métricas.
+export type PublishResult = { message: string; url?: string; externalId?: string };
 
 // Opções do TikTok escolhidas pelo usuário na tela de publicação (exigidas pelas diretrizes do TikTok).
 export type TikTokOptions = {

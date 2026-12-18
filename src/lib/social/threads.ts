@@ -4,15 +4,19 @@ import { BASE_URL, env } from "../env";
 import { form, jfetch, sleep } from "./http";
 import type { ConnectedAccount, DiscoveredAccount, MediaFile, PublishResult } from "./types";
 
-const GRAPH = "https://graph.threads.com";
+export const THREADS_GRAPH = "https://graph.threads.com";
+const GRAPH = THREADS_GRAPH;
 const V = "v1.0";
 export const THREADS_MAX_CHARS = 500;
 const redirectUri = () => `${BASE_URL}/api/connect/threads/callback`;
 export const THREADS_SCOPES = ["threads_basic", "threads_content_publish"];
+// Insights do Threads: só depois da aprovação da Meta (threads_manage_insights).
+export const threadsInsightsEnabled = () => env.INSIGHTS_THREADS === "true";
+export const threadsScopes = () => (threadsInsightsEnabled() ? [...THREADS_SCOPES, "threads_manage_insights"] : THREADS_SCOPES);
 
 export function threadsAuthUrl(state: string) {
   return `https://threads.com/oauth/authorize?${form({
-    client_id: env.THREADS_APP_ID!, redirect_uri: redirectUri(), scope: THREADS_SCOPES.join(","), response_type: "code", state })}`;
+    client_id: env.THREADS_APP_ID!, redirect_uri: redirectUri(), scope: threadsScopes().join(","), response_type: "code", state })}`;
 }
 
 const longLived = (t: { access_token: string; expires_in?: number }) => ({
@@ -62,5 +66,5 @@ export async function publishThreads(acc: ConnectedAccount, media: MediaFile, ca
   const p = await jfetch(`${GRAPH}/${V}/${acc.externalId}/threads_publish`, {
     method: "POST", body: form({ creation_id: c.id, access_token: acc.accessToken }) });
   const link = await jfetch(`${GRAPH}/${V}/${p.id}?${form({ fields: "permalink", access_token: acc.accessToken })}`).catch(() => null);
-  return { message: `Publicado no Threads (id ${p.id})`, url: link?.permalink };
+  return { message: `Publicado no Threads (id ${p.id})`, url: link?.permalink, externalId: String(p.id) };
 }

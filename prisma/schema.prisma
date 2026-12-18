@@ -149,6 +149,10 @@ model Workspace {
   pixPaidUntil DateTime?
   // Vencimento já avisado por e-mail (o aviso sai 3 dias antes, uma vez por período).
   pixReminderSentFor DateTime?
+  // Oferta com desconto (ex.: página de anúncios "50% off nos 3 primeiros meses", ver src/lib/promo.ts).
+  // promoMonthsLeft = meses com desconto que ainda podem ser usados (no cartão ou no Pix).
+  promoCode       String?
+  promoMonthsLeft Int     @default(0)
   pixPayments  PixPayment[]
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
@@ -192,6 +196,10 @@ model Subscription {
   // Cartão usado na assinatura (só para mostrar ao cliente: bandeira e 4 últimos dígitos).
   cardBrand        String?
   cardLastFour     String?
+  // Oferta: a assinatura foi criada com desconto por promoMonths cobranças. Depois delas o worker
+  // volta o valor ao preço cheio no Mercado Pago (promoFullPriceAt = data de reserva para isso).
+  promoMonths      Int                @default(0)
+  promoFullPriceAt DateTime?
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
 }
@@ -212,6 +220,7 @@ model PixPayment {
   status       PixStatus @default(PENDING)
   amountCents  Int
   months       Int       @default(1)
+  promo        Boolean   @default(false) // cobrança com o desconto da oferta (gasta 1 mês da oferta ao ser paga)
   qrCode       String // código "copia e cola"
   qrCodeBase64 String // imagem do QR Code (PNG em base64)
   ticketUrl    String?
@@ -285,9 +294,16 @@ model SocialAccount {
   // Destino dentro da conta escolhido pelo usuário (Pinterest: id e nome da pasta/board).
   destinationId   String?
   destinationName String?
+  // Insights: última coleta de métricas e, se falhou, o motivo (ex.: falta permissão; reconectar).
+  insightsAt     DateTime?
+  insightsError  String?
+  // A rede recusou o token (expirado, revogado ou de outro app): a pessoa precisa reconectar.
+  // Volta a false quando a conta é conectada de novo.
+  needsReconnect Boolean      @default(false)
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   targets        PostTarget[]
+  metrics        AccountMetric[]
 
   @@unique([companyId, platform, externalId])
   @@index([platform, providerUserId])
@@ -374,6 +390,9 @@ model PostTarget {
   attempts        Int           @default(0)
   result          String?
   url             String? // link da publicação na rede, quando a API devolve
+  // Id do post na rede (para buscar as métricas). Facebook vídeo/Reels: "video:<id>" até achar o post.
+  externalPostId  String?
+  metrics         PostMetric?
   error           String?
   publishedAt     DateTime?
 
@@ -387,6 +406,7 @@ enum AiCaptionMode {
   GENERATE
   ADAPT
   FIX
+  HASHTAGS
 }
 
 // Um registro por uso do assistente de legendas. Serve para o limite mensal por plano
@@ -403,6 +423,35 @@ model AiUsage {
 
   @@index([workspaceId, createdAt])
   @@index([createdAt])
+}
+
+// Insights: números de cada publicação (valor mais recente, atualizado pelo worker).
+// null = a rede não informa esse número (ou falta a permissão).
+model PostMetric {
+  postTargetId String     @id
+  postTarget   PostTarget @relation(fields: [postTargetId], references: [id], onDelete: Cascade)
+  views        Int?
+  reach        Int?
+  likes        Int?
+  comments     Int?
+  shares       Int?
+  saves        Int?
+  clicks       Int?
+  updatedAt    DateTime   @updatedAt
+}
+
+// Insights: foto diária de cada conta (o histórico de seguidores começa no dia da 1ª coleta).
+model AccountMetric {
+  id              String        @id @default(cuid())
+  socialAccountId String
+  socialAccount   SocialAccount @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+  date            DateTime      @db.Date // dia no fuso de Brasília
+  followers       Int?
+  views           Int? // visualizações do perfil/conteúdo no dia (só com permissão completa)
+  reach           Int?
+  updatedAt       DateTime      @updatedAt
+
+  @@unique([socialAccountId, date])
 }
 
 // ---------- Servidor MCP (/mcp) ----------
