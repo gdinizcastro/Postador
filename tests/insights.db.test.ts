@@ -96,3 +96,12 @@ test("Atualizar agora: no máximo uma vez a cada 15 minutos por empresa", async 
   assert.deepEqual(await refreshCompanyInsights(s.company.id), { skipped: false, done: 1 });
   assert.equal((await refreshCompanyInsights(s.company.id)).skipped, true);
 });
+
+test("token que não vale mais: conta marcada para reconectar e fora da coleta automática", async () => {
+  const s = await publishedPost();
+  mockFetch([[/instagram-1\?/, () => apiError("Error validating access token: Session has expired", 401)]]);
+  await assert.rejects(collectAccount(s.accounts.INSTAGRAM.id));
+  const acc = await db.socialAccount.findUniqueOrThrow({ where: { id: s.accounts.INSTAGRAM.id } });
+  assert.equal(acc.needsReconnect, true);
+  assert.match(acc.insightsError ?? "", /Reconecte a conta/);
+});

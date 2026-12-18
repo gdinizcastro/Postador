@@ -94,7 +94,11 @@ export function TikTokSettings({ accounts, infos, isVideo, choice, onChange }: {
               <span>
                 {!i || i === "loading" ? <span className="text-black/50">Carregando {a.name}…</span>
                   : i.ok ? <>Publicando em <strong>{i.info.nickname}</strong>{i.info.username && <span className="text-black/50"> @{i.info.username}</span>}</>
-                  : <span className="text-red-600">{i.error}</span>}
+                  : i.reconnect
+                    ? <span className="flex flex-wrap items-center gap-2 text-amber-800">{i.error}
+                        {/* Link normal: a rota redireciona para o login do TikTok. */}
+                        <a href={i.reconnect} className="rounded-lg bg-brand px-3 py-1 text-xs font-bold text-white hover:bg-brand-dark">Reconectar</a></span>
+                    : <span className="text-red-600">{i.error}</span>}
               </span>
             </li>
           );

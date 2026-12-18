@@ -4,6 +4,7 @@
 import { db } from "../db";
 import { APP_TIMEZONE } from "../format";
 import { loadAccount } from "../social";
+import { isAuthError, markNeedsReconnect, reconnectMessage } from "../social/reconnect";
 import { insightsReader, NeedsReconnect, type AccountStats } from "./networks";
 
 export const POST_WINDOW_DAYS = 90;
@@ -70,7 +71,10 @@ export async function collectAccount(socialAccountId: string, now = new Date()) 
     await db.socialAccount.update({ where: { id: sa.id }, data: { insightsAt: now, insightsError: warning } });
     return { posts: found.size };
   } catch (e) {
-    await db.socialAccount.update({ where: { id: sa.id }, data: { insightsError: (e as Error).message?.slice(0, 300) || "Erro desconhecido" } });
+    const msg = (e as Error).message || "Erro desconhecido";
+    // Token que não vale mais: mesmo aviso (e botão Reconectar) da tela Contas.
+    if (isAuthError(msg)) await markNeedsReconnect(sa.id);
+    await db.socialAccount.update({ where: { id: sa.id }, data: { insightsError: isAuthError(msg) ? reconnectMessage(sa.platform) : msg.slice(0, 300) } });
     throw e;
   }
 }
@@ -78,7 +82,8 @@ export async function collectAccount(socialAccountId: string, now = new Date()) 
 // Todas as contas de clientes ativos (teste ou assinatura em dia), uma de cada vez (VPS pequeno).
 export async function collectAllInsights(now = new Date()) {
   const accounts = await db.socialAccount.findMany({
-    where: { company: { workspace: { plan: { not: "INACTIVE" } } } },
+    // Conta esperando reconexão fica de fora até a pessoa reconectar.
+    where: { needsReconnect: false, company: { workspace: { plan: { not: "INACTIVE" } } } },
     select: { id: true, platform: true },
   });
   let done = 0;
