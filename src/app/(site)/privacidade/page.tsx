@@ -48,29 +48,68 @@ export default function Privacidade() {
         <li>Fotos e vídeos são guardados só até serem publicados e <strong>apagados do nosso servidor depois da publicação</strong> em todas as redes escolhidas. Enquanto aguardam, ficam num endereço com nome aleatório, necessário para que Instagram, Threads, Pinterest e TikTok baixem a mídia.</li>
         <li>O uso de dados recebidos das APIs das redes ({networksText()}) segue também os termos e políticas dessas plataformas.</li>
         <li>
-          <strong>YouTube e Google:</strong> o {LEGAL.product} usa os Serviços de API do YouTube. Ao conectar um canal, você concorda com os{" "}
-          <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">Termos de Serviço do YouTube</a>, e os dados são tratados também conforme a{" "}
-          <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Política de Privacidade do Google</a>. O uso e a transferência de
-          informações recebidas das APIs do Google seguem a{" "}
-          <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer">Política de Dados do Usuário dos Serviços de API do Google</a>,
-          incluindo os requisitos de Uso Limitado. Você pode revogar o acesso em{" "}
-          <a href="https://myaccount.google.com/permissions" target="_blank" rel="noreferrer">myaccount.google.com/permissions</a>.
+          <strong>YouTube e Google:</strong> veja a seção 5 abaixo, que explica em detalhe como tratamos os dados recebidos das APIs do Google.
         </li>
         <li>Você pode desconectar uma rede a qualquer momento no painel; os tokens dela são apagados. Também pode revogar o acesso nas configurações da própria rede.</li>
       </ul>
 
-      <h2>5. Com quem compartilhamos</h2>
+      <h2>5. Dados do Google (YouTube)</h2>
+      <p>
+        O {LEGAL.product} usa os Serviços de API do YouTube. Ao conectar um canal, você concorda com os{" "}
+        <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">Termos de Serviço do YouTube</a>, e os dados são tratados também conforme a{" "}
+        <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Política de Privacidade do Google</a>.
+      </p>
+      <ul>
+        <li>
+          <strong>Quais dados do Google acessamos e para quê:</strong> com o escopo <code>youtube.readonly</code>, lemos só o identificador e o nome do
+          seu canal, para mostrar no painel qual canal está conectado e para você escolhê-lo ao publicar. Com o escopo <code>youtube.upload</code>, enviamos
+          ao seu canal os vídeos que você mesmo escolheu publicar, com o título e a descrição que você escreveu, na data que você agendou. Não lemos,
+          alteramos nem apagamos outros vídeos, comentários, inscritos ou dados do seu canal. Se você entrar no {LEGAL.product} com o Google, recebemos
+          apenas nome, e-mail e foto de perfil, para criar e identificar sua conta.
+        </li>
+        <li>
+          <strong>Compartilhamento:</strong> <strong>não vendemos, não transferimos e não compartilhamos dados recebidos das APIs do Google com terceiros</strong>,
+          nem de forma agregada ou anônima. Eles ficam apenas nos servidores que contratamos para rodar o {LEGAL.product} (hospedagem e armazenamento
+          de arquivos), que só os guardam para nós. Dados do Google <strong>nunca são enviados a provedores de inteligência artificial</strong>{" "}
+          (como Anthropic ou a API Gemini) e não são usados para publicidade, perfis de anúncio, pesquisa de mercado, análise de crédito nem para
+          desenvolver ou treinar modelos de IA. Só os divulgaríamos se a lei ou uma ordem judicial exigisse.
+        </li>
+        <li>
+          <strong>Proteção:</strong> toda comunicação usa HTTPS (TLS). Os tokens de acesso do Google ficam guardados criptografados com AES-256 no nosso banco
+          de dados, que não fica exposto à internet, e só são usados pelo sistema para publicar o que você agendou. O acesso aos servidores é restrito ao
+          responsável pelo {LEGAL.product}, e o banco tem cópias de segurança diárias.
+        </li>
+        <li>
+          <strong>Por quanto tempo guardamos:</strong> o identificador, o nome do canal e os tokens ficam guardados enquanto o canal estiver conectado.
+          Os vídeos são apagados dos nossos servidores logo depois de enviados ao YouTube. O histórico das publicações (situação e link do vídeo) fica enquanto
+          sua conta existir.
+        </li>
+        <li>
+          <strong>Como revogar e apagar:</strong> no painel, abra <em>Contas</em> e clique em <em>Desconectar</em> no canal do YouTube: os tokens e os dados do
+          canal são apagados na hora. Você também pode revogar o acesso a qualquer momento em{" "}
+          <a href="https://myaccount.google.com/permissions" target="_blank" rel="noreferrer">myaccount.google.com/permissions</a>. Para apagar todos os
+          seus dados, exclua sua conta ou escreva para {mail} (veja <Link href="/exclusao-de-dados">como excluir seus dados</Link>); apagamos em até 30 dias.
+        </li>
+        <li>
+          O uso e a transferência de informações recebidas das APIs do Google para qualquer outro aplicativo seguem a{" "}
+          <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer">Política de Dados do Usuário dos Serviços de API do Google</a>,
+          incluindo os requisitos de Uso Limitado.
+        </li>
+      </ul>
+
+      <h2>6. Com quem compartilhamos</h2>
       <ul>
         <li><strong>Redes sociais</strong> ({networksText()}): recebem o conteúdo que você mandou publicar nelas.</li>
         <li><strong>Mercado Pago:</strong> processa os pagamentos das assinaturas.</li>
         <li><strong>Brevo:</strong> envia os e-mails da conta (boas-vindas, recuperação de senha e avisos do plano) e guarda seu nome, e-mail e tipo de plano para isso.</li>
-        <li><strong>Anthropic (Claude):</strong> quando você usa o assistente de legendas com IA, o texto que você escreve (descrição ou legenda) é enviado à API da Claude só para gerar a resposta. Não enviamos fotos, vídeos nem dados das suas contas.</li>
-        <li><strong>Provedor de hospedagem</strong> (servidor onde o sistema roda) e <strong>Google</strong>, se você usar o login com Google.</li>
+        <li><strong>Anthropic (Claude):</strong> quando você usa o assistente de legendas com IA, o texto que você escreve (descrição ou legenda) é enviado à API da Claude só para gerar a resposta. Não enviamos fotos, vídeos nem dados das suas contas nas redes.</li>
+        <li><strong>Google (API Gemini):</strong> quando você usa o estúdio de IA para criar imagens ou vídeos, a descrição que você escreve é enviada à API Gemini só para gerar a criação. Não enviamos dados das suas contas nas redes nem dados recebidos do YouTube.</li>
+        <li><strong>Provedores de hospedagem e armazenamento</strong> (servidores onde o sistema e os arquivos ficam), só para guardar os dados para nós.</li>
         <li>Autoridades, quando exigido por lei ou ordem judicial.</li>
       </ul>
       <p>Alguns desses fornecedores podem tratar dados fora do Brasil, sempre com as garantias previstas na LGPD.</p>
 
-      <h2>6. Por quanto tempo guardamos</h2>
+      <h2>7. Por quanto tempo guardamos</h2>
       <ul>
         <li>Mídias: até a publicação (ou até você cancelar o agendamento).</li>
         <li>Tokens das redes: enquanto a conta estiver conectada.</li>
@@ -79,7 +118,7 @@ export default function Privacidade() {
       </ul>
       <p>Ao excluir sua conta, apagamos seus dados em até 30 dias, exceto o que a lei nos obrigar a manter.</p>
 
-      <h2>7. Seus direitos</h2>
+      <h2>8. Seus direitos</h2>
       <p>
         Pela LGPD, você pode pedir confirmação e acesso aos seus dados, correção, portabilidade, anonimização,
         exclusão, informação sobre compartilhamento e revogação do consentimento. Basta escrever para {mail}.
@@ -87,19 +126,19 @@ export default function Privacidade() {
         Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).
       </p>
 
-      <h2>8. Segurança</h2>
+      <h2>9. Segurança</h2>
       <p>
         Usamos conexão HTTPS, senhas com hash, tokens criptografados e acesso restrito ao servidor. Nenhum sistema
         é 100% seguro; se houver um incidente relevante, avisaremos você e a ANPD como a lei exige.
       </p>
 
-      <h2>9. Cookies</h2>
+      <h2>10. Cookies</h2>
       <p>Usamos apenas cookies necessários para manter você logado e proteger o login nas redes sociais. Não usamos cookies de publicidade.</p>
 
-      <h2>10. Crianças</h2>
+      <h2>11. Crianças</h2>
       <p>O {LEGAL.product} não é destinado a menores de 18 anos.</p>
 
-      <h2>11. Mudanças nesta política</h2>
+      <h2>12. Mudanças nesta política</h2>
       <p>Podemos atualizar esta política. Mudanças importantes serão avisadas por e-mail ou no painel.</p>
 
       <p>Dúvidas: {mail}. Leia também os <Link href="/termos">Termos de Serviço</Link>.</p>
