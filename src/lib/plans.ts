@@ -71,9 +71,9 @@ const AGENCY: PlanLimits = {
   approvals: true,
 };
 
-// O Agência só aparece para venda quando equipe e aprovações estiverem prontas (AGENCY_ENABLED=true no .env).
-// Lido direto de process.env: páginas estáticas leem o valor na hora do build da imagem.
-export const AGENCY_ENABLED = process.env.AGENCY_ENABLED === "true";
+// Agência à venda desde 18/12/2026 (Gustavo: "pode exibir"). Para esconder de novo, AGENCY_ENABLED=false
+// no ambiente do build e do servidor (páginas estáticas leem o valor na hora do build da imagem).
+export const AGENCY_ENABLED = process.env.AGENCY_ENABLED !== "false";
 
 // Planos pagos, do mais barato ao mais caro (ordem usada nas telas).
 export const TIERS: Record<PlanTier, PlanLimits> = { PRO, PRO_AI, AGENCY };

@@ -1,10 +1,11 @@
+import { APPROVAL_CHANNELS } from "@/lib/approvals-shared";
 import { LEGAL } from "@/lib/legal";
-import { TIERS, TRIAL_DAYS } from "@/lib/plans";
+import { AGENCY_ENABLED, TIERS, TRIAL_DAYS } from "@/lib/plans";
 
 const ITEMS = [
   {
     q: "Como funciona o teste grátis?",
-    a: `Você usa tudo do ${TIERS.PRO.label} por ${TRIAL_DAYS.PRO} dias (ou do ${TIERS.PRO_AI.label} por ${TRIAL_DAYS.PRO_AI} dias, com menos usos de IA no teste), sem cadastrar cartão de crédito. Nada é cobrado automaticamente: no fim do teste, você escolhe se assina. Se não assinar, nada é apagado, mas as publicações param até você assinar.`,
+    a: `Você usa tudo do ${TIERS.PRO.label} por ${TRIAL_DAYS.PRO} dias (ou do ${TIERS.PRO_AI.label} por ${TRIAL_DAYS.PRO_AI} dias${AGENCY_ENABLED ? `, ou do ${TIERS.AGENCY.label} por ${TRIAL_DAYS.AGENCY} dias` : ""}, com menos usos de IA no teste), sem cadastrar cartão de crédito. Nada é cobrado automaticamente: no fim do teste, você escolhe se assina. Se não assinar, nada é apagado, mas as publicações param até você assinar.`,
     open: true,
   },
   {
@@ -24,6 +25,14 @@ const ITEMS = [
     q: "O que o Pro + IA tem a mais?",
     a: `Um estúdio de IA dentro do Postador: crie imagens (${TIERS.PRO_AI.aiImagesPerMonth} por mês) e vídeos curtos de 8 segundos (${TIERS.PRO_AI.aiVideosPerMonth} por mês) a partir de uma descrição, e receba análises de concorrentes (${TIERS.PRO_AI.aiAnalysesPerMonth} por mês) com ideias de posts. Também libera até ${TIERS.PRO_AI.maxCompanies} empresas.`,
   },
+  ...(AGENCY_ENABLED
+    ? [
+        {
+          q: `O que o ${TIERS.AGENCY.label} tem a mais?`,
+          a: `Tudo do ${TIERS.PRO_AI.label}, com mais usos de IA e até ${TIERS.AGENCY.maxCompanies} empresas, mais equipe de até ${TIERS.AGENCY.maxTeamMembers} pessoas (Administrador, Editor e Leitor) e aprovação dos posts pelo seu cliente ${APPROVAL_CHANNELS}: sem aprovação a tempo, o post fica retido e sua equipe é avisada.`,
+        },
+      ]
+    : []),
   { q: "Posso cancelar quando quiser?", a: "Sim, sem multa. Cancele em Meus dados. Você continua no plano até o fim do período pago. Depois, nada é apagado, mas as publicações param até você assinar de novo." },
   { q: "Facebook e Instagram saem juntos?", a: "Saem na mesma hora, mas cada um é publicado direto na sua rede, sem o recurso de compartilhar do Facebook." },
   { q: "O Instagram precisa ser conta profissional?", a: "Sim. A Meta só permite publicar por aplicativos em contas profissionais (Criador ou Empresa) ligadas a uma Página do Facebook." },

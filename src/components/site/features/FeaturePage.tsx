@@ -120,7 +120,7 @@ export function FeaturePage({ slug, eyebrow, title, lead, hero, badge, blocks, s
       <section className="bg-[#F2F5FA]">
         <div className="mx-auto max-w-6xl px-6 py-20">
           <h2 className="text-center text-3xl font-black tracking-tight">Conheça também</h2>
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <div className={`mt-10 grid gap-4 sm:grid-cols-2 ${others.length > 5 ? "lg:grid-cols-3" : "lg:grid-cols-5"}`}>
             {others.map((f, i) => (
               <Reveal key={f.slug} delay={i * 80}>
                 <Link href={featureHref(f.slug)} className="lift group flex h-full flex-col rounded-3xl bg-white p-6">

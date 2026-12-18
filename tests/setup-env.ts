@@ -15,5 +15,3 @@ process.env.MERCADOPAGO_ACCESS_TOKEN = "TEST-token-falso";
 process.env.ANTHROPIC_API_KEY = "";
 // O X fica escondido no site (X_ENABLED desligado), mas a integração continua testada.
 process.env.X_ENABLED ??= "true";
-// O Agência fica escondido em produção até ficar pronto (AGENCY_ENABLED), mas é testado.
-process.env.AGENCY_ENABLED ??= "true";

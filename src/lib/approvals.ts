@@ -4,6 +4,7 @@
 // - sem aprovação até a hora marcada, o post fica retido (não publica) e a agência é avisada;
 // - aprovado depois de retido: a agência escolhe a nova data (Tentar de novo ou agendar).
 import crypto from "node:crypto";
+import { MAX_APPROVERS } from "./approvals-shared";
 import { decrypt, encrypt } from "./crypto";
 import { db } from "./db";
 import { BASE_URL } from "./env";
@@ -23,7 +24,7 @@ export const APPROVAL_HELD_MESSAGE =
 export const APPROVAL_WAITING_MESSAGE = "Esta publicação está esperando a aprovação do cliente.";
 // Antecedência mínima para pedir aprovação (publicar "agora" não dá tempo de o cliente ver).
 export const APPROVAL_MIN_MINUTES = 15;
-export const MAX_APPROVERS = 5;
+export { MAX_APPROVERS };
 
 const hash = (token: string) => crypto.createHash("sha256").update(token).digest("hex");
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
