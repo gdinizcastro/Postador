@@ -2,6 +2,7 @@ import type { PlanLimits } from "@/lib/plans";
 import { formatBRL, YEARLY_MONTHS_CHARGED } from "@/lib/plans";
 import { PLATFORM_LABEL } from "@/lib/format";
 import { IconCheck } from "@/components/site/icons";
+import { APPROVAL_CHANNELS } from "@/lib/approvals-shared";
 
 export function planFeatures(plan: PlanLimits) {
   return [
@@ -15,6 +16,8 @@ export function planFeatures(plan: PlanLimits) {
     ...(plan.aiVideosPerMonth ? [`${plan.aiVideosPerMonth} vídeos curtos (8 s) criados com IA por mês`] : []),
     ...(plan.aiAnalysesPerMonth ? [`${plan.aiAnalysesPerMonth} análises da concorrência por mês`] : []),
     ...(plan.mcp ? ["Conexão com ChatGPT, Claude e n8n (MCP)"] : []),
+    ...(plan.maxTeamMembers > 1 ? [`Equipe de até ${plan.maxTeamMembers} pessoas (Administrador, Editor e Leitor)`] : []),
+    ...(plan.approvals ? [`Aprovação dos posts pelo cliente ${APPROVAL_CHANNELS}`] : []),
     `Arquivos de até ${plan.maxUploadMB} MB`,
     plan.platforms.map((p) => PLATFORM_LABEL[p]).join(", "),
   ];

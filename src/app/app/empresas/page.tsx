@@ -110,7 +110,7 @@ export default async function EmpresasPage({ searchParams }: PageProps<"/app/emp
                     <input type="hidden" name="companyId" value={c.id} />
                     <input name="name" required minLength={2} maxLength={80} placeholder="Nome do aprovador" className={input} />
                     <input name="email" type="email" placeholder="E-mail" className={input} />
-                    <input name="phone" inputMode="tel" placeholder="WhatsApp (DDD + número)" className={input} />
+                    <input name="phone" inputMode="tel" placeholder="WhatsApp (DDD + número, em breve)" className={input} />
                     <button className="rounded-lg bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-dark">Adicionar</button>
                   </form>
                 </div>
