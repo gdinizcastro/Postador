@@ -1,6 +1,6 @@
 # Postador.site — guia de continuação (handoff)
 
-Atualizado em 18/12/2026. Escrito para retomar o desenvolvimento a partir de outra conta do Claude (ou por qualquer pessoa).
+Atualizado em 18/12/2026 (fim da tarde). Escrito para retomar o desenvolvimento a partir de outra conta do Claude (ou por qualquer pessoa).
 
 > **Repositório público.** Este arquivo não tem senhas, chaves, IPs nem dados pessoais. Esses dados ficam:
 > - **Segredos (senhas, tokens, chaves de API):** só no `.env` do VPS, em `/opt/postador/.env`. Nada de segredo no git.
@@ -81,7 +81,7 @@ Modelo: `User → Membership (papel) → Workspace (paga o plano) → Company (e
 - **Backup do banco:** `/opt/postador/backup.sh` por timer systemd, diário 06:30 UTC (03:30 BRT), `pg_dump` enviado via rsync (`rrsync -wo`, usuário `postadorbkp`) para o servidor de arquivos; retenção 30 dias (não apaga se não houver backup novo em 2 dias). Log em `/var/log/postador-backup.log`. Mídias sem backup por ora.
 - **Domínio:** postador.site no Cloudflare (DNS only, sem proxy laranja). Email Routing: `contato@postador.site` → Gmail do Gustavo. SPF único do Cloudflare (se precisar incluir outro, editar o existente). Brevo autenticado (DKIM/DMARC). TXT do TikTok e do Google Search Console.
 
-## 5. Redes sociais: apps e status (18/12/2026)
+## 5. Redes sociais: apps e status (18/12/2026, fim da tarde)
 
 IDs completos no `HANDOFF-PRIVADO.md`. Callbacks seguem o padrão `https://postador.site/api/connect/<rede>/callback`.
 
@@ -89,7 +89,7 @@ IDs completos no `HANDOFF-PRIVADO.md`. Callbacks seguem o padrão `https://posta
 |---|---|
 | **Meta (Facebook/Instagram)** | App novo "Postador" no perfil FB do Postador (nenhuma ligação com o FB pessoal do Gustavo, decisão dele). Declarado Provedor de Tecnologia. Verificação da empresa (CNPJ, portfólio "Postador.site") **enviada em 17/12, aguardando**. Depois: App Review com textos em `revisoes/textos-revisoes.md` e vídeo `postador-meta-demo-en.mp4`; criar conta de teste para o revisor. Instagram exige conta Profissional vinculada a uma Página. |
 | **Threads** | Caso de uso no mesmo app Meta (Threads App ID próprio). Entra no mesmo App Review. Conta da marca @postador.site. |
-| **WhatsApp (aprovação)** | Caso de uso WhatsApp adicionado ao app Meta, termos aceitos, conta WABA criada com número de **teste** da Meta. **Em andamento:** Gustavo vai comprar um número novo (telefone fixo, verificação por ligação); criar os modelos `postador_aprovacao` e `postador_lembrete` (pt_BR, Utilidade, botão URL `https://postador.site/aprovar/{{1}}`), gerar token de usuário do sistema, preencher `WHATSAPP_TOKEN` e `WHATSAPP_PHONE_NUMBER_ID` e mudar `WHATSAPP_APPROVALS_LIVE` para `true` (PR). |
+| **WhatsApp (aprovação)** | **Quase pronto.** Feito: número próprio do Postador comprado e adicionado numa conta WhatsApp Business (WABA) "Postador"; modelos `postador_aprovacao` e `postador_lembrete` (pt_BR, Utilidade, botão URL `https://postador.site/aprovar/{{1}}`) enviados e **em análise**; usuário do sistema `postador-servidor` com token sem expiração; as 5 variáveis `WHATSAPP_*` já estão no `.env` do VPS (app/worker recriados); cartão de pagamento adicionado na Meta. **Bloqueio:** o registro do número na Cloud API (com PIN de 6 dígitos que o Gustavo escolhe) falhou com "conta não verificada", porque depende da verificação da empresa na Meta (em análise). **Depois que aprovar:** rodar de novo o mesmo comando de registro com PIN, fazer um teste real de aprovação e abrir PR mudando `WHATSAPP_APPROVALS_LIVE` para `true` em `src/lib/approvals-shared.ts`. Números e IDs no arquivo privado. |
 | **TikTok** | App "PostadorTool". Auditoria **aprovada** em 17/12; chaves de **produção** no `.env`. Falta Gustavo reconectar o TikTok e testar um post real. Ícone oficial = logo da marca. |
 | **YouTube (Google)** | Projeto Google Cloud "Postador", app OAuth em produção, escopos `youtube.upload` + `youtube.readonly`. Verificação **enviada, em análise** (vídeo v2 não listado; resposta ao e-mail do Google enviada em 18/12). Cota: 100 uploads/dia por projeto. |
 | **Pinterest** | App "Postador.site" na conta Business do Postador, **"Acesso Trial pendente"**. Ao aprovar: adicionar redirect, `PINTEREST_APP_ID/SECRET` no `.env`, testar no Sandbox, gravar vídeo e pedir Standard; depois `PINTEREST_SANDBOX=false` e reconectar contas. |
@@ -111,7 +111,7 @@ Próxima revisão Meta/Google (futura): comentários no painel e Insights comple
 - **13/12:** #1 protótipo para `legacy/`; #2 esqueleto Next.js; #3 empresas; #4 fila/agendamento (entraram via #5). Deploy no VPS por IP.
 - **13–14/12:** #6 legendas IA; #7 calendário (arrastar para reagendar); #9–#11 TikTok; #12 X escondido; #13 Bluesky/Threads/YouTube; #14 Mercado Pago; #15 Pinterest; #16–#18 robustez do checkout/webhook. HTTPS no domínio.
 - **15–17/12:** #19 identidade visual (logo oficial); #21–#22 Fase 0 (planos, Brevo, MP produção); #23 design novo (site animado, painel com menu lateral); #25 checkout transparente + "Meus dados"; #29–#31 fim do plano Grátis, teste 14 dias, Pix; #32–#34 mídias no Garage e servidor de mídia no worker; #35 ajuste automático de proporção no IG; #36/#38 admin + 2FA; #37 Reels/Stories/Shorts; #39 prévia PC/celular; #40 mural de ideias + admin extra.
-- **17–18/12:** #41 números na home + hashtags IA (números **fictícios** em `src/components/site/StatsSection.tsx`, trocar pelos reais); #42 página de oferta PRO50; #43 rodapé com redes; #44 arrastar post-its; #45 Insights; #46 servidor MCP; #47 Pro + IA, anual e estúdio de IA; #49 privacidade (dados Google); #50 IA no fal.ai; #51 GTM; #52 sitemap/robots; #54 SEO; #53/#56 ajustes de preço e limites; #55 páginas de funcionalidades; #57 plano Agência; #58 equipe; #59 aprovação por e-mail; #60 aprovação por WhatsApp; #61 Agência à venda no site; **#62 Agência com 15 empresas (mergeado; conferir se já foi publicado no VPS)**.
+- **17–18/12:** #41 números na home + hashtags IA (números **fictícios** em `src/components/site/StatsSection.tsx`, trocar pelos reais); #42 página de oferta PRO50; #43 rodapé com redes; #44 arrastar post-its; #45 Insights; #46 servidor MCP; #47 Pro + IA, anual e estúdio de IA; #49 privacidade (dados Google); #50 IA no fal.ai; #51 GTM; #52 sitemap/robots; #54 SEO; #53/#56 ajustes de preço e limites; #55 páginas de funcionalidades; #57 plano Agência; #58 equipe; #59 aprovação por e-mail; #60 aprovação por WhatsApp; #61 Agência à venda no site; #62 Agência com 15 empresas; #63 este guia; #65 Agência R$339,90 (preço vem do código; o `.env` do VPS não define `AGENCY_PRICE_BRL`) + página de funcionalidade Insights; #66 página Conexão, aviso sobre contas restritas pela Meta e WhatsApp oficial (mergeado; conferir se já foi publicado). **Aberto:** #64 (preço anual não vaza do card do plano).
 
 ## 8. Decisões e preferências do Gustavo
 
@@ -125,11 +125,12 @@ Próxima revisão Meta/Google (futura): comentários no painel e Insights comple
 - Depoimentos na página de oferta: só reais (lista vazia por enquanto).
 - Fluxo de trabalho: uma branch `claude/...` por thread, PR para a `main`, ele faz o merge, depois deploy.
 
-## 9. Pendências (18/12/2026)
+## 9. Pendências (18/12/2026, fim da tarde)
 
-1. **Publicar o PR 62** no VPS, se ainda não foi (deploy padrão).
-2. **WhatsApp:** número real, modelos aprovados, token, envs e `WHATSAPP_APPROVALS_LIVE=true`.
-3. **Meta:** aguardar verificação da empresa → App Review (FB, IG, Threads) com conta de teste do revisor.
+1. **PRs:** merge e deploy do #64; conferir se o #66 já foi publicado no VPS (62 e 65 já estão no ar).
+2. **Meta, verificação da empresa** (em análise, ~2 dias úteis): destrava o WhatsApp e o App Review.
+3. **WhatsApp:** depois da verificação, rodar o registro com PIN de novo, esperar os modelos aprovados, teste real e PR `WHATSAPP_APPROVALS_LIVE=true`. Depois, **App Review da Meta** (FB, IG, Threads) com conta de teste do revisor.
+3b. **Admin:** a troca de plano de uma conta já existe em `/admin`; o Gustavo ia dizer o que faltou (thread "Editar plano da conta no admin").
 4. **Google:** aguardar a verificação OAuth do YouTube.
 5. **Pinterest:** aguardar Trial → Sandbox → vídeo → Standard.
 6. **TikTok:** reconectar e testar post real em produção.
