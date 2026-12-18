@@ -10,6 +10,7 @@ import { Flash } from "@/components/Flash";
 import { getActiveCompany, requireWorkspace } from "@/lib/session";
 import { cancelAction, rescheduleAction, retryAction } from "./actions";
 import { ACTIVE_PLATFORMS } from "@/lib/features";
+import { reconnectHref } from "@/lib/social/reconnect";
 
 export const metadata = { title: "Publicações" };
 
@@ -219,6 +220,10 @@ async function Failed({ targetWhere, back }: { targetWhere: Prisma.PostTargetWhe
                 <p className="mt-2 flex gap-2 rounded-lg bg-red-50 p-2.5 text-sm text-red-800"><IconAlert className="mt-0.5 size-4 flex-none" /><span><strong>Motivo:</strong> {t.error ?? "desconhecido"}</span></p>
               </div>
               <div className="flex flex-col items-end gap-2">
+                {t.socialAccount.needsReconnect && (
+                  <a href={reconnectHref(t.socialAccount.platform, t.socialAccount.companyId)}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-bold text-white hover:bg-amber-600">Reconectar conta</a>
+                )}
                 <form action={retryAction}>
                   <input type="hidden" name="postId" value={t.postId} />
                   <input type="hidden" name="targetId" value={t.id} />

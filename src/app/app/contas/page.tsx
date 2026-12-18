@@ -9,6 +9,7 @@ import { PLATFORM_LABEL } from "@/lib/format";
 import { PlatformIcon } from "@/components/PlatformIcon";
 import { IconLock, IconUnlink } from "@/components/site/icons";
 import type { ProviderSlug } from "@/lib/social/providers";
+import { reconnectHref } from "@/lib/social/reconnect";
 import { connectBlueskyAction, disconnectAccountAction, setPinterestBoardAction } from "./actions";
 
 export const metadata = { title: "Contas conectadas" };
@@ -140,9 +141,14 @@ export default async function ContasPage({ searchParams }: PageProps<"/app/conta
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{a.name}</p>
                 <p className="flex items-center gap-1.5 text-sm text-black/60">
-                  <span className="size-2 rounded-full bg-[#1E9E5A]" aria-hidden />
+                  <span className={`size-2 rounded-full ${a.needsReconnect ? "bg-amber-500" : "bg-[#1E9E5A]"}`} aria-hidden />
                   {PLATFORM_LABEL[a.platform]}{a.subtitle ? ` · ${a.subtitle}` : ""}
                 </p>
+                {a.needsReconnect && (
+                  <p className="mt-1 text-sm text-amber-800">
+                    A conexão expirou. {a.platform === "BLUESKY" ? "Conecte o Bluesky de novo no formulário acima com uma senha de app." : "Clique em Reconectar para voltar a publicar."}
+                  </p>
+                )}
                 {a.platform === "PINTEREST" && (
                   <form action={setPinterestBoardAction} className="mt-2 flex flex-wrap items-center gap-2 text-sm">
                     <input type="hidden" name="id" value={a.id} />
@@ -164,6 +170,12 @@ export default async function ContasPage({ searchParams }: PageProps<"/app/conta
                   </form>
                 )}
               </div>
+              {a.needsReconnect && a.platform !== "BLUESKY" && (
+                // Link normal (não prefetch): a rota redireciona para o login da rede.
+                <a href={reconnectHref(a.platform, a.companyId)} className="cta inline-flex items-center rounded-xl bg-brand px-3.5 py-2 text-sm font-semibold text-white hover:bg-brand-dark">
+                  Reconectar
+                </a>
+              )}
               <form action={disconnectAccountAction}>
                 <input type="hidden" name="id" value={a.id} />
                 <button className="inline-flex items-center gap-1.5 rounded-xl border border-black/15 px-3.5 py-2 text-sm hover:border-red-600 hover:text-red-600">

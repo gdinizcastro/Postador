@@ -276,6 +276,9 @@ model SocialAccount {
   // Destino dentro da conta escolhido pelo usuário (Pinterest: id e nome da pasta/board).
   destinationId   String?
   destinationName String?
+  // A rede recusou o token (expirado, revogado ou de outro app): a pessoa precisa reconectar.
+  // Volta a false quando a conta é conectada de novo.
+  needsReconnect Boolean      @default(false)
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   targets        PostTarget[]
