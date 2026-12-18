@@ -2,7 +2,7 @@
 
 import { AiError, generateCaption, type CaptionRequest, type CaptionResult, TONES, type Tone } from "@/lib/ai-captions";
 import { LimitError } from "@/lib/limits";
-import { requireWorkspace } from "@/lib/session";
+import { permissionError, requireWorkspace } from "@/lib/session";
 import type { AiCaptionMode, Platform } from "@/generated/prisma/enums";
 import { ACTIVE_PLATFORMS } from "@/lib/features";
 
@@ -21,7 +21,10 @@ export async function captionAiAction(input: {
   caption?: string;
   platforms: string[];
 }): Promise<CaptionAiState> {
-  const { user, workspace } = await requireWorkspace();
+  const ctx = await requireWorkspace();
+  const { user, workspace } = ctx;
+  const denied = permissionError(ctx, "publish");
+  if (denied) return { ok: false, error: denied };
   if (!MODES.includes(input.mode as AiCaptionMode)) return { ok: false, error: "Pedido inválido." };
   const req: CaptionRequest = {
     mode: input.mode as AiCaptionMode,

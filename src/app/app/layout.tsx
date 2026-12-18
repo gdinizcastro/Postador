@@ -6,17 +6,22 @@ import { SignOutButton } from "@/components/SignOutButton";
 import { UpgradeBanner } from "@/components/UpgradeBanner";
 import { IconPlane } from "@/components/site/icons";
 import { limitsOf } from "@/lib/plans";
-import { listCompanies } from "@/lib/companies";
+import { WorkspaceSwitcher } from "@/components/WorkspaceSwitcher";
+import { db } from "@/lib/db";
+import { can, ROLE_LABEL } from "@/lib/team-shared";
 import { countOpenPosts } from "@/lib/limits";
-import { getActiveCompany, getImpersonator, requireWorkspace } from "@/lib/session";
+import { companyWhere, getActiveCompany, getImpersonator, requireWorkspace } from "@/lib/session";
 import { stopImpersonatingAction } from "./impersonation-actions";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const { user, workspace } = await requireWorkspace();
+  const ctx = await requireWorkspace();
+  const { user, workspace, role, workspaces } = ctx;
   const plan = limitsOf(workspace);
+  // Conectar IA (MCP) só para dono/admin: ele mexe em todas as empresas.
+  const hide = can(role, "companies") ? [] : ["/app/mcp"];
   const [companies, active, open, impersonator] = await Promise.all([
-    listCompanies(workspace.id),
-    getActiveCompany(workspace.id),
+    db.company.findMany({ where: companyWhere(ctx), orderBy: { createdAt: "asc" }, select: { id: true, name: true } }),
+    getActiveCompany(ctx),
     plan.maxScheduledAtOnce > 0 && Number.isFinite(plan.maxScheduledAtOnce) ? countOpenPosts(workspace.id) : Promise.resolve(null),
     getImpersonator(),
   ]);
@@ -31,12 +36,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <div className="md:hidden"><SignOutButton onDark /></div>
           </div>
           <div className="px-1">
+            <WorkspaceSwitcher workspaces={workspaces.map((w) => ({ ...w, role: ROLE_LABEL[w.role] }))} activeId={workspace.id} />
+          </div>
+          <div className="px-1">
             <CompanySwitcher companies={companies.map((c) => ({ id: c.id, name: c.name }))} activeId={active?.id ?? null} />
           </div>
-          <Link href="/app/publicacoes/nova" className="cta mx-1 flex items-center justify-center gap-2 rounded-xl bg-brand py-3 font-bold text-white hover:bg-brand-dark">
-            <IconPlane /> Nova publicação
-          </Link>
-          <AppNav />
+          {can(role, "publish") && (
+            <Link href="/app/publicacoes/nova" className="cta mx-1 flex items-center justify-center gap-2 rounded-xl bg-brand py-3 font-bold text-white hover:bg-brand-dark">
+              <IconPlane /> Nova publicação
+            </Link>
+          )}
+          <AppNav hide={hide} />
           <div className="mt-auto hidden flex-col gap-3 md:flex">
             {open !== null && (
               <Link href="/app/plano" className="rounded-xl bg-night-2 p-3.5 text-[13px] text-white/70 hover:bg-white/10">

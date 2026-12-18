@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { LimitError } from "@/lib/limits";
 import { cancelPost, createPost, PostError, reschedulePost, retryPost } from "@/lib/posts";
-import { requireWorkspace } from "@/lib/session";
+import { canSeePost, findVisibleCompany, permissionError, requireWorkspace } from "@/lib/session";
 import type { MetaFormat, TikTokOptions } from "@/lib/social/types";
 
 const friendly = (e: unknown) => (e instanceof PostError || e instanceof LimitError ? e.message : null);
@@ -23,7 +23,11 @@ export async function createPostAction(input: {
   tiktok?: TikTokOptions;
   formats?: Partial<Record<"FACEBOOK" | "INSTAGRAM", MetaFormat>>;
 }): Promise<CreateState> {
-  const { user, workspace } = await requireWorkspace();
+  const ctx = await requireWorkspace();
+  const { user, workspace } = ctx;
+  const denied = permissionError(ctx, "publish");
+  if (denied) return { error: denied };
+  if (!(await findVisibleCompany(ctx, input.companyId))) return { error: "Empresa não encontrada." };
   try {
     await createPost(workspace.id, {
       companyId: input.companyId,
@@ -51,10 +55,11 @@ export async function createPostAction(input: {
 async function run(form: FormData, fn: (workspaceId: string) => Promise<void>) {
   const back = String(form.get("back") || "/app/publicacoes");
   const safeBack = /^\/app\/(publicacoes|calendario)(\?|\/|$)/.test(back) ? back : "/app/publicacoes";
-  const { workspace } = await requireWorkspace();
-  let error: string | null = null;
+  const ctx = await requireWorkspace();
+  let error: string | null = permissionError(ctx, "publish");
   try {
-    await fn(workspace.id);
+    if (!error && !(await canSeePost(ctx, String(form.get("postId"))))) error = "Publicação não encontrada.";
+    if (!error) await fn(ctx.workspace.id);
   } catch (e) {
     error = friendly(e) ?? (e as Error).message;
   }

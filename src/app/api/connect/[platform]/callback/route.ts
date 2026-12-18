@@ -4,7 +4,7 @@ import { withQuery } from "@/lib/action-result";
 import { connectDiscoveredAccounts } from "@/lib/companies";
 import { consumeOAuthState } from "@/lib/oauth-state";
 import { getProvider } from "@/lib/social/providers";
-import { requireWorkspace, setActiveCompanyCookie } from "@/lib/session";
+import { requirePermission, setActiveCompanyCookie } from "@/lib/session";
 
 // Retorno do OAuth: troca o código por tokens e salva as contas na empresa que
 // estava ativa quando a conexão começou (guardada no cookie de estado).
@@ -15,7 +15,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/connect/[pla
   const back = (params: Record<string, string | null>) => redirect(withQuery("/app/contas", params));
 
   if (!provider) back({ erro: "Rede desconhecida." });
-  const { workspace } = await requireWorkspace();
+  const { workspace } = await requirePermission("companies", "/app/contas");
   const st = await consumeOAuthState(q.get("state"));
   if (!st) back({ erro: "A conexão expirou ou não é válida. Tente de novo." });
   if (q.get("error")) back({ erro: `${provider!.label}: autorização cancelada.` });

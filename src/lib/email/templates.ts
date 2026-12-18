@@ -165,3 +165,17 @@ export function problemReportEmail(r: { name?: string | null; email: string; pla
     replyTo: r.email,
   };
 }
+
+// Convite para a equipe de uma conta (plano Agência).
+export function teamInviteEmail(inviter: string, workspaceName: string, roleLabel: string, url: string, expiresAt: Date) {
+  return {
+    subject: `${inviter} convidou você para a equipe no Postador`,
+    ...layout("Você foi convidado para uma equipe", [
+      { p: "Olá!" },
+      { p: `<strong>${esc(inviter)}</strong> convidou você para fazer parte da equipe <strong>${esc(workspaceName)}</strong> no Postador, como <strong>${esc(roleLabel)}</strong>.` },
+      { p: "Com o Postador, a equipe agenda e publica posts em todas as redes de um lugar só. Se ainda não tem conta, crie uma com este mesmo e-mail (leva 1 minuto)." },
+      { button: { label: "Aceitar o convite", url } },
+      { p: `O convite vale até ${fmtDate(expiresAt)}. Se você não esperava este e-mail, pode ignorar.` },
+    ]),
+  };
+}

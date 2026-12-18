@@ -3,6 +3,8 @@
 import { db } from "../db";
 import { env } from "../env";
 import { PLAN_SELECT, isActivePlan, limitsOf, type PlanState } from "../plans";
+import { can } from "../team-shared";
+import { effectiveRole } from "../session-role";
 
 export const MCP_UPGRADE_MESSAGE =
   "O servidor MCP faz parte dos planos Pro + IA e Agência. Veja os planos em https://postador.site/app/plano.";
@@ -17,13 +19,15 @@ export function mcpAllowed(ws: PlanState, email: string | null | undefined) {
 
 export type McpContext = { userId: string; workspaceId: string; allowed: boolean };
 
-// Workspace do usuário (o primeiro, como no painel) e se o plano dá direito ao MCP.
-export async function mcpContextFor(userId: string): Promise<McpContext | null> {
+// Workspace do usuário e se o plano dá direito ao MCP. Sem workspaceId (OAuth), usa a conta própria da
+// pessoa (onde é dona), ou a primeira. Na equipe de uma agência, só dono e administrador usam o MCP.
+export async function mcpContextFor(userId: string, workspaceId?: string): Promise<McpContext | null> {
   const m = await db.membership.findFirst({
-    where: { userId },
+    where: { userId, ...(workspaceId ? { workspaceId } : {}) },
     include: { workspace: { select: { id: true, ...PLAN_SELECT } }, user: { select: { email: true, banned: true } } },
-    orderBy: { createdAt: "asc" },
+    orderBy: [{ role: "asc" }, { createdAt: "asc" }],
   });
   if (!m || m.user.banned) return null;
-  return { userId, workspaceId: m.workspace.id, allowed: mcpAllowed(m.workspace, m.user.email) };
+  const roleOk = can(effectiveRole(m.role, m.workspace), "companies");
+  return { userId, workspaceId: m.workspace.id, allowed: roleOk && mcpAllowed(m.workspace, m.user.email) };
 }

@@ -5,27 +5,28 @@ import { db } from "@/lib/db";
 import { aiConfigured, aiUsageThisMonth } from "@/lib/ai-captions";
 import { ACTIVE_PLATFORMS } from "@/lib/features";
 import { limitsOf } from "@/lib/plans";
-import { getActiveCompany, requireWorkspace } from "@/lib/session";
+import { companyWhere, getActiveCompany, requirePermission } from "@/lib/session";
 
 export const metadata = { title: "Nova publicação" };
 
 export default async function NovaPublicacaoPage({ searchParams }: PageProps<"/app/publicacoes/nova">) {
-  const { workspace } = await requireWorkspace();
+  const ctx = await requirePermission("publish", "/app/publicacoes");
+  const { workspace } = ctx;
   const sp = await searchParams;
   const empresa = sp.empresa;
   // Vindo do calendário (?data=2026-12-20): já sugere um horário naquele dia.
   const initialScheduledAt = suggestedTimeForDay(sp.data)?.toISOString();
-  const active = await getActiveCompany(workspace.id);
+  const active = await getActiveCompany(ctx);
   // Vindo do mural (?ideia=...): a ideia vira o rascunho da legenda, na empresa dela.
   const idea = typeof sp.ideia === "string"
-    ? await db.idea.findFirst({ where: { id: sp.ideia, company: { workspaceId: workspace.id } }, select: { text: true, companyId: true } })
+    ? await db.idea.findFirst({ where: { id: sp.ideia, company: companyWhere(ctx) }, select: { text: true, companyId: true } })
     : null;
   // Vindo do estúdio de IA (?midia=...): a imagem ou o vídeo criado já entra no post.
   const media = typeof sp.midia === "string"
     ? await db.media.findFirst({ where: { id: sp.midia, workspaceId: workspace.id, expiredAt: null }, select: { fileName: true, mime: true } })
     : null;
   const companies = await db.company.findMany({
-    where: { workspaceId: workspace.id },
+    where: companyWhere(ctx),
     orderBy: { name: "asc" },
     include: { accounts: { where: { platform: { in: ACTIVE_PLATFORMS } }, select: { id: true, platform: true, name: true, subtitle: true }, orderBy: { platform: "asc" } } },
   });

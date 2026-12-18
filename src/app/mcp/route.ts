@@ -48,8 +48,8 @@ export async function POST(req: Request) {
   if (bearer?.startsWith(PERSONAL_TOKEN_PREFIX)) {
     const owner = await resolveMcpToken(bearer);
     if (!owner) return withCors(unauthorized("Token inválido ou apagado. Crie outro em https://postador.site/app/mcp."));
-    const ctx = await mcpContextFor(owner.userId);
-    return withCors(await serve(req, ctx && { ...ctx, workspaceId: owner.workspaceId }, `token:${owner.tokenId}`));
+    const ctx = await mcpContextFor(owner.userId, owner.workspaceId);
+    return withCors(await serve(req, ctx, `token:${owner.tokenId}`));
   }
   return withCors(await viaOAuth(req));
 }

@@ -14,13 +14,15 @@ const INTERACTIVE = "button, a, input, textarea, select, summary, label, details
 
 // Mural com arrastar e soltar: com o mouse, arraste o post-it de qualquer ponto; no celular, pela
 // alça ⠿ no topo (o resto do post-it continua rolando a página). As setas seguem funcionando.
-export function IdeaBoard({ ideas }: { ideas: Idea[] }) {
+// readOnly: Leitor da equipe só vê o mural (sem arrastar, editar nem apagar).
+export function IdeaBoard({ ideas, readOnly = false }: { ideas: Idea[]; readOnly?: boolean }) {
   const [list, setList] = useState(ideas);
   const [dragId, setDragId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const start = useRef<{ id: string; x: number; y: number; moved: boolean; before: string[] } | null>(null);
 
   function onPointerDown(e: React.PointerEvent<HTMLLIElement>, id: string) {
+    if (readOnly) return;
     const target = e.target as HTMLElement;
     const onHandle = !!target.closest("[data-drag-handle]");
     if (e.button !== 0) return;
@@ -72,7 +74,7 @@ export function IdeaBoard({ ideas }: { ideas: Idea[] }) {
 
   return (
     <>
-      <p className="mt-6 text-xs text-black/50">Arraste os post-its para mudar a ordem (no celular, pela alça ⠿ no topo).</p>
+      {!readOnly && <p className="mt-6 text-xs text-black/50">Arraste os post-its para mudar a ordem (no celular, pela alça ⠿ no topo).</p>}
       {error && <p role="alert" className="mt-2 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {list.map((idea, i) => {
@@ -84,11 +86,11 @@ export function IdeaBoard({ ideas }: { ideas: Idea[] }) {
               onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
               className={`relative flex min-h-44 select-none flex-col rounded-md p-4 pt-6 transition-[transform,box-shadow] md:cursor-grab ${note.bg}
                 ${dragging ? "z-10 scale-105 cursor-grabbing shadow-[0_18px_40px_rgba(0,0,0,.25)] ring-2 ring-brand" : `shadow-[0_8px_18px_rgba(0,0,0,.12)] ${i % 2 ? "rotate-[0.6deg]" : "-rotate-[0.6deg]"}`}`}>
-              <span data-drag-handle aria-hidden title="Arrastar"
-                className="absolute inset-x-0 top-0 flex h-6 cursor-grab touch-none items-center justify-center text-sm leading-none text-black/30">⠿</span>
+              {!readOnly && <span data-drag-handle aria-hidden title="Arrastar"
+                className="absolute inset-x-0 top-0 flex h-6 cursor-grab touch-none items-center justify-center text-sm leading-none text-black/30">⠿</span>}
               <p className="flex-1 whitespace-pre-wrap break-words text-[15px] leading-snug text-ink">{idea.text}</p>
 
-              <details className="mt-3">
+              {!readOnly && <><details className="mt-3">
                 <summary className="cursor-pointer list-none text-xs font-semibold text-black/55 hover:text-black">Editar</summary>
                 <form action={updateIdeaAction} className="mt-2 flex flex-col gap-2">
                   <input type="hidden" name="id" value={idea.id} />
@@ -117,7 +119,7 @@ export function IdeaBoard({ ideas }: { ideas: Idea[] }) {
                   <input type="hidden" name="id" value={idea.id} />
                   <button title="Apagar" aria-label="Apagar ideia" className={`${iconBtn} hover:text-red-600`}><IconTrash /></button>
                 </form>
-              </div>
+              </div></>}
             </li>
           );
         })}

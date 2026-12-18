@@ -6,7 +6,8 @@ import { calendarRange, dayKeyOf, isDayKey, listCalendarEvents, rangeTitle, type
 import { db } from "@/lib/db";
 import { CompanyFilter, PlatformFilter } from "@/components/Filters";
 import { IconList, IconPlane } from "@/components/site/icons";
-import { getActiveCompany, requireWorkspace } from "@/lib/session";
+import { companyWhere, getActiveCompany, requireWorkspace } from "@/lib/session";
+import { can } from "@/lib/team-shared";
 import { ACTIVE_PLATFORMS } from "@/lib/features";
 
 export const metadata = { title: "Calendário" };
@@ -16,7 +17,7 @@ const pill = (on: boolean) =>
   `rounded-full px-3 py-1 text-sm ${on ? "bg-ink text-white" : "border border-black/15 hover:border-brand hover:text-brand"}`;
 
 export default async function CalendarioPage({ searchParams }: PageProps<"/app/calendario">) {
-  const { workspace } = await requireWorkspace();
+  const ctx = await requireWorkspace();
   const sp = await searchParams;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
@@ -27,14 +28,16 @@ export default async function CalendarioPage({ searchParams }: PageProps<"/app/c
   const range = calendarRange(view, anchor);
 
   // Mesmo comportamento do painel de publicações: sem filtro, usa a empresa do seletor do topo.
-  const companyParam = one(sp.empresa) || (await getActiveCompany(workspace.id))?.id;
+  const companyParam = one(sp.empresa) || (await getActiveCompany(ctx))?.id;
   const platform = PLATFORMS.find((p) => p === one(sp.rede));
-  const companies = await db.company.findMany({ where: { workspaceId: workspace.id }, orderBy: { name: "asc" } });
+  const companies = await db.company.findMany({ where: companyWhere(ctx), orderBy: { name: "asc" } });
   const company = companies.find((c) => c.id === companyParam);
 
-  const events = await listCalendarEvents(workspace.id, {
+  // Leitor não arrasta posts no calendário.
+  const readOnly = !can(ctx.role, "publish");
+  const events = (await listCalendarEvents(companyWhere(ctx), {
     from: range.from, to: range.to, companyId: company?.id, platform,
-  });
+  })).map((e) => (readOnly ? { ...e, canReschedule: false } : e));
 
   const href = (over: Record<string, string | undefined>) => {
     const p = new URLSearchParams();

@@ -8,8 +8,9 @@ import {
 } from "@/lib/ai-studio";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
-import { TIERS, TRIAL_DAYS } from "@/lib/plans";
+import { TIERS, TRIAL_DAYS, TRIALS, tierOf } from "@/lib/plans";
 import { requireWorkspace } from "@/lib/session";
+import { can, permissionMessage } from "@/lib/team-shared";
 import type { AiCreationKind } from "@/generated/prisma/enums";
 import { createImageAction, deleteCreationAction, requestAnalysisAction, requestVideoAction } from "./actions";
 
@@ -26,7 +27,9 @@ const label = "block text-sm font-medium";
 
 export default async function EstudioPage({ searchParams }: PageProps<"/app/ia">) {
   const q = await searchParams;
-  const { workspace } = await requireWorkspace();
+  const { workspace, role } = await requireWorkspace();
+  const readOnly = !can(role, "publish");
+  const current = tierOf(workspace);
   const tab = TABS.find((t) => t.aba === q.aba) ?? TABS[0];
   const usage = await studioUsage(workspace.id);
   const u = usage[tab.kind];
@@ -48,6 +51,14 @@ export default async function EstudioPage({ searchParams }: PageProps<"/app/ia">
       <h1 className="text-2xl font-black tracking-tight">Estúdio de IA</h1>
       <p className="mt-1 text-black/60">Crie imagens e vídeos curtos para os seus posts e entenda o que a concorrência está fazendo.</p>
       <Flash ok={q.ok} erro={q.erro} />
+      {workspace.plan === "TRIAL" && current && (
+        // Pedido do Gustavo (18/12): deixar claro que a IA tem menos usos por ser teste.
+        <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+          <strong>IA reduzida no teste grátis.</strong> Por ser um período de teste, você tem {TRIALS[current].aiImagesPerMonth} imagens,
+          {" "}{TRIALS[current].aiVideosPerMonth} vídeos e {TRIALS[current].aiAnalysesPerMonth} análises. No {TIERS[current].label} pago são
+          {" "}{TIERS[current].aiImagesPerMonth} imagens, {TIERS[current].aiVideosPerMonth} vídeos e {TIERS[current].aiAnalysesPerMonth} análises por mês.
+        </p>
+      )}
 
       <div className="mt-5 flex flex-wrap gap-2" role="tablist">
         {TABS.map((t) => (
@@ -75,6 +86,8 @@ export default async function EstudioPage({ searchParams }: PageProps<"/app/ia">
                 <Link href="/app/plano" className="cta mt-4 block rounded-xl bg-brand py-3 text-center font-bold text-white hover:bg-brand-dark">Ver o {TIERS.PRO_AI.label}</Link>
               )}
             </div>
+          ) : readOnly ? (
+            <p className="text-sm text-black/60">{permissionMessage("publish")}</p>
           ) : !configured ? (
             <p className="text-sm text-black/60">Esta função está sendo ativada. Volte em breve.</p>
           ) : tab.kind === "IMAGE" ? (
@@ -146,7 +159,7 @@ export default async function EstudioPage({ searchParams }: PageProps<"/app/ia">
                     {c.status === "DONE" && c.result && <SimpleMarkdown text={c.result} />}
                     {c.status === "PROCESSING" && <p className="text-sm text-black/60">Pesquisando e escrevendo a análise…</p>}
                     {c.status === "FAILED" && <p className="text-sm text-red-700">{c.error}</p>}
-                    {c.status !== "PROCESSING" && <DeleteButton id={c.id} aba={tab.aba} />}
+                    {!readOnly && c.status !== "PROCESSING" && <DeleteButton id={c.id} aba={tab.aba} />}
                   </div>
                 </details>
               ))}
@@ -177,7 +190,7 @@ export default async function EstudioPage({ searchParams }: PageProps<"/app/ia">
                           <a href={`/media/${c.media.fileName}`} download className="rounded-xl border border-black/15 px-3 py-2 text-sm font-semibold hover:border-brand hover:text-brand">Baixar</a>
                         </>
                       )}
-                      {c.status !== "PROCESSING" && <DeleteButton id={c.id} aba={tab.aba} />}
+                      {!readOnly && c.status !== "PROCESSING" && <DeleteButton id={c.id} aba={tab.aba} />}
                     </div>
                   </div>
                 </article>
