@@ -20,7 +20,9 @@ export function pageMetadata({ title, description, path, fullTitle, languages, l
 }): Metadata {
   const ogTitle = fullTitle ?? (title ? `${title} · ${SITE_NAME}` : undefined);
   return {
-    ...(title ? { title } : {}),
+    // fullTitle vira o título da aba inteiro (sem o "· Postador.site" do modelo); sem ele, a página
+    // herdaria o título da home em português.
+    ...(fullTitle ? { title: { absolute: fullTitle } } : title ? { title } : {}),
     description,
     alternates: { canonical: path, ...(languages ? { languages } : {}) },
     openGraph: { type: "website", locale, siteName: SITE_NAME, url: path, description, images: [OG_IMAGE], ...(ogTitle ? { title: ogTitle } : {}) },
