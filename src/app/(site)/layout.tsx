@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Logo, AppIcon } from "@/components/Logo";
 import { FeaturesMenu } from "@/components/site/FeaturesMenu";
+import { LanguageSwitcher } from "@/components/site/LanguageSwitcher";
 import { FEATURES, featureHref } from "@/components/site/features/catalog";
 import { PlatformGlyph } from "@/components/PlatformIcon";
 import { BRAND_LINKS } from "@/lib/brand-links";
@@ -22,6 +23,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
             <Link href="/#como-funciona" className="hidden text-white/75 hover:text-white md:inline">Como funciona</Link>
             <Link href="/precos" className="text-white/75 hover:text-white">Planos</Link>
             <Link href="/precos#duvidas" className="hidden text-white/75 hover:text-white md:inline">Dúvidas</Link>
+            <LanguageSwitcher current="pt" />
             <Link href="/entrar" className="font-semibold text-white">Entrar</Link>
             <Link href="/cadastrar" className="cta rounded-xl bg-brand px-5 py-3 font-extrabold tracking-wide text-white hover:bg-brand-dark">TESTE GRÁTIS</Link>
           </nav>
@@ -43,7 +45,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
             <Link href="/termos" className="hover:text-white">Termos de Serviço</Link>
             <Link href="/privacidade" className="hover:text-white">Privacidade</Link>
             <Link href="/exclusao-de-dados" className="hover:text-white">Exclusão de dados</Link>
-            <Link href="/en" hrefLang="en" lang="en" className="hover:text-white">English</Link>
+            <Link href="/?lang=en" prefetch={false} hrefLang="en" lang="en" className="hover:text-white">English</Link>
           </nav>
           {BRAND_LINKS.length > 0 && (
             <ul className="flex w-full items-center gap-3 md:w-auto">
