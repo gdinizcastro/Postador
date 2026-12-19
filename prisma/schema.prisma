@@ -817,3 +817,22 @@ model McpToken {
 
   @@index([userId])
 }
+
+// Lista de espera do site em inglês (/en): quem quer usar o Postador fora do Brasil, em dólar.
+// Serve para medir o interesse antes de construir o app em inglês e a cobrança pelo Stripe.
+model WaitlistEntry {
+  id           String   @id @default(cuid())
+  email        String   @unique // sempre em minúsculas
+  name         String?
+  country      String?
+  businessType String? // "solo", "small_business", "agency", "creator", "other"
+  brands       String? // quantas marcas cuida: "1", "2-5", "6-15", "16+"
+  networks     String[] // redes que usa (valores do enum Platform)
+  message      String?
+  locale       String   @default("en")
+  source       String? // de onde veio (utm_source / ref), quando houver
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([createdAt])
+}
