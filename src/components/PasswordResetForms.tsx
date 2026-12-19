@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { PasswordInput } from "@/components/PasswordInput";
 
 const input = "w-full rounded-lg border border-black/15 px-3 py-2 outline-none focus:border-brand";
 const button = "rounded-xl bg-brand font-semibold py-2.5 font-medium text-white hover:bg-brand-dark disabled:opacity-60";
@@ -77,8 +78,8 @@ export function ResetPasswordForm() {
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold">Criar nova senha</h1>
-      <label className="text-sm">Nova senha<input name="password" type="password" minLength={8} required className={input} /></label>
-      <label className="text-sm">Repita a nova senha<input name="confirm" type="password" minLength={8} required className={input} /></label>
+      <label className="text-sm">Nova senha<PasswordInput name="password" minLength={8} required autoComplete="new-password" className={input} /></label>
+      <label className="text-sm">Repita a nova senha<PasswordInput name="confirm" minLength={8} required autoComplete="new-password" className={input} /></label>
       {error && <p className="text-sm text-red-600">{error}</p>}
       <button disabled={loading} className={button}>{loading ? "Salvando…" : "Salvar nova senha"}</button>
     </form>

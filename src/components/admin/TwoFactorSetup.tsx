@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { finishTwoFactor, startTwoFactor, type SetupResult } from "@/app/admin/actions";
+import { PasswordInput } from "@/components/PasswordInput";
 
 const input = "w-full rounded-xl border border-black/15 px-4 py-2.5 outline-none focus:border-brand";
 
@@ -12,7 +13,7 @@ export function TwoFactorSetup() {
     return (
       <form action={start} className="mt-6 flex max-w-sm flex-col gap-3">
         <label className="text-sm font-medium">Sua senha do Postador
-          <input name="password" type="password" required autoComplete="current-password" className={`${input} mt-1`} />
+          <PasswordInput name="password" required autoComplete="current-password" className={input} wrapperClassName="mt-1" />
         </label>
         {state && !state.ok && <p className="text-sm text-red-600">{state.error}</p>}
         <button disabled={pending} className="rounded-xl bg-brand py-2.5 font-semibold text-white hover:bg-brand-dark disabled:opacity-60">
