@@ -1,3 +1,4 @@
+import { env } from "@/lib/env";
 import { AuthForm } from "@/components/AuthForm";
 import { formatBRL, TIERS } from "@/lib/plans";
 import { findPromo, promoPrice } from "@/lib/promo";
@@ -14,6 +15,8 @@ export const metadata = pageMetadata({
 // ?oferta=pro50 (página de anúncios): depois do cadastro, a oferta é ligada à conta e abre o checkout.
 // ?plano=pro-ia|agencia (página de preços): depois do cadastro, abre a tela para ligar o teste do plano.
 export default async function Page({ searchParams }: PageProps<"/cadastrar">) {
+  // Lido a cada pedido (o .env do servidor, não o do build).
+  const googleLogin = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
   const { oferta, plano, convite } = await searchParams;
   // ?convite=<token> (e-mail de convite da equipe): volta para aceitar o convite, com o e-mail já preenchido.
   const invite = typeof convite === "string" ? await findInvitation(convite) : null;
@@ -33,7 +36,7 @@ export default async function Page({ searchParams }: PageProps<"/cadastrar">) {
       {invite && (
         <p className="mb-5 rounded-2xl bg-brand-soft p-4 text-sm">Crie sua conta com <strong>{invite.email}</strong> para entrar na equipe <strong>{invite.workspace.name}</strong>.</p>
       )}
-      <AuthForm mode="cadastrar" next={next} defaultEmail={invite?.email} />
+      <AuthForm mode="cadastrar" next={next} defaultEmail={invite?.email} google={googleLogin} />
     </>
   );
 }

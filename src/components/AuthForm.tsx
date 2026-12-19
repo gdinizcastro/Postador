@@ -23,7 +23,8 @@ const oauthQuery = () =>
 const input = "w-full rounded-lg border border-black/15 px-3 py-2 outline-none focus:border-brand";
 
 // defaultEmail: e-mail já preenchido (convite da equipe).
-export function AuthForm({ mode, next = "/app", defaultEmail }: { mode: "entrar" | "cadastrar"; next?: string; defaultEmail?: string }) {
+// google: login com Google configurado no servidor (GOOGLE_CLIENT_ID/SECRET). Sem isso o botão não aparece.
+export function AuthForm({ mode, next = "/app", defaultEmail, google = false }: { mode: "entrar" | "cadastrar"; next?: string; defaultEmail?: string; google?: boolean }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -46,6 +47,17 @@ export function AuthForm({ mode, next = "/app", defaultEmail }: { mode: "entrar"
     if (followOAuth(res.data)) return;
     router.push(next);
     router.refresh();
+  }
+
+  // Antes o erro era ignorado e o clique parecia não fazer nada.
+  async function onGoogle() {
+    setError(null);
+    setLoading(true);
+    const res = await authClient.signIn.social({ provider: "google", callbackURL: next });
+    if (res.error) {
+      setLoading(false);
+      setError("Não foi possível entrar com o Google agora. Use e-mail e senha ou tente mais tarde.");
+    }
   }
 
   if (needsCode)
@@ -96,10 +108,12 @@ export function AuthForm({ mode, next = "/app", defaultEmail }: { mode: "entrar"
       <button disabled={loading} className="rounded-xl bg-brand font-semibold py-2.5 font-medium text-white hover:bg-brand-dark disabled:opacity-60">
         {loading ? "Aguarde…" : mode === "cadastrar" ? "Começar teste grátis" : "Entrar"}
       </button>
-      <button type="button" onClick={() => authClient.signIn.social({ provider: "google", callbackURL: next })}
-        className="rounded-full border border-black/15 py-2.5 text-sm font-medium">
-        Continuar com Google
-      </button>
+      {google && (
+        <button type="button" onClick={onGoogle} disabled={loading}
+          className="rounded-full border border-black/15 py-2.5 text-sm font-medium hover:bg-black/5 disabled:opacity-60">
+          Continuar com Google
+        </button>
+      )}
       <p className="text-center text-sm text-black/60">
         {mode === "cadastrar"
           ? <>Já tem conta? <Link href={oq ? `/entrar${oq}` : next === "/app" ? "/entrar" : `/entrar?proximo=${encodeURIComponent(next)}`} className="text-brand">Entrar</Link></>
