@@ -2,10 +2,13 @@ import Link from "next/link";
 import { Logo, AppIcon } from "@/components/Logo";
 
 // Site em inglês (por enquanto só a página de lista de espera). O <html> do app é pt-BR,
-// por isso marcamos o idioma aqui; o hreflang da página liga /en e / para o Google.
+// por isso marcamos o idioma aqui (e trocamos o lang do <html> por script); o hreflang da página liga /en e / para o Google.
 export default function EnglishLayout({ children }: { children: React.ReactNode }) {
   return (
     <div lang="en" className="flex flex-1 flex-col">
+      {/* O <html lang> vem do layout raiz (pt-BR, estático para o site todo); aqui trocamos para "en"
+          logo no carregamento, antes de tudo, para o Google e leitores de tela lerem a página como inglês. */}
+      <script dangerouslySetInnerHTML={{ __html: 'document.documentElement.lang="en"' }} />
       <div className="bg-brand px-4 py-2 text-center text-sm font-medium text-white">
         Postador is coming to English speakers.{" "}
         <a href="#waitlist" className="font-bold underline underline-offset-2">Get early access</a>
