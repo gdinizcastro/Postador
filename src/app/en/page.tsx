@@ -1,6 +1,6 @@
 import { HeroAnimation, type HeroText } from "@/components/site/HeroAnimation";
 import { WaitlistForm } from "@/components/site/WaitlistForm";
-import { IconBuilding, IconCalendar, IconCheck, IconClock, IconLayers, IconShield, IconSparkle } from "@/components/site/icons";
+import { IconBuilding, IconCalendar, IconCheck, IconClock, IconImage, IconLayers, IconShield, IconSparkle } from "@/components/site/icons";
 import { ACTIVE_PLATFORMS } from "@/lib/features";
 import { PLATFORM_LABEL } from "@/lib/format";
 import { HOME_LANGUAGES, pageMetadata } from "@/lib/seo";
@@ -33,6 +33,7 @@ const FEATURES = [
   { t: "Plan weeks ahead", d: "Fill your calendar for the week or the month. Posts go out on time, even on weekends and holidays.", Icon: IconCalendar, color: "#E8590C", bg: "#FFF3EB" },
   { t: "All your brands in one place", d: "Keep each business or client in its own space, with its own accounts, and switch between them in one click.", Icon: IconBuilding, color: "#14915A", bg: "#ECF9F2" },
   { t: "AI that writes with you", d: "Get caption and hashtag ideas, create images and short videos, and turn competitor research into post ideas.", Icon: IconSparkle, color: "#7A5AF8", bg: "#F4F1FF" },
+  { t: "Design in Canva, post from here", d: "Open your post's photo in Canva, finish the design, and come back: the image lands in the post with your caption and networks still there. Coming soon.", Icon: IconImage, color: "#0A8F98", bg: "#E6F8F9" },
   { t: "Native posts, not reshares", d: "Facebook and Instagram are published separately, as real native posts, instead of one network sharing to the other.", Icon: IconLayers, color: "#D6246E", bg: "#FDEEF4" },
   { t: "Safe by design", d: "We never see your social media passwords. Accounts connect through each network's official login, and you can disconnect anytime.", Icon: IconShield, color: "#1F2328", bg: "#F1F2F4" },
 ];
@@ -92,8 +93,8 @@ export default function EnglishHome() {
           <p className="text-center text-sm font-extrabold tracking-[.12em] text-brand">FEATURES</p>
           <h2 className="mx-auto mt-3 max-w-3xl text-center text-4xl font-black leading-tight tracking-tight md:text-5xl">Spend less time posting and more time running your business.</h2>
           <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURES.map(({ t, d, Icon, color, bg }) => (
-              <div key={t} className="lift rounded-3xl p-8" style={{ background: bg }}>
+            {FEATURES.map(({ t, d, Icon, color, bg }, i) => (
+              <div key={t} className={`lift rounded-3xl p-8 ${i === FEATURES.length - 1 && FEATURES.length % 3 === 1 ? "lg:col-start-2" : ""}`} style={{ background: bg }}>
                 <span className="flex size-14 items-center justify-center rounded-2xl text-white" style={{ background: color }}><Icon className="size-7" /></span>
                 <h3 className="mt-5 text-xl font-extrabold">{t}</h3>
                 <p className="mt-2.5 leading-relaxed text-black/70">{d}</p>

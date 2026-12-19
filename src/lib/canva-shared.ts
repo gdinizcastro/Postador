@@ -18,3 +18,8 @@ export function fitCanvaSize(width: number, height: number) {
   const fit = (v: number) => Math.max(40, Math.min(8000, Math.floor(v * scale)));
   return { width: fit(width), height: fit(height) };
 }
+
+// O app do Canva só atende o público depois da revisão do Canva. Até lá o site anuncia "em breve".
+// Quando o Canva aprovar (e o teste real passar), mude para true: os textos do site perdem o "em breve".
+export const CANVA_LAUNCHED = false;
+export const CANVA_SOON_PT = CANVA_LAUNCHED ? "" : " (em breve)";
