@@ -26,7 +26,7 @@ export default function FuncionalidadesPage() {
       <section className="bg-white">
         <div className="mx-auto grid max-w-6xl gap-5 px-6 py-20 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map((f, i) => (
-            <Reveal key={f.slug} delay={(i % 3) * 100}>
+            <Reveal key={f.slug} delay={(i % 3) * 100} className={i === FEATURES.length - 1 && FEATURES.length % 3 === 1 ? "lg:col-start-2" : ""}>
               <Link href={featureHref(f.slug)} className="lift group flex h-full flex-col rounded-3xl p-8" style={{ background: f.bg }}>
                 <span className="flex size-14 items-center justify-center rounded-2xl text-white transition-transform group-hover:-rotate-6 group-hover:scale-110" style={{ background: f.color }}><f.Icon className="size-7" /></span>
                 <h2 className="mt-5 text-2xl font-extrabold">{f.label}</h2>

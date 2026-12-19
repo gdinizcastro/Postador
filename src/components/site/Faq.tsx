@@ -1,4 +1,5 @@
 import { APPROVAL_CHANNELS } from "@/lib/approvals-shared";
+import { CANVA_SOON_PT } from "@/lib/canva-shared";
 import { LEGAL } from "@/lib/legal";
 import { AGENCY_ENABLED, TIERS, TRIAL_DAYS } from "@/lib/plans";
 
@@ -23,7 +24,7 @@ const ITEMS = [
   },
   {
     q: "O que o Pro + IA tem a mais?",
-    a: `Um estúdio de IA dentro do Postador: crie imagens (${TIERS.PRO_AI.aiImagesPerMonth} por mês) e vídeos curtos de 8 segundos (${TIERS.PRO_AI.aiVideosPerMonth} por mês) a partir de uma descrição, e receba análises de concorrentes (${TIERS.PRO_AI.aiAnalysesPerMonth} por mês) com ideias de posts. Também libera até ${TIERS.PRO_AI.maxCompanies} empresas.`,
+    a: `Um estúdio de IA dentro do Postador: crie imagens (${TIERS.PRO_AI.aiImagesPerMonth} por mês) e vídeos curtos de 8 segundos (${TIERS.PRO_AI.aiVideosPerMonth} por mês) a partir de uma descrição, e receba análises de concorrentes (${TIERS.PRO_AI.aiAnalysesPerMonth} por mês) com ideias de posts. Também libera até ${TIERS.PRO_AI.maxCompanies} empresas e o botão Editar no Canva${CANVA_SOON_PT}: a foto do post abre no Canva e a arte pronta volta sozinha para o Postador.`,
   },
   ...(AGENCY_ENABLED
     ? [
