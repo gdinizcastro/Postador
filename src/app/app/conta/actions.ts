@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { withQuery } from "@/lib/action-result";
+import { disconnectCanva } from "@/lib/canva";
 import { env } from "@/lib/env";
 import { brevoEnabled, sendEmail } from "@/lib/email/brevo";
 import { problemReportEmail } from "@/lib/email/templates";
@@ -24,4 +25,11 @@ export async function reportProblem(form: FormData) {
     redirect(withQuery("/app/conta", { erro: `Não foi possível enviar agora. Escreva para ${env.EMAIL_FROM}.` }) + "#problema");
   }
   redirect(withQuery("/app/conta", { ok: "Recebemos sua mensagem. Vamos responder no seu e-mail." }));
+}
+
+// Desconecta a conta do Canva da pessoa (revoga o acesso no Canva e apaga os tokens).
+export async function disconnectCanvaAction() {
+  const { user } = await requireWorkspace();
+  await disconnectCanva(user.id);
+  redirect(withQuery("/app/conta", { ok: "Canva desconectado." }) + "#canva");
 }

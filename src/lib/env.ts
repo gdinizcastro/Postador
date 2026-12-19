@@ -58,6 +58,11 @@ const schema = z.object({
   // TikTok: video.list + user.info.stats (exige nova auditoria do app).
   INSIGHTS_TIKTOK: z.string().optional(),
 
+  // Canva (botão "Editar no Canva", Pro + IA e Agência): app da Canva Connect API em canva.com/developers.
+  // Sem as duas chaves, o botão não aparece.
+  CANVA_CLIENT_ID: z.string().optional(),
+  CANVA_CLIENT_SECRET: z.string().optional(),
+
   MERCADOPAGO_ACCESS_TOKEN: z.string().optional(),
   MERCADOPAGO_WEBHOOK_SECRET: z.string().optional(),
   // Public Key (mesma tela das credenciais): o formulário de cartão no site usa para gerar o token do cartão.

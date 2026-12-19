@@ -9,6 +9,8 @@ import { createPostAction } from "@/app/app/publicacoes/actions";
 import type { Platform } from "@/generated/prisma/enums";
 import { PLATFORM_LABEL } from "@/lib/format";
 import { PlatformIcon } from "@/components/PlatformIcon";
+import type { CanvaFormat } from "@/lib/canva-shared";
+import { CanvaButton, type CanvaInfo } from "./CanvaButton";
 import { CaptionAssistant, type AiInfo } from "./CaptionAssistant";
 import { LocalDateTimeInput } from "./LocalDateTimeInput";
 import { MediaPicker } from "./MediaPicker";
@@ -20,9 +22,10 @@ type Company = { id: string; name: string; accounts: { id: string; platform: Pla
 const input = "w-full rounded-lg border border-black/15 px-3 py-2 outline-none focus:border-brand";
 const ACCEPT = "image/jpeg,image/png,video/mp4,video/quicktime,video/webm";
 
-export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, initialCaption, initialMedia, maxUploadMB, ai }: {
+export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, initialCaption, initialMedia, maxUploadMB, ai, canva }: {
   companies: Company[]; initialCompanyId?: string; initialScheduledAt?: string; initialCaption?: string; maxUploadMB: number; ai: AiInfo;
-  initialMedia?: { url: string; mime: string; name: string }; // criação do estúdio de IA
+  initialMedia?: { url: string; mime: string; name: string }; // criação do estúdio de IA ou imagem que voltou do Canva
+  canva?: CanvaInfo; // sem isto (Canva não configurado no servidor), o botão não aparece
 }) {
   const [companyId, setCompanyId] = useState(companies.find((c) => c.id === initialCompanyId)?.id ?? companies[0].id);
   const company = companies.find((c) => c.id === companyId)!;
@@ -39,11 +42,14 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, i
   const [videoSec, setVideoSec] = useState<number | null>(null);
   const [imageSize, setImageSize] = useState<{ width: number; height: number } | null>(null);
   const [formats, setFormats] = useState<Partial<Record<"FACEBOOK" | "INSTAGRAM", MetaFormat>>>({});
+  // Rascunho do Canva a reabrir: só enquanto a foto do post for a que voltou do Canva.
+  const [canvaReopenId, setCanvaReopenId] = useState<string | null>(null);
 
   // Prévia do arquivo escolhido (e duração do vídeo, para conferir o limite do TikTok).
   function pickFile(f: File | null) {
     if (preview) URL.revokeObjectURL(preview);
     setFile(f);
+    setCanvaReopenId(null);
     setVideoSec(null);
     setImageSize(null);
     setPreview(f ? URL.createObjectURL(f) : null);
@@ -55,11 +61,63 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, i
     let cancelled = false;
     fetch(initialMedia.url)
       .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
-      .then((b) => { if (!cancelled) pickFile(new File([b], initialMedia.name, { type: initialMedia.mime })); })
-      .catch(() => { if (!cancelled) setError("Não foi possível carregar a criação do estúdio de IA. Baixe e escolha o arquivo."); });
+      .then((b) => {
+        if (cancelled) return;
+        pickFile(new File([b], initialMedia.name, { type: initialMedia.mime }));
+        if (canva?.reopen && canva.draftId) setCanvaReopenId(canva.draftId);
+      })
+      .catch(() => { if (!cancelled) setError(canva?.draftId ? "Não foi possível carregar a imagem do Canva. Tente de novo." : "Não foi possível carregar a criação do estúdio de IA. Baixe e escolha o arquivo."); });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- só ao abrir a página
   }, []);
+
+  // Volta do Canva: restaura as contas e os formatos escolhidos antes de ir (guardados no navegador).
+  useEffect(() => {
+    if (!canva?.draftId) return;
+    const key = `postador:canva:${canva.draftId}`;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(key) || "null") as
+        { selected?: string[]; overrides?: Record<string, string>; showOverrides?: boolean; formats?: typeof formats } | null;
+      if (!saved) return;
+      const ids = new Set(company.accounts.map((a) => a.id));
+      /* eslint-disable react-hooks/set-state-in-effect -- dados do navegador, só existem depois de montar */
+      setSelected((saved.selected ?? []).filter((id) => ids.has(id)));
+      setOverrides(saved.overrides ?? {});
+      setShowOverrides(!!saved.showOverrides);
+      setFormats(saved.formats ?? {});
+      /* eslint-enable react-hooks/set-state-in-effect */
+    } catch { /* rascunho ilegível: segue sem ele */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só ao abrir a página
+  }, []);
+
+  // "Editar no Canva": envia a foto (se ainda não está no servidor), guarda o rascunho e abre o Canva.
+  async function openCanva(format?: CanvaFormat) {
+    setError(null);
+    setBusy("Abrindo o Canva…");
+    try {
+      let mediaId: string | undefined;
+      if (file && !canvaReopenId) {
+        if (file.size > maxUploadMB * 1024 * 1024) throw new Error(`O arquivo passa do limite do seu plano (${maxUploadMB} MB).`);
+        const up = await fetch("/api/media", { method: "POST", headers: { "Content-Type": file.type }, body: file });
+        const media = await up.json().catch(() => ({ error: "Falha no envio do arquivo." }));
+        if (!up.ok) throw new Error(media.error || "Falha no envio do arquivo.");
+        mediaId = media.id;
+      }
+      const r = await fetch("/api/canva/editar", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ companyId, caption, mediaId, format, reopenId: canvaReopenId }),
+      });
+      const j = await r.json().catch(() => ({ error: "Não foi possível abrir o Canva. Tente de novo." }));
+      if (!r.ok || !j.url) throw new Error(j.error || "Não foi possível abrir o Canva. Tente de novo.");
+      try {
+        sessionStorage.setItem(`postador:canva:${j.draftId}`, JSON.stringify({ selected, overrides, showOverrides, formats }));
+      } catch { /* navegador sem armazenamento: só as contas não voltam marcadas */ }
+      window.location.href = j.url;
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(null);
+    }
+  }
 
   const chosen = company.accounts.filter((a) => selected.includes(a.id));
   // Menor limite de caracteres entre as redes escolhidas (o Bluesky conta emojis como 1, igual ao contador).
@@ -196,6 +254,7 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, i
       </fieldset>
 
       <MediaPicker accept={ACCEPT} maxUploadMB={maxUploadMB} file={file} preview={preview} onPick={pickFile} onVideoDuration={setVideoSec} onImageSize={setImageSize} />
+      {canva && <CanvaButton canva={canva} hasImage={!!file && !isVideo} isVideo={isVideo} busy={!!busy} onOpen={openCanva} />}
       {!isVideo && imageSize && chosenPlatforms.includes("INSTAGRAM") && instagramFrame(imageSize.width, imageSize.height) && (
         <p className="-mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
           O Instagram só aceita fotos entre 4:5 (em pé) e 1,91:1 (deitada). No Instagram, esta foto vai com bordas desfocadas para caber, sem cortar nada. Nas outras redes ela sai como está.

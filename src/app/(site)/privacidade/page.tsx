@@ -110,6 +110,7 @@ export default function Privacidade() {
         <li><strong>Brevo:</strong> envia os e-mails da conta (boas-vindas, recuperação de senha e avisos do plano) e guarda seu nome, e-mail e tipo de plano para isso.</li>
         <li><strong>Anthropic (Claude):</strong> quando você usa o assistente de legendas com IA, o texto que você escreve (descrição ou legenda) é enviado à API da Claude só para gerar a resposta. Não enviamos fotos, vídeos nem dados das suas contas nas redes.</li>
         <li><strong>fal.ai:</strong> quando você usa o estúdio de IA para criar imagens ou vídeos, a descrição que você escreve é enviada à API do fal.ai só para gerar a criação. Não enviamos dados das suas contas nas redes nem dados recebidos do YouTube.</li>
+        <li><strong>Canva:</strong> quando você usa o botão Editar no Canva, a foto da publicação é enviada à sua própria conta do Canva para você editar, e a imagem pronta volta para o Postador. A conexão com o Canva é autorizada por você, fica guardada de forma criptografada e pode ser desfeita em Meus dados.</li>
         <li><strong>Provedores de hospedagem e armazenamento</strong> (servidores onde o sistema e os arquivos ficam), só para guardar os dados para nós.</li>
         <li>Autoridades, quando exigido por lei ou ordem judicial.</li>
       </ul>

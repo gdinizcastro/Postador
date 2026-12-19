@@ -18,6 +18,7 @@ export type PlanLimits = {
   aiVideosPerMonth: number; // vídeos curtos (8 s) criados com IA por mês
   aiAnalysesPerMonth: number; // análises da concorrência por mês
   mcp: boolean; // servidor MCP (ChatGPT, Claude, n8n…)
+  canva: boolean; // botão "Editar no Canva" na nova publicação
   maxTeamMembers: number; // pessoas com acesso à conta, contando o dono (equipe só no Agência)
   approvals: boolean; // aprovação de posts pelo cliente (e-mail + WhatsApp), só no Agência
   platforms: Platform[];
@@ -38,6 +39,7 @@ const PRO: PlanLimits = {
   aiVideosPerMonth: 0,
   aiAnalysesPerMonth: 0,
   mcp: false,
+  canva: false,
   maxTeamMembers: 1,
   approvals: false,
   platforms: ALL_PLATFORMS.filter(isPlatformActive),
@@ -55,6 +57,7 @@ const PRO_AI: PlanLimits = {
   aiVideosPerMonth: 15,
   aiAnalysesPerMonth: 20,
   mcp: true,
+  canva: true,
 };
 
 // Agência (grade de 14/12/2026): para quem cuida das redes de vários clientes.
@@ -104,6 +107,7 @@ export const INACTIVE_LIMITS: PlanLimits = {
   aiVideosPerMonth: 0,
   aiAnalysesPerMonth: 0,
   mcp: false,
+  canva: false,
   maxTeamMembers: 1,
   approvals: false,
   platforms: [],

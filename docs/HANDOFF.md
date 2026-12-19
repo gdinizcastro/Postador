@@ -105,6 +105,7 @@ Próxima revisão Meta/Google (futura): comentários no painel e Insights comple
 - **Brevo:** ligado; listas de clientes em teste e pagantes (`BREVO_LIST_FREE_ID`, `BREVO_LIST_PAID_ID`); remetente `contato@postador.site`; IPs do VPS liberados para a chave de API.
 - **IA:** legendas/hashtags com `claude-haiku-5-5` (`AI_MODEL`), análise com Opus + web search; imagens FLUX 2 e vídeos Kling O3 Standard 8s via fal.ai (`FAL_KEY`). **fal.ai sem saldo**: Gustavo põe crédito e depois testa. A chave fal.ai atual foi colada num chat: **trocar por uma nova e revogar a antiga**. Teto geral opcional `AI_GLOBAL_MONTHLY_LIMIT`.
 - **OpenAI:** o Postador **não usa OpenAI**. Não há chave `OPENAI_*` no código nem no `.env.example`; toda a IA é Anthropic (`ANTHROPIC_API_KEY`) + fal.ai (`FAL_KEY`). O ChatGPT só aparece como cliente que pode se conectar ao servidor MCP, sem chave nossa.
+- **Canva** (Pro + IA e Agência): botão "Editar no Canva" / "Criar no Canva" na nova publicação, pela Canva Connect API (`src/lib/canva.ts`). A foto vai para a conta do Canva da pessoa, ela edita, volta pelo botão do Canva e a imagem exportada em JPEG entra no post (legenda, empresa e contas restauradas); "Editar no Canva" de novo reabre o mesmo design. Conexão e desconexão em Meus dados. Precisa de `CANVA_CLIENT_ID` e `CANVA_CLIENT_SECRET` no `.env` (sem eles o botão some). No app do Canva: redirect URL `https://postador.site/api/canva/callback`, Return navigation ligado com return URL `https://postador.site/api/canva/retorno`, escopos `asset:read asset:write design:content:read design:content:write design:meta:read profile:read`. Até a revisão do Canva aprovar, só funciona para quem é da equipe do app no Canva. O preenchimento automático de modelos (autofill) é só para Canva Enterprise e ficou de fora.
 - **Google Tag Manager** GTM-P23TPC8J em todas as páginas; sitemap e robots prontos.
 
 ## 7. Histórico resumido (PRs)
@@ -138,7 +139,8 @@ Próxima revisão Meta/Google (futura): comentários no painel e Insights comple
 7. **fal.ai:** pôr crédito, trocar a chave, testar imagem e vídeo.
 8. Testes reais: Pix, Pro + IA, anual, Reels/Stories, MCP com Claude/ChatGPT.
 9. Trocar os números fictícios da home pelos reais.
-10. Futuro: comentários no painel e Insights completos (2ª revisão Meta/Google; nova auditoria TikTok), LinkedIn, Canva (precisa aprovação), pacotes extras de IA, blog MDX, Tawk.to, upgrade do VPS ao chegar a 10 clientes pagantes, nome "GC Tecnologia" no MP.
+9b. **Canva:** criar o app na Canva Connect API (canva.com/developers), pôr `CANVA_CLIENT_ID/SECRET` no `.env` do VPS, testar com a conta do Postador e enviar para a revisão do Canva (pede conta de teste do Postador com Pro + IA para o revisor).
+10. Futuro: comentários no painel e Insights completos (2ª revisão Meta/Google; nova auditoria TikTok), LinkedIn, pacotes extras de IA, blog MDX, Tawk.to, upgrade do VPS ao chegar a 10 clientes pagantes, nome "GC Tecnologia" no MP.
 
 ## 10. Como retomar numa conta nova
 
