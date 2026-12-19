@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Flash } from "@/components/Flash";
 import { IconImage, IconSparkle, IconTrash, IconVideo } from "@/components/site/icons";
 import { AutoRefresh } from "@/components/studio/AutoRefresh";
+import { ImageLightbox } from "@/components/studio/ImageLightbox";
 import { PendingButton } from "@/components/studio/PendingButton";
 import { SimpleMarkdown } from "@/components/studio/SimpleMarkdown";
 import {
@@ -182,8 +183,7 @@ export default async function EstudioPage({ searchParams }: PageProps<"/app/ia">
                     {c.status === "DONE" && c.media && !c.media.expiredAt ? (
                       c.media.kind === "VIDEO"
                         ? <video src={`/media/${c.media.fileName}`} controls muted playsInline className="max-h-full max-w-full" />
-                        // eslint-disable-next-line @next/next/no-img-element
-                        : <img src={`/media/${c.media.fileName}`} alt={c.prompt} className="max-h-full max-w-full object-contain" />
+                        : <ImageLightbox src={`/media/${c.media.fileName}`} alt={c.prompt} downloadHref={`/media/${c.media.fileName}`} />
                     ) : (
                       <p className="p-6 text-center text-sm text-white/70">
                         {c.status === "PROCESSING" ? "Criando… pode levar alguns minutos." : c.status === "FAILED" ? c.error : "Arquivo expirado."}
