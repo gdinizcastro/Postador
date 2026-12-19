@@ -17,6 +17,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/termos", priority: 0.3, changeFrequency: "yearly" },
     { path: "/privacidade", priority: 0.3, changeFrequency: "yearly" },
     { path: "/exclusao-de-dados", priority: 0.2, changeFrequency: "yearly" },
+    { path: "/suporte", priority: 0.3, changeFrequency: "yearly" },
   ];
   return pages.map((p) => ({
     url: `${SITE}${p.path === "/" ? "" : p.path}`,
