@@ -5,8 +5,9 @@ import { z } from "zod";
 import { db } from "../db";
 import { BASE_URL } from "../env";
 import { countOpenPosts, LimitError } from "../limits";
-import { NotFoundError, listCompanies } from "../companies";
-import { createIdea } from "../ideas";
+import { NotFoundError, createCompany, listCompanies, renameCompany } from "../companies";
+import { createIdea, listIdeas } from "../ideas";
+import { enabledProviders } from "../social/providers";
 import { INACTIVE_LIMITS, PLAN_SELECT, limitsOf } from "../plans";
 import { cancelPost, createPost, PostError, reschedulePost, retryPost, updatePostCaption } from "../posts";
 import { MEDIA_TYPES, saveUpload } from "../media";
@@ -87,7 +88,7 @@ export function buildMcpServer(ctx: McpContext) {
     {
       instructions:
         "Postador.site agenda e publica foto ou vídeo com legenda em Facebook, Instagram, TikTok, YouTube, Threads, " +
-        "Bluesky e Pinterest. Fluxo: listar_empresas → listar_contas → enviar_midia (link público ou base64) → " +
+        "Bluesky e Pinterest. Fluxo: listar_empresas (ou criar_empresa) → conectar_rede se faltar conta → listar_contas → enviar_midia (link público ou base64) → " +
         "agendar_publicacao. Datas em ISO 8601; sem fuso, vale o horário de Brasília. Sempre confirme com a pessoa " +
         "a legenda, as contas e o horário antes de agendar.",
     },
@@ -116,6 +117,57 @@ export function buildMcpServer(ctx: McpContext) {
     });
     return accounts.map((a) => ({ id: a.id, rede: a.platform, nome: a.name, detalhe: a.subtitle ?? undefined, pasta_pinterest: a.destinationName ?? undefined }));
   }));
+
+  server.registerTool("criar_empresa", {
+    title: "Criar empresa",
+    description: "Cria uma empresa (marca) nova na conta, respeitando o limite de empresas do plano. Devolve o id.",
+    inputSchema: z.object({ nome: z.string().min(2).max(80).describe("nome da empresa") }),
+    annotations: { destructiveHint: false, openWorldHint: false },
+  }, ({ nome }) => run(ctx, async () => {
+    const c = await createCompany(ws, nome);
+    return { empresa_id: c.id, nome: c.name, proximo_passo: "Conecte as redes com conectar_rede (a pessoa abre o link no navegador)." };
+  }));
+
+  server.registerTool("renomear_empresa", {
+    title: "Renomear empresa",
+    description: "Troca o nome de uma empresa.",
+    inputSchema: z.object({ empresa_id: z.string(), nome: z.string().min(2).max(80) }),
+    annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  }, ({ empresa_id, nome }) => run(ctx, async () => {
+    const c = await renameCompany(ws, empresa_id, nome);
+    return { empresa_id: c.id, nome: c.name };
+  }));
+
+  server.registerTool("conectar_rede", {
+    title: "Link para conectar rede social",
+    description:
+      "Devolve os links para conectar contas de redes sociais a uma empresa. A conexão exige login da pessoa " +
+      "na própria rede (Facebook, TikTok etc.), então não dá para fazer só pela IA: mostre o link para a pessoa " +
+      "abrir no navegador, já logada no Postador. Depois use listar_contas para ver as contas conectadas.",
+    inputSchema: z.object({ empresa_id: z.string() }),
+    annotations: readOnly,
+  }, ({ empresa_id }) => run(ctx, async () => {
+    const company = await db.company.findFirst({ where: { id: empresa_id, workspaceId: ws }, select: { id: true, name: true } });
+    if (!company) throw new NotFoundError("Empresa não encontrada.");
+    const { limits } = await workspacePlan(ws);
+    const empresa = encodeURIComponent(company.id);
+    const redes = enabledProviders()
+      .filter((p) => p.platforms.some((pl) => limits.platforms.includes(pl)) && p.configured())
+      .map((p) => ({ rede: p.label, link: `${BASE_URL}/api/connect/${p.slug}?empresa=${empresa}` }));
+    return {
+      empresa: company.name,
+      redes,
+      outras_redes: `${BASE_URL}/app/contas (Bluesky e as demais redes, com a empresa "${company.name}" selecionada no topo)`,
+    };
+  }));
+
+  server.registerTool("listar_ideias", {
+    title: "Listar ideias do mural",
+    description: "Lista os rascunhos (post-its) do mural de ideias de uma empresa.",
+    inputSchema: z.object({ empresa_id: z.string() }),
+    annotations: readOnly,
+  }, ({ empresa_id }) => run(ctx, async () =>
+    (await listIdeas(ws, empresa_id)).map((i) => ({ id: i.id, texto: i.text, cor: i.color }))));
 
   server.registerTool("ver_plano", {
     title: "Ver plano e limites",
