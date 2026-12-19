@@ -5,7 +5,7 @@ import { AutoRefresh } from "@/components/studio/AutoRefresh";
 import { PendingButton } from "@/components/studio/PendingButton";
 import { SimpleMarkdown } from "@/components/studio/SimpleMarkdown";
 import {
-  analysisConfigured, ANALYSIS_NETWORKS, IMAGE_FORMATS, IMAGE_STYLES, imagesConfigured, KEEP_DAYS, videosConfigured, studioUsage, VIDEO_FORMATS, VIDEO_SECONDS,
+  analysisConfigured, ANALYSIS_NETWORKS, IMAGE_FORMATS, MAX_IMAGE_REFS, MAX_REF_MB, IMAGE_STYLES, imagesConfigured, KEEP_DAYS, videosConfigured, studioUsage, VIDEO_FORMATS, VIDEO_SECONDS,
 } from "@/lib/ai-studio";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
@@ -25,6 +25,7 @@ const TABS = [
 
 const input = "w-full rounded-xl border border-black/15 px-3 py-2.5 outline-none focus:border-brand";
 const label = "block text-sm font-medium";
+const fileInput = "block w-full text-sm text-black/70 file:mr-3 file:rounded-lg file:border-0 file:bg-black/5 file:px-3 file:py-2 file:text-sm file:font-semibold hover:file:bg-black/10";
 
 export default async function EstudioPage({ searchParams }: PageProps<"/app/ia">) {
   const q = await searchParams;
@@ -97,6 +98,10 @@ export default async function EstudioPage({ searchParams }: PageProps<"/app/ia">
                 <textarea name="prompt" required maxLength={1500} rows={5} className={`${input} mt-1`}
                   placeholder="Ex.: uma xícara de café cremoso numa mesa de madeira, com luz da manhã e um croissant ao lado" />
               </label>
+              <label className={label}>Fotos de referência <span className="font-normal text-black/50">(opcional, até {MAX_IMAGE_REFS})</span>
+                <input type="file" name="refs" accept="image/jpeg,image/png,image/webp" multiple className={`${fileInput} mt-1`} />
+                <span className="mt-1 block text-xs font-normal text-black/50">Foto do seu produto, da loja, de uma pessoa ou do logo. A IA cria a imagem a partir dela. Ex.: &quot;este bolo numa mesa de festa&quot;. Até {MAX_REF_MB} MB cada.</span>
+              </label>
               <label className={label}>Estilo
                 <select name="style" className={`${input} mt-1`} defaultValue="foto">
                   {Object.keys(IMAGE_STYLES).map((s) => <option key={s} value={s}>{STYLE_LABEL[s as keyof typeof STYLE_LABEL]}</option>)}
@@ -108,13 +113,17 @@ export default async function EstudioPage({ searchParams }: PageProps<"/app/ia">
                 </select>
               </label>
               <PendingButton className="cta w-full rounded-xl bg-brand py-3 font-bold text-white hover:bg-brand-dark" disabled={left === 0} pendingText="Gerando a imagem…">Criar imagem</PendingButton>
-              <p className="text-xs text-black/50">Leva de 10 a 30 segundos. {left} de {u.limit} imagens restantes neste mês.</p>
+              <p className="text-xs text-black/50">A IA pode mudar detalhes das fotos de referência (cores, rótulos, textos): confira antes de publicar. Leva de 10 a 30 segundos. {left} de {u.limit} imagens restantes neste mês.</p>
             </form>
           ) : tab.kind === "VIDEO" ? (
             <form action={requestVideoAction} className="space-y-4">
               <label className={label}>Descreva o vídeo ({VIDEO_SECONDS} segundos)
                 <textarea name="prompt" required maxLength={1500} rows={5} className={`${input} mt-1`}
                   placeholder="Ex.: câmera passeando devagar por uma vitrine de bolos coloridos, música alegre, no fim aparece o texto 'Encomende já'" />
+              </label>
+              <label className={label}>Animar uma foto <span className="font-normal text-black/50">(opcional)</span>
+                <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" className={`${fileInput} mt-1`} />
+                <span className="mt-1 block text-xs font-normal text-black/50">A foto vira o começo do vídeo e a IA dá movimento a ela, seguindo a sua descrição. Ela é cortada no formato escolhido abaixo. Até {MAX_REF_MB} MB.</span>
               </label>
               <label className={label}>Formato
                 <select name="format" className={`${input} mt-1`} defaultValue="9:16">

@@ -79,6 +79,9 @@ const schema = z.object({
   FAL_KEY: z.string().optional(),
   AI_IMAGE_MODEL: z.preprocess((v) => (v === "" ? undefined : v), z.string().default("fal-ai/flux-2")),
   AI_VIDEO_MODEL: z.preprocess((v) => (v === "" ? undefined : v), z.string().default("fal-ai/kling-video/o3/standard/text-to-video")),
+  // Com fotos de referência: FLUX 2 Edit (até 4 fotos) e Kling imagem→vídeo (a foto vira o 1º quadro).
+  AI_IMAGE_EDIT_MODEL: z.preprocess((v) => (v === "" ? undefined : v), z.string().default("fal-ai/flux-2/edit")),
+  AI_VIDEO_IMAGE_MODEL: z.preprocess((v) => (v === "" ? undefined : v), z.string().default("fal-ai/kling-video/o3/standard/image-to-video")),
   // Análise da concorrência: Claude com busca na web (usa a mesma ANTHROPIC_API_KEY das legendas).
   AI_ANALYSIS_MODEL: z.preprocess((v) => (v === "" ? undefined : v), z.string().default("claude-opus-5-5")),
 
