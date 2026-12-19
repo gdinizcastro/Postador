@@ -43,12 +43,13 @@ export type ImageFormat = keyof typeof IMAGE_FORMATS;
 export const VIDEO_FORMATS = { "9:16": "Vertical (Reels, TikTok, Shorts)", "16:9": "Horizontal (YouTube, Facebook)" } as const;
 export type VideoFormat = keyof typeof VIDEO_FORMATS;
 
+// Descrições de estilo em inglês: o FLUX segue melhor as instruções de estilo em inglês.
 export const IMAGE_STYLES = {
-  foto: "fotografia realista, luz natural, alta qualidade",
-  ilustracao: "ilustração digital moderna, cores vivas",
-  minimalista: "design minimalista, fundo limpo, poucos elementos",
-  produto: "foto de produto profissional, estúdio, fundo neutro",
-  divertido: "estilo divertido e colorido, chamativo para redes sociais",
+  foto: "realistic photograph, natural light, high quality",
+  ilustracao: "modern digital illustration, vivid colors",
+  minimalista: "minimalist design, clean background, few elements",
+  produto: "professional product photo, studio lighting, neutral background",
+  divertido: "fun and colorful style, eye-catching for social media",
 } as const;
 export type ImageStyle = keyof typeof IMAGE_STYLES;
 
@@ -193,12 +194,21 @@ const OUTPUT_WIDTH: Record<ImageFormat, number> = { "1:1": 1080, "4:5": 1080, "9
 
 type FalImages = { images?: { url?: string }[]; has_nsfw_concepts?: boolean[] };
 
+// A pessoa quer texto na imagem? Só quando escreve o texto entre aspas ou fala em texto/frase/letreiro.
+// Sem isso, o modelo é proibido de escrever: antes ele inventava legendas sem sentido no rodapé.
+export const wantsText = (prompt: string) =>
+  /["“”'‘’«»]|\b(texto|escrit[ao]|escrev\w*|frase|letreiro|t[ií]tulo|legenda|palavras?|nome)\b/i.test(prompt);
+
+const NO_TEXT = "Do not add any text, captions, letters, words, numbers, watermarks or brand logos anywhere in the image.";
+
 export function imagePrompt(prompt: string, style: ImageStyle | undefined, format: ImageFormat, refs = 0) {
   return [
-    `Crie uma imagem para um post de rede social de uma pequena empresa brasileira: ${prompt}`,
-    ...(refs > 0 ? [`Use ${refs === 1 ? "a foto enviada" : "as fotos enviadas"} como referência: mantenha fiéis o produto, as pessoas, o lugar, o logotipo e as cores que aparecem nelas.`] : []),
-    `Estilo: ${IMAGE_STYLES[style ?? "foto"]}. Formato ${format}.`,
-    "Se houver texto na imagem, escreva em português do Brasil, curto e sem erros. Não coloque marcas d'água nem logotipos de outras empresas.",
+    prompt,
+    ...(refs > 0 ? [`Use the ${refs === 1 ? "reference photo" : "reference photos"} as the base: keep the product, people, place, logo and colors exactly as they appear in ${refs === 1 ? "it" : "them"}.`] : []),
+    `Style: ${IMAGE_STYLES[style ?? "foto"]}. Aspect ratio ${format}. Image for a social media post of a small business.`,
+    wantsText(prompt)
+      ? "Only write the text the description asks for, exactly as written, in Brazilian Portuguese, short and spelled correctly. No other text, watermarks or other brands' logos."
+      : NO_TEXT,
   ].join("\n");
 }
 
@@ -338,9 +348,12 @@ type FalVideo = { video?: { url?: string } };
 
 export function videoPrompt(prompt: string, fromPhoto = false) {
   return [
-    `Vídeo curto de ${VIDEO_SECONDS} segundos para redes sociais de uma pequena empresa brasileira: ${prompt}`,
-    ...(fromPhoto ? ["O vídeo começa na foto enviada: mantenha fiéis o produto, as pessoas e o lugar que aparecem nela."] : []),
-    "Se houver textos, em português do Brasil. Sem marcas d'água nem logotipos de outras empresas.",
+    prompt,
+    ...(fromPhoto ? ["The video starts from the given photo: keep the product, people and place exactly as they appear in it."] : []),
+    `Short ${VIDEO_SECONDS}-second video for a small business social media post.`,
+    wantsText(prompt)
+      ? "Only show the text the description asks for, exactly as written, in Brazilian Portuguese. No other text, watermarks or other brands' logos."
+      : NO_TEXT.replace("the image", "the video"),
   ].join("\n");
 }
 

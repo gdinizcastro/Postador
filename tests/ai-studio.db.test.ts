@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { after, afterEach, before, test } from "node:test";
 import Anthropic from "@anthropic-ai/sdk";
 import sharp from "sharp";
-import { createImage, processAiCreation, requestAnalysis, requestVideo, setStudioClaudeForTests, StudioError, studioUsage } from "@/lib/ai-studio";
+import { createImage, imagePrompt, processAiCreation, videoPrompt, wantsText, requestAnalysis, requestVideo, setStudioClaudeForTests, StudioError, studioUsage } from "@/lib/ai-studio";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { LimitError } from "@/lib/limits";
@@ -64,7 +64,7 @@ test("imagem com fotos de referência: usa o FLUX 2 Edit com as fotos em /media"
   const urls = body.image_urls as string[];
   assert.equal(urls.length, 2);
   assert.match(urls[0], /^https:\/\/postador\.test\/media\/[\w-]+\.jpg$/);
-  assert.match(String(body.prompt), /referência/);
+  assert.match(String(body.prompt), /reference photos/);
   assert.equal(c.status, "DONE");
   // A foto foi reduzida e guardada como mídia temporária (sem keepUntil: a limpeza normal apaga).
   const ref = await db.media.findFirstOrThrow({ where: { fileName: urls[0].split("/").pop() } });
@@ -81,6 +81,18 @@ test("imagem: mais de 4 fotos ou foto inválida não gasta o limite", async () =
   mockFetch([[/fal\.run/, imageReply], imageFile]);
   await assert.rejects(createImage(workspace.id, user.id, { prompt: "x", refs: [Buffer.from("não é imagem")] }), /JPG, PNG ou WebP/);
   assert.equal((await studioUsage(workspace.id)).IMAGE.used, 0);
+});
+
+test("prompt: sem pedir texto, a IA é proibida de escrever; com aspas, escreve só o pedido", () => {
+  const carro = imagePrompt("Um carro vermelho esportivo", "foto", "1:1");
+  assert.match(carro, /^Um carro vermelho esportivo\n/);
+  assert.match(carro, /Do not add any text/);
+  const placa = imagePrompt("vitrine de bolos com o letreiro 'Doces da Ana'", "foto", "1:1");
+  assert.doesNotMatch(placa, /Do not add any text/);
+  assert.match(placa, /Only write the text/);
+  assert.equal(wantsText("um cachorro correndo na praia"), false);
+  assert.equal(wantsText("post com a frase Promoção de Natal"), true);
+  assert.match(videoPrompt("bolos girando"), /Do not add any text.*video/);
 });
 
 test("imagem: recusa da IA não conta no limite", async () => {
