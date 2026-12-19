@@ -50,6 +50,7 @@ export default async function McpPage({ searchParams }: PageProps<"/app/mcp">) {
           <code className="block break-all rounded-lg bg-black/5 px-3 py-2 font-mono">{MCP_RESOURCE}</code>
           <p><strong>Claude</strong> (site ou app): Configurações → Conectores → Adicionar conector personalizado → cole o endereço → Conectar. Entre com sua conta do Postador e clique em Permitir.</p>
           <p><strong>ChatGPT</strong>: Configurações → Aplicativos e conectores → Criar (modo desenvolvedor) → cole o endereço, autenticação OAuth → Conectar.</p>
+          <p><strong>Codex</strong> (app ou terminal): adicione o servidor com <code className="font-mono">codex mcp add postador --url {MCP_RESOURCE}</code> e entre com <code className="font-mono">codex mcp login postador</code>. Depois de clicar em Permitir, o navegador volta para <code className="font-mono">127.0.0.1</code>, que é o próprio Codex no seu computador: ele precisa estar aberto e no mesmo computador do navegador. Se aparecer &quot;conexão recusada&quot;, rode <code className="font-mono">codex mcp login postador --no-browser</code>, abra o link e cole no terminal o endereço completo da página de erro. Mais simples ainda: use um token pessoal (abaixo) com <code className="font-mono">bearer_token_env_var</code> no <code className="font-mono">config.toml</code>.</p>
           <p><strong>Cursor, n8n e outros</strong>: se pedirem OAuth, use o mesmo endereço. Se pedirem um cabeçalho, use um token pessoal abaixo: <code className="font-mono">Authorization: Bearer pst_…</code></p>
         </Section>
 

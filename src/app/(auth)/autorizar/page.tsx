@@ -35,6 +35,7 @@ export default async function Page({ searchParams }: PageProps<"/autorizar">) {
         <>
           <ul className="list-disc space-y-1 pl-5 text-sm text-black/70">
             <li>Ver suas empresas, contas conectadas e publicações</li>
+            <li>Criar e renomear empresas</li>
             <li>Enviar fotos e vídeos</li>
             <li>Agendar, editar, cancelar e publicar posts nas suas redes</li>
             <li>Salvar ideias no mural</li>
