@@ -12,6 +12,7 @@ import { IconLock, IconUnlink } from "@/components/site/icons";
 import type { ProviderSlug } from "@/lib/social/providers";
 import { reconnectHref } from "@/lib/social/reconnect";
 import { connectBlueskyAction, disconnectAccountAction, setPinterestBoardAction } from "./actions";
+import { PasswordInput } from "@/components/PasswordInput";
 
 export const metadata = { title: "Contas conectadas" };
 
@@ -113,8 +114,8 @@ export default async function ContasPage({ searchParams }: PageProps<"/app/conta
                     className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 font-normal outline-none focus:border-brand" />
                 </label>
                 <label className="font-medium">Senha de app
-                  <input name="appPassword" type="password" required placeholder="xxxx-xxxx-xxxx-xxxx" autoComplete="off"
-                    className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 font-normal outline-none focus:border-brand" />
+                  <PasswordInput name="appPassword" required placeholder="xxxx-xxxx-xxxx-xxxx" autoComplete="off" wrapperClassName="mt-1"
+                    className="w-full rounded-lg border border-black/15 px-3 py-2 font-normal outline-none focus:border-brand" />
                 </label>
               </div>
               <button className="cta self-start rounded-xl bg-brand px-5 py-2.5 font-semibold text-white hover:bg-brand-dark">Conectar Bluesky</button>

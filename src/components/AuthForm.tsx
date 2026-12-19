@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { PasswordInput } from "@/components/PasswordInput";
 
 // Login vindo de um conector MCP (ChatGPT, Claude...): o servidor responde com o endereço para
 // continuar a autorização. Nesse caso vai para lá em vez do painel.
@@ -100,7 +101,7 @@ export function AuthForm({ mode, next = "/app", defaultEmail, google = false }: 
         <label className="text-sm">Nome<input name="name" required className={input} /></label>
       )}
       <label className="text-sm">E-mail<input name="email" type="email" required defaultValue={defaultEmail} className={input} /></label>
-      <label className="text-sm">Senha<input name="password" type="password" minLength={8} required className={input} /></label>
+      <label className="text-sm">Senha<PasswordInput name="password" minLength={8} required className={input} /></label>
       {mode === "entrar" && (
         <Link href="/esqueci-senha" className="-mt-2 self-end text-xs text-black/60 hover:text-brand">Esqueci minha senha</Link>
       )}
