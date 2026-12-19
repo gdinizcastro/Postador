@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Flash } from "@/components/Flash";
 import { IconImage, IconSparkle, IconTrash, IconVideo } from "@/components/site/icons";
 import { AutoRefresh } from "@/components/studio/AutoRefresh";
+import { PendingButton } from "@/components/studio/PendingButton";
 import { SimpleMarkdown } from "@/components/studio/SimpleMarkdown";
 import {
   analysisConfigured, ANALYSIS_NETWORKS, IMAGE_FORMATS, IMAGE_STYLES, imagesConfigured, KEEP_DAYS, videosConfigured, studioUsage, VIDEO_FORMATS, VIDEO_SECONDS,
@@ -106,7 +107,7 @@ export default async function EstudioPage({ searchParams }: PageProps<"/app/ia">
                   {Object.entries(IMAGE_FORMATS).map(([k, v]) => <option key={k} value={k}>{v} · {k}</option>)}
                 </select>
               </label>
-              <button className="cta w-full rounded-xl bg-brand py-3 font-bold text-white hover:bg-brand-dark" disabled={left === 0}>Criar imagem</button>
+              <PendingButton className="cta w-full rounded-xl bg-brand py-3 font-bold text-white hover:bg-brand-dark" disabled={left === 0} pendingText="Gerando a imagem…">Criar imagem</PendingButton>
               <p className="text-xs text-black/50">Leva de 10 a 30 segundos. {left} de {u.limit} imagens restantes neste mês.</p>
             </form>
           ) : tab.kind === "VIDEO" ? (
@@ -120,7 +121,7 @@ export default async function EstudioPage({ searchParams }: PageProps<"/app/ia">
                   {Object.entries(VIDEO_FORMATS).map(([k, v]) => <option key={k} value={k}>{v} · {k}</option>)}
                 </select>
               </label>
-              <button className="cta w-full rounded-xl bg-brand py-3 font-bold text-white hover:bg-brand-dark" disabled={left === 0}>Criar vídeo</button>
+              <PendingButton className="cta w-full rounded-xl bg-brand py-3 font-bold text-white hover:bg-brand-dark" disabled={left === 0} pendingText="Enviando o pedido…">Criar vídeo</PendingButton>
               <p className="text-xs text-black/50">Vídeo de {VIDEO_SECONDS} s, sem som. Leva alguns minutos: pode sair desta página. {left} de {u.limit} vídeos restantes neste mês.</p>
             </form>
           ) : (
@@ -136,7 +137,7 @@ export default async function EstudioPage({ searchParams }: PageProps<"/app/ia">
               <label className={label}>Sobre a sua empresa (opcional)
                 <textarea name="business" maxLength={600} rows={3} className={`${input} mt-1`} placeholder="Ex.: confeitaria em Campinas, bolos de festa e encomendas" />
               </label>
-              <button className="cta w-full rounded-xl bg-brand py-3 font-bold text-white hover:bg-brand-dark" disabled={left === 0}>Analisar concorrente</button>
+              <PendingButton className="cta w-full rounded-xl bg-brand py-3 font-bold text-white hover:bg-brand-dark" disabled={left === 0} pendingText="Enviando o pedido…">Analisar concorrente</PendingButton>
               <p className="text-xs text-black/50">A IA pesquisa o que é público na internet (não tem acesso a dados internos das redes). Leva de 1 a 3 minutos. {left} de {u.limit} análises restantes neste mês.</p>
             </form>
           )}
