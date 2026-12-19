@@ -54,6 +54,35 @@ test("imagem: cria pelo FLUX no fal.ai, salva em JPEG na galeria e conta no limi
   assert.ok(await db.media.findUnique({ where: { id: c.media!.id } }));
 });
 
+test("imagem com fotos de referência: usa o FLUX 2 Edit com as fotos em /media", async () => {
+  const { workspace, user } = await proAi();
+  let body: Record<string, unknown> = {};
+  const big = await sharp({ create: { width: 3000, height: 2000, channels: 3, background: "#ff8800" } }).jpeg().toBuffer();
+  const calls = mockFetch([[/fal\.run\/fal-ai\/flux-2\/edit$/, (_u, init) => { body = JSON.parse(String(init?.body)); return imageReply(); }], imageFile]);
+  const c = await createImage(workspace.id, user.id, { prompt: "este bolo numa mesa de festa", refs: [big, Buffer.from(png, "base64")] });
+  assert.equal(calls[0].url, `https://fal.run/${env.AI_IMAGE_EDIT_MODEL}`);
+  const urls = body.image_urls as string[];
+  assert.equal(urls.length, 2);
+  assert.match(urls[0], /^https:\/\/postador\.test\/media\/[\w-]+\.jpg$/);
+  assert.match(String(body.prompt), /referência/);
+  assert.equal(c.status, "DONE");
+  // A foto foi reduzida e guardada como mídia temporária (sem keepUntil: a limpeza normal apaga).
+  const ref = await db.media.findFirstOrThrow({ where: { fileName: urls[0].split("/").pop() } });
+  assert.equal(ref.keepUntil, null);
+  const meta = await sharp((await import("node:fs")).readFileSync(`${process.env.UPLOAD_DIR}/${ref.fileName}`)).metadata();
+  assert.equal(meta.width, 1536);
+  assert.equal((await studioUsage(workspace.id)).IMAGE.used, 1);
+});
+
+test("imagem: mais de 4 fotos ou foto inválida não gasta o limite", async () => {
+  const { workspace, user } = await proAi();
+  const one = Buffer.from(png, "base64");
+  await assert.rejects(createImage(workspace.id, user.id, { prompt: "x", refs: [one, one, one, one, one] }), /no máximo 4/);
+  mockFetch([[/fal\.run/, imageReply], imageFile]);
+  await assert.rejects(createImage(workspace.id, user.id, { prompt: "x", refs: [Buffer.from("não é imagem")] }), /JPG, PNG ou WebP/);
+  assert.equal((await studioUsage(workspace.id)).IMAGE.used, 0);
+});
+
 test("imagem: recusa da IA não conta no limite", async () => {
   const { workspace, user } = await proAi();
   mockFetch([[IMAGE_RE, () => ({ images: [{ url: "https://fal.media/files/img.jpg" }], has_nsfw_concepts: [true] })], imageFile]);
@@ -100,6 +129,32 @@ test("vídeo: pedido vai para a fila e o worker salva o MP4 do Kling", async () 
   assert.equal(done.status, "DONE");
   assert.equal(done.media?.mime, "video/mp4");
   assert.equal(done.media?.size, 8);
+});
+
+test("vídeo com foto: Kling imagem→vídeo começa na foto cortada no formato", async () => {
+  const { workspace, user } = await proAi();
+  const photo = await sharp({ create: { width: 1200, height: 1200, channels: 3, background: "#22aa55" } }).png().toBuffer();
+  const c = await requestVideo(workspace.id, user.id, { prompt: "o bolo girando", format: "9:16", photo });
+  let body: Record<string, unknown> = {};
+  const q = "https://queue.fal.run/fal-ai/kling-video/requests/req2";
+  const calls = mockFetch([
+    [/queue\.fal\.run\/fal-ai\/kling-video\/o3\/standard\/image-to-video$/, (_u, init) => {
+      body = JSON.parse(String(init?.body));
+      return { request_id: "req2", status_url: `${q}/status`, response_url: q };
+    }],
+    [/requests\/req2\/status$/, () => ({ status: "COMPLETED" })],
+    [/requests\/req2$/, () => ({ video: { url: "https://fal.media/files/v.mp4" } })],
+    [/fal\.media\/files\/v\.mp4/, () => new Response(Buffer.from("MP4FALSO"), { status: 200 })],
+  ]);
+  await processAiCreation(c.id);
+  assert.equal(calls[0].url, `https://queue.fal.run/${env.AI_VIDEO_IMAGE_MODEL}`);
+  assert.match(String(body.image_url), /^https:\/\/postador\.test\/media\/[\w-]+\.jpg$/);
+  assert.equal(body.aspect_ratio, undefined);
+  assert.equal(body.duration, "8");
+  const ref = await db.media.findFirstOrThrow({ where: { fileName: String(body.image_url).split("/").pop() } });
+  const meta = await sharp((await import("node:fs")).readFileSync(`${process.env.UPLOAD_DIR}/${ref.fileName}`)).metadata();
+  assert.deepEqual([meta.width, meta.height], [1080, 1920]);
+  assert.equal((await db.aiCreation.findUniqueOrThrow({ where: { id: c.id } })).status, "DONE");
 });
 
 test("vídeo: falha devolve o uso", async () => {

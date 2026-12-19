@@ -1,8 +1,8 @@
 // Estúdio de IA (Pro + IA; o Pro tem algumas imagens de amostra): criar imagens e vídeos curtos
 // a partir de uma descrição e analisar concorrentes. Cada uso conta no limite mensal do plano
 // (src/lib/plans.ts). Se a criação falhar, o uso é devolvido.
-// - Imagens: FLUX 2 no fal.ai (na hora, ~5 a 20 s).
-// - Vídeos (8 s, sem som): Kling no fal.ai, no worker (pode levar minutos).
+// - Imagens: FLUX 2 no fal.ai (na hora, ~5 a 20 s). Com fotos de referência, FLUX 2 Edit.
+// - Vídeos (8 s, sem som): Kling no fal.ai, no worker (pode levar minutos). Com uma foto, ela vira o 1º quadro.
 // - Análise da concorrência: Claude com busca na web, no worker.
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -10,11 +10,11 @@ import os from "node:os";
 import path from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 import { db } from "./db";
-import { env } from "./env";
+import { BASE_URL, env } from "./env";
 import { INACTIVE_MESSAGE, LimitError } from "./limits";
 import { monthStart } from "./ai-captions";
 import { limitsOf, PLAN_SELECT, type PlanLimits } from "./plans";
-import { storeFile } from "./storage";
+import { removeFile, storeFile } from "./storage";
 import { enqueueAiCreation } from "./queue";
 import type { AiCaptionMode, AiCreationKind } from "@/generated/prisma/enums";
 
@@ -30,6 +30,8 @@ const FAL_QUEUE = "https://queue.fal.run";
 export const KEEP_DAYS = 30; // criações ficam guardadas na galeria por 30 dias (depois, regra normal das mídias)
 export const VIDEO_SECONDS = 8;
 const MAX_PROMPT = 1500;
+export const MAX_IMAGE_REFS = 4; // o FLUX 2 Edit usa no máximo 4 fotos
+export const MAX_REF_MB = 15;
 
 export const IMAGE_FORMATS = {
   "1:1": "Quadrado (feed)",
@@ -102,7 +104,8 @@ export const videosConfigured = () => !!env.FAL_KEY;
 export const analysisConfigured = () => !!env.ANTHROPIC_API_KEY || !!claudeOverride;
 
 // Grava os bytes como mídia do workspace, guardada na galeria por KEEP_DAYS dias.
-async function saveMedia(workspaceId: string, bytes: Buffer, mime: "image/jpeg" | "video/mp4") {
+// keepDays null: mídia de apoio (foto de referência), apagada pela limpeza normal das mídias sem post.
+async function saveMedia(workspaceId: string, bytes: Buffer, mime: "image/jpeg" | "video/mp4", keepDays: number | null = KEEP_DAYS) {
   const ext = mime === "image/jpeg" ? ".jpg" : ".mp4";
   const fileName = crypto.randomBytes(18).toString("base64url") + ext;
   const dir = path.join(os.tmpdir(), "postador-ia");
@@ -113,7 +116,7 @@ async function saveMedia(workspaceId: string, bytes: Buffer, mime: "image/jpeg" 
   return db.media.create({
     data: {
       workspaceId, fileName, mime, kind: mime === "image/jpeg" ? "IMAGE" : "VIDEO", size: bytes.length,
-      keepUntil: new Date(Date.now() + KEEP_DAYS * 86_400_000),
+      keepUntil: keepDays === null ? null : new Date(Date.now() + keepDays * 86_400_000),
     },
   });
 }
@@ -146,6 +149,36 @@ async function download(url: string, timeoutMs = 5 * 60_000) {
   return Buffer.from(await r.arrayBuffer());
 }
 
+// ---------- fotos de referência ----------
+
+// Confere as fotos enviadas antes de gastar um uso do limite.
+export function checkReferences(refs: Buffer[] | undefined, max: number) {
+  const list = (refs ?? []).filter((b) => b.length > 0);
+  if (list.length > max) throw new StudioError(max === 1 ? "Envie só 1 foto." : `Envie no máximo ${max} fotos.`);
+  if (list.some((b) => b.length > MAX_REF_MB * 1024 * 1024)) throw new StudioError(`Cada foto pode ter até ${MAX_REF_MB} MB.`);
+  return list;
+}
+
+// Normaliza a foto (gira pela orientação do celular, JPEG, tamanho moderado) e guarda como mídia
+// pública temporária: o fal.ai baixa a foto pelo endereço /media/<arquivo>.
+// crop: corta no formato do vídeo (o Kling segue a proporção da foto do 1º quadro).
+async function saveReference(workspaceId: string, bytes: Buffer, crop?: { width: number; height: number }) {
+  const sharp = (await import("sharp")).default;
+  let jpeg: Buffer;
+  try {
+    let img = sharp(bytes, { limitInputPixels: 100_000_000 }).rotate();
+    img = crop
+      ? img.resize({ ...crop, fit: "cover", position: sharp.strategy.attention })
+      : img.resize({ width: 1536, height: 1536, fit: "inside", withoutEnlargement: true });
+    jpeg = await img.flatten({ background: "#ffffff" }).jpeg({ quality: 88 }).toBuffer();
+  } catch {
+    throw new StudioError("Não consegui abrir uma das fotos. Envie em JPG, PNG ou WebP.");
+  }
+  return saveMedia(workspaceId, jpeg, "image/jpeg", null);
+}
+
+const mediaUrl = (fileName: string) => `${BASE_URL}/media/${fileName}`;
+
 // ---------- imagens (FLUX 2 no fal.ai) ----------
 
 // Tamanho pedido ao FLUX (cerca de 1 megapixel, o preço é por imagem nesse tamanho).
@@ -160,28 +193,34 @@ const OUTPUT_WIDTH: Record<ImageFormat, number> = { "1:1": 1080, "4:5": 1080, "9
 
 type FalImages = { images?: { url?: string }[]; has_nsfw_concepts?: boolean[] };
 
-export function imagePrompt(prompt: string, style: ImageStyle | undefined, format: ImageFormat) {
+export function imagePrompt(prompt: string, style: ImageStyle | undefined, format: ImageFormat, refs = 0) {
   return [
     `Crie uma imagem para um post de rede social de uma pequena empresa brasileira: ${prompt}`,
+    ...(refs > 0 ? [`Use ${refs === 1 ? "a foto enviada" : "as fotos enviadas"} como referência: mantenha fiéis o produto, as pessoas, o lugar, o logotipo e as cores que aparecem nelas.`] : []),
     `Estilo: ${IMAGE_STYLES[style ?? "foto"]}. Formato ${format}.`,
     "Se houver texto na imagem, escreva em português do Brasil, curto e sem erros. Não coloque marcas d'água nem logotipos de outras empresas.",
   ].join("\n");
 }
 
-export async function createImage(workspaceId: string, userId: string | null, req: { prompt: string; style?: ImageStyle; format?: ImageFormat }) {
+export async function createImage(workspaceId: string, userId: string | null, req: { prompt: string; style?: ImageStyle; format?: ImageFormat; refs?: Buffer[] }) {
   const prompt = checkPrompt(req.prompt, "a imagem que você quer");
+  const refs = checkReferences(req.refs, MAX_IMAGE_REFS);
   const format: ImageFormat = req.format && req.format in IMAGE_FORMATS ? req.format : "1:1";
   const style = req.style && req.style in IMAGE_STYLES ? req.style : "foto";
   if (!imagesConfigured()) throw new StudioError("A criação de imagens ainda não está configurada.");
   const usage = await reserve(workspaceId, userId, "IMAGE");
   const creation = await db.aiCreation.create({
-    data: { workspaceId, userId, kind: "IMAGE", prompt, options: { format, style }, usageId: usage.id },
+    data: { workspaceId, userId, kind: "IMAGE", prompt, options: { format, style, refs: refs.length }, usageId: usage.id },
   });
   try {
-    const r = await fal<FalImages>(`${FAL_RUN}/${env.AI_IMAGE_MODEL}`, {
+    const refMedia = [];
+    for (const b of refs) refMedia.push(await saveReference(workspaceId, b));
+    const model = refs.length ? env.AI_IMAGE_EDIT_MODEL : env.AI_IMAGE_MODEL;
+    const r = await fal<FalImages>(`${FAL_RUN}/${model}`, {
       method: "POST",
       body: JSON.stringify({
-        prompt: imagePrompt(prompt, style, format),
+        prompt: imagePrompt(prompt, style, format, refs.length),
+        ...(refs.length ? { image_urls: refMedia.map((m) => mediaUrl(m.fileName)) } : {}),
         image_size: IMAGE_SIZES[format],
         num_images: 1,
         output_format: "jpeg",
@@ -214,11 +253,22 @@ export async function createImage(workspaceId: string, userId: string | null, re
 
 // ---------- vídeos e análises: pedido agora, criação no worker ----------
 
-export async function requestVideo(workspaceId: string, userId: string | null, req: { prompt: string; format?: VideoFormat }) {
+// Tamanho da foto que vira o 1º quadro do vídeo, já cortada no formato escolhido.
+const VIDEO_FRAME: Record<VideoFormat, { width: number; height: number }> = { "9:16": { width: 1080, height: 1920 }, "16:9": { width: 1920, height: 1080 } };
+
+export async function requestVideo(workspaceId: string, userId: string | null, req: { prompt: string; format?: VideoFormat; photo?: Buffer }) {
   const prompt = checkPrompt(req.prompt, "o vídeo que você quer");
   const format: VideoFormat = req.format && req.format in VIDEO_FORMATS ? req.format : "9:16";
+  const [photo] = checkReferences(req.photo ? [req.photo] : [], 1);
   if (!videosConfigured()) throw new StudioError("A criação de vídeos ainda não está configurada.");
-  return queueCreation(workspaceId, userId, "VIDEO", prompt, { format });
+  if (!photo) return queueCreation(workspaceId, userId, "VIDEO", prompt, { format });
+  const media = await saveReference(workspaceId, photo, VIDEO_FRAME[format]);
+  try {
+    return await queueCreation(workspaceId, userId, "VIDEO", prompt, { format, photoId: media.id });
+  } catch (e) {
+    await db.media.delete({ where: { id: media.id } }).then(() => removeFile(media.fileName)).catch(() => {});
+    throw e;
+  }
 }
 
 export async function requestAnalysis(workspaceId: string, userId: string | null, req: { competitor: string; network?: string; business?: string }) {
@@ -255,7 +305,8 @@ export async function processAiCreation(id: string) {
   if (!c || c.status !== "PROCESSING") return;
   try {
     if (c.kind === "VIDEO") {
-      const bytes = await generateVideo(c.prompt, ((c.options ?? {}) as { format?: VideoFormat }).format ?? "9:16");
+      const o = (c.options ?? {}) as { format?: VideoFormat; photoId?: string };
+      const bytes = await generateVideo(c.prompt, o.format ?? "9:16", o.photoId);
       const media = await saveMedia(c.workspaceId, bytes, "video/mp4");
       await db.aiCreation.update({ where: { id }, data: { status: "DONE", mediaId: media.id } });
     } else if (c.kind === "ANALYSIS") {
@@ -285,22 +336,29 @@ type FalQueued = { request_id?: string; status_url?: string; response_url?: stri
 type FalStatus = { status?: "IN_QUEUE" | "IN_PROGRESS" | "COMPLETED" | string; error?: string };
 type FalVideo = { video?: { url?: string } };
 
-export function videoPrompt(prompt: string) {
+export function videoPrompt(prompt: string, fromPhoto = false) {
   return [
     `Vídeo curto de ${VIDEO_SECONDS} segundos para redes sociais de uma pequena empresa brasileira: ${prompt}`,
+    ...(fromPhoto ? ["O vídeo começa na foto enviada: mantenha fiéis o produto, as pessoas e o lugar que aparecem nela."] : []),
     "Se houver textos, em português do Brasil. Sem marcas d'água nem logotipos de outras empresas.",
   ].join("\n");
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function generateVideo(prompt: string, format: VideoFormat): Promise<Buffer> {
-  const model = env.AI_VIDEO_MODEL;
-  const q = await fal<FalQueued>(`${FAL_QUEUE}/${model}`, {
-    method: "POST",
-    // Sem som (escolha de custo: o som encarece cerca de 33%).
-    body: JSON.stringify({ prompt: videoPrompt(prompt), duration: String(VIDEO_SECONDS), aspect_ratio: format, generate_audio: false }),
-  });
+async function generateVideo(prompt: string, format: VideoFormat, photoId?: string): Promise<Buffer> {
+  let photoUrl: string | undefined;
+  if (photoId) {
+    const photo = await db.media.findUnique({ where: { id: photoId } });
+    if (!photo || photo.expiredAt) throw new StudioError("A foto enviada não está mais disponível. Envie de novo.");
+    photoUrl = mediaUrl(photo.fileName);
+  }
+  const model = photoUrl ? env.AI_VIDEO_IMAGE_MODEL : env.AI_VIDEO_MODEL;
+  // Sem som (escolha de custo: o som encarece cerca de 33%). Com foto, a proporção vem dela (já cortada).
+  const body = photoUrl
+    ? { prompt: videoPrompt(prompt, true), image_url: photoUrl, duration: String(VIDEO_SECONDS), generate_audio: false }
+    : { prompt: videoPrompt(prompt), duration: String(VIDEO_SECONDS), aspect_ratio: format, generate_audio: false };
+  const q = await fal<FalQueued>(`${FAL_QUEUE}/${model}`, { method: "POST", body: JSON.stringify(body) });
   if (!q.request_id) throw new Error("fal.ai não devolveu o id do pedido de vídeo");
   const base = `${FAL_QUEUE}/${model.split("/").slice(0, 2).join("/")}/requests/${q.request_id}`;
   const statusUrl = q.status_url ?? `${base}/status`;
