@@ -280,7 +280,7 @@ export default function Documentacao() {
             <li><strong>ChatGPT, Claude e outros apps</strong>: adicione o endereço como conector. Na primeira vez abre uma tela do {LEGAL.product} para você entrar e autorizar (OAuth 2.1, com registro dinâmico de cliente).</li>
             <li><strong>n8n e scripts</strong>: crie um token pessoal em <strong>Conectar IA</strong> no painel e envie no cabeçalho <code>Authorization: Bearer pst_…</code>. Guardamos só o hash do token; você pode apagá-lo a qualquer hora.</li>
           </ul>
-          <h3>Ferramentas disponíveis</h3>
+          <h3>Ferramentas</h3>
           <table>
             <thead><tr><th>Ferramenta</th><th>O que faz</th></tr></thead>
             <tbody>
@@ -298,9 +298,9 @@ export default function Documentacao() {
             </tbody>
           </table>
           <p>
-            <strong>O que o MCP não faz:</strong> criar ou excluir empresas, conectar redes, mexer na equipe ou no plano. Essas
-            ações mexem com autorizações e pagamento e ficam só no painel, de propósito. Se um assistente tentar fazê-las abrindo
-            o navegador, é ele usando o site como uma pessoa, não o MCP. A IA respeita os limites do seu plano e nenhuma senha
+            A lista acima mostra as ferramentas principais; ao se conectar, o assistente sempre recebe a lista completa e atual.
+            Conectar uma rede social sempre passa por você no navegador, porque a autorização é feita no site da própria rede.
+            Pagamento, plano e equipe ficam só no painel. A IA respeita os limites do seu plano e nenhuma senha
             das redes passa por ela. <Link href="/funcionalidades/mcp">Mais detalhes</Link>.
           </p>
         </Section>
