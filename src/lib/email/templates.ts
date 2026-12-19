@@ -225,3 +225,23 @@ export function approvalHeldEmail(companyName: string, when: Date) {
     ]),
   };
 }
+
+// Aviso interno: alguém entrou na lista de espera do site em inglês.
+export function waitlistJoinedEmail(e: { email: string; name: string | null; country: string | null; businessType: string | null; brands: string | null; networks: string[]; message: string | null; total: number }) {
+  const row = (label: string, v: string | null | undefined) => ({ p: `<strong>${label}:</strong> ${esc(v || "—")}` });
+  return {
+    subject: `[Lista de espera EN] ${e.email}`,
+    ...layout("Novo interessado no site em inglês", [
+      row("E-mail", e.email),
+      row("Nome", e.name),
+      row("País", e.country),
+      row("Tipo", e.businessType),
+      row("Marcas", e.brands),
+      row("Redes", e.networks.join(", ")),
+      row("Mensagem", e.message),
+      { p: `Total na lista: <strong>${e.total}</strong>.` },
+      { button: { label: "Ver a lista", url: `${BASE_URL}/admin/interessados` } },
+    ]),
+    replyTo: e.email,
+  };
+}
