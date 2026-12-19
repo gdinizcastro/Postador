@@ -4,6 +4,7 @@ import { Worker } from "bullmq";
 import { expireEndedSubscriptions, expireTrials, resyncSubscriptions, sendTrialReminders } from "../lib/billing";
 import { expirePixPeriods, resyncPixPayments, sendPixReminders } from "../lib/pix";
 import { db } from "../lib/db";
+import { cleanupCanvaDesigns } from "../lib/canva";
 import { cleanupMedia } from "../lib/media";
 import { collectAllInsights } from "../lib/insights/collect";
 import { env } from "../lib/env";
@@ -58,6 +59,7 @@ const expire = async () => {
   await run("avisos de fim do teste enviados", () => sendTrialReminders());
   await run("testes grátis encerrados", () => expireTrials());
   await run("mídias antigas apagadas", () => cleanupMedia());
+  await run("rascunhos antigos do Canva apagados", () => cleanupCanvaDesigns());
   await run("criações de IA travadas encerradas", () => failStuckCreations());
 };
 // Lembretes de aprovação ao cliente (24 h e 2 h antes): a cada 5 minutos.

@@ -1,5 +1,8 @@
 import Link from "next/link";
+import { Flash } from "@/components/Flash";
 import { NewPostForm } from "@/components/posts/NewPostForm";
+import { canvaConfigured, isCanvaConnected } from "@/lib/canva";
+import { canvaBlockReason } from "@/lib/canva-access";
 import { suggestedTimeForDay } from "@/lib/calendar";
 import { db } from "@/lib/db";
 import { aiConfigured, aiUsageThisMonth } from "@/lib/ai-captions";
@@ -11,7 +14,7 @@ export const metadata = { title: "Nova publicação" };
 
 export default async function NovaPublicacaoPage({ searchParams }: PageProps<"/app/publicacoes/nova">) {
   const ctx = await requirePermission("publish", "/app/publicacoes");
-  const { workspace } = ctx;
+  const { workspace, user } = ctx;
   const sp = await searchParams;
   const empresa = sp.empresa;
   // Vindo do calendário (?data=2026-12-20): já sugere um horário naquele dia.
@@ -21,10 +24,17 @@ export default async function NovaPublicacaoPage({ searchParams }: PageProps<"/a
   const idea = typeof sp.ideia === "string"
     ? await db.idea.findFirst({ where: { id: sp.ideia, company: companyWhere(ctx) }, select: { text: true, companyId: true } })
     : null;
-  // Vindo do estúdio de IA (?midia=...): a imagem ou o vídeo criado já entra no post.
-  const media = typeof sp.midia === "string"
-    ? await db.media.findFirst({ where: { id: sp.midia, workspaceId: workspace.id, expiredAt: null }, select: { fileName: true, mime: true } })
+  // Volta do Canva (?canva=...): a imagem editada e o rascunho de antes (empresa, legenda).
+  const canvaDraft = typeof sp.canva === "string"
+    ? await db.canvaDesign.findFirst({ where: { id: sp.canva, userId: user.id, workspaceId: workspace.id } })
     : null;
+  // Vindo do estúdio de IA (?midia=...): a imagem ou o vídeo criado já entra no post.
+  const mediaId = canvaDraft ? canvaDraft.resultMediaId ?? canvaDraft.sourceMediaId : typeof sp.midia === "string" ? sp.midia : null;
+  const media = mediaId
+    ? await db.media.findFirst({ where: { id: mediaId, workspaceId: workspace.id, expiredAt: null }, select: { fileName: true, mime: true } })
+    : null;
+  const mediaName = canvaDraft ? (canvaDraft.resultMediaId ? "editado-no-canva.jpg" : `foto${media?.mime === "image/png" ? ".png" : ".jpg"}`)
+    : `criado-com-ia${media?.mime === "video/mp4" ? ".mp4" : ".jpg"}`;
   const companies = await db.company.findMany({
     where: companyWhere(ctx),
     orderBy: { name: "asc" },
@@ -35,6 +45,7 @@ export default async function NovaPublicacaoPage({ searchParams }: PageProps<"/a
     <div className="max-w-6xl">
       <Link href="/app/publicacoes" className="text-sm text-black/60 hover:text-brand">← Publicações</Link>
       <h1 className="mt-2 text-2xl font-black tracking-tight">Nova publicação</h1>
+      <Flash ok={sp.ok} erro={sp.erro} />
       {companies.length === 0 ? (
         <p className="mt-6 rounded-2xl border border-dashed border-black/15 bg-white p-8 text-center text-sm text-black/60">
           <Link href="/app/empresas" className="text-brand">Cadastre uma empresa</Link> e conecte as contas das redes antes de publicar.
@@ -42,9 +53,16 @@ export default async function NovaPublicacaoPage({ searchParams }: PageProps<"/a
       ) : (
         <NewPostForm
           companies={companies}
-          initialCompanyId={idea?.companyId ?? (typeof empresa === "string" ? empresa : active?.id)}
-          initialCaption={idea?.text}
-          initialMedia={media ? { url: `/media/${media.fileName}`, mime: media.mime, name: `criado-com-ia${media.mime === "video/mp4" ? ".mp4" : ".jpg"}` } : undefined}
+          initialCompanyId={canvaDraft?.companyId ?? idea?.companyId ?? (typeof empresa === "string" ? empresa : active?.id)}
+          initialCaption={canvaDraft ? canvaDraft.caption ?? undefined : idea?.text}
+          initialMedia={media ? { url: `/media/${media.fileName}`, mime: media.mime, name: mediaName } : undefined}
+          canva={canvaConfigured() ? {
+            blockReason: canvaBlockReason(workspace),
+            connected: await isCanvaConnected(user.id),
+            draftId: canvaDraft?.id,
+            // A foto do post veio do Canva: "Editar no Canva" reabre o mesmo design (camadas editáveis).
+            reopen: !!canvaDraft?.resultMediaId,
+          } : undefined}
           initialScheduledAt={initialScheduledAt}
           maxUploadMB={limitsOf(workspace).maxUploadMB}
           ai={{ enabled: aiConfigured(), used: aiUsage.used, limit: aiUsage.limit, plan: aiUsage.plan }}

@@ -37,6 +37,9 @@ model User {
   oauthAccessTokens  OauthAccessToken[]
   oauthConsents      OauthConsent[]
   mcpTokens          McpToken[]
+  // Canva: conta do Canva conectada pela pessoa (botão "Editar no Canva")
+  canvaConnection    CanvaConnection?
+  canvaDesigns       CanvaDesign[]
 
   @@map("user")
 }
@@ -188,6 +191,7 @@ model Workspace {
   media        Media[]
   aiUsage      AiUsage[]
   mcpTokens    McpToken[]
+  canvaDesigns CanvaDesign[]
 }
 
 model Membership {
@@ -814,6 +818,45 @@ model McpToken {
   lastChars   String // últimos 4 caracteres, para a pessoa reconhecer o token na lista
   lastUsedAt  DateTime?
   createdAt   DateTime  @default(now())
+
+  @@index([userId])
+}
+
+// Canva (Canva Connect API): conta do Canva de cada pessoa. Tokens criptografados (src/lib/crypto.ts).
+// O refresh token do Canva só vale uma vez: cada renovação grava o novo par.
+model CanvaConnection {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  canvaUserId  String
+  canvaTeamId  String
+  accessToken  String
+  refreshToken String
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+// Uma edição no Canva começada numa nova publicação. correlationState vai no link do editor e volta
+// no JWT do retorno (/api/canva/retorno), dizendo de qual rascunho era o design.
+model CanvaDesign {
+  id               String    @id @default(cuid())
+  workspaceId      String
+  workspace        Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  userId           String
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyId        String?
+  caption          String?
+  // Imagem enviada ao Canva (null = design em branco no formato escolhido).
+  sourceMediaId    String?
+  width            Int
+  height           Int
+  designId         String? // preenchido quando o design é criado no Canva
+  correlationState String    @unique
+  // Imagem exportada na última volta do Canva.
+  resultMediaId    String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
   @@index([userId])
 }

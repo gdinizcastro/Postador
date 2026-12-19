@@ -8,7 +8,9 @@ import { env } from "@/lib/env";
 import { CYCLE_LABEL, formatBRL, limitsOf, priceOf, tierSlug, TIERS } from "@/lib/plans";
 import { requireWorkspace } from "@/lib/session";
 import { cancelPro, changeCardAction } from "../plano/actions";
-import { reportProblem } from "./actions";
+import { disconnectCanvaAction, reportProblem } from "./actions";
+import { canvaConfigured } from "@/lib/canva";
+import { canvaBlockReason } from "@/lib/canva-access";
 
 export const metadata = { title: "Meus dados" };
 
@@ -41,6 +43,9 @@ export default async function ContaPage({ searchParams }: PageProps<"/app/conta"
   const plan = workspace.plan;
   const sub = await db.subscription.findUnique({ where: { workspaceId: ctx.workspace.id } });
   const q = await searchParams;
+  const canva = canvaConfigured()
+    ? { block: canvaBlockReason(workspace), connection: await db.canvaConnection.findUnique({ where: { userId: user.id }, select: { createdAt: true } }) }
+    : null;
   const owner = role === "OWNER";
   const isPro = plan === "PRO";
   const active = sub?.status === "AUTHORIZED";
@@ -153,6 +158,27 @@ export default async function ContaPage({ searchParams }: PageProps<"/app/conta"
           )}
           {!owner && isPro && <p className="mt-4 text-sm text-black/60">Só o dono da conta pode alterar a assinatura.</p>}
         </Section>
+
+        {canva && (
+          <Section id="canva" title="Canva">
+            {canva.connection ? (
+              <>
+                <Row label="Conta do Canva">Conectada em {fmt(canva.connection.createdAt)}</Row>
+                <p className="mt-2 text-sm text-black/60">Use o botão Editar no Canva ao criar uma publicação.</p>
+                <form action={disconnectCanvaAction} className="mt-3">
+                  <button className="rounded-xl border border-black/15 px-4 py-2 text-sm font-semibold hover:border-red-600 hover:text-red-600">Desconectar o Canva</button>
+                </form>
+              </>
+            ) : canva.block ? (
+              <p className="text-sm text-black/60">{canva.block} <Link href="/app/plano" className="text-brand underline">Ver planos</Link></p>
+            ) : (
+              <>
+                <p className="text-sm text-black/60">Conecte sua conta do Canva para editar as fotos dos posts no Canva e trazer a arte pronta de volta para o Postador.</p>
+                <a href="/api/canva/conectar?volta=/app/conta" className="mt-3 inline-block rounded-xl bg-gradient-to-r from-[#00C4CC] to-[#7D2AE8] px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Conectar o Canva</a>
+              </>
+            )}
+          </Section>
+        )}
 
         <Section id="problema" title="Reportar um problema">
           <form action={reportProblem} className="space-y-3">
