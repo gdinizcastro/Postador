@@ -11,13 +11,19 @@ export const SITE_DESCRIPTION = `Agende e publique fotos e vídeos no ${networks
 
 // Metadados de uma página pública: título, descrição, endereço canônico e cartão de compartilhamento.
 // O Open Graph de uma página substitui o do layout inteiro, por isso repete siteName e locale aqui.
-export function pageMetadata({ title, description, path, fullTitle }: { title?: string; description: string; path: string; fullTitle?: string }): Metadata {
+// Páginas com versão nos dois idiomas (hreflang): evita que o Google trate a versão em inglês como
+// conteúdo duplicado e mostra a versão certa para cada país. Cada página aponta para a outra e para si.
+export const HOME_LANGUAGES = { "pt-BR": "/", en: "/en", "x-default": "/" } as const;
+
+export function pageMetadata({ title, description, path, fullTitle, languages, locale = "pt_BR" }: {
+  title?: string; description: string; path: string; fullTitle?: string; languages?: Record<string, string>; locale?: string;
+}): Metadata {
   const ogTitle = fullTitle ?? (title ? `${title} · ${SITE_NAME}` : undefined);
   return {
     ...(title ? { title } : {}),
     description,
-    alternates: { canonical: path },
-    openGraph: { type: "website", locale: "pt_BR", siteName: SITE_NAME, url: path, description, images: [OG_IMAGE], ...(ogTitle ? { title: ogTitle } : {}) },
+    alternates: { canonical: path, ...(languages ? { languages } : {}) },
+    openGraph: { type: "website", locale, siteName: SITE_NAME, url: path, description, images: [OG_IMAGE], ...(ogTitle ? { title: ogTitle } : {}) },
     twitter: { card: "summary_large_image", description, images: [OG_IMAGE.url], ...(ogTitle ? { title: ogTitle } : {}) },
   };
 }

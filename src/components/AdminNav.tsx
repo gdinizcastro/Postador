@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconHome, IconShield, IconUser } from "@/components/site/icons";
+import { IconHome, IconList, IconShield, IconUser } from "@/components/site/icons";
 
 const ITEMS = [
   { href: "/admin", label: "Visão geral", Icon: IconHome },
   { href: "/admin/usuarios", label: "Usuários", Icon: IconUser },
+  { href: "/admin/interessados", label: "Lista de espera (EN)", Icon: IconList },
   { href: "/admin/seguranca", label: "Segurança", Icon: IconShield },
 ];
 

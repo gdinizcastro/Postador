@@ -43,6 +43,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
             <Link href="/termos" className="hover:text-white">Termos de Serviço</Link>
             <Link href="/privacidade" className="hover:text-white">Privacidade</Link>
             <Link href="/exclusao-de-dados" className="hover:text-white">Exclusão de dados</Link>
+            <Link href="/en" hrefLang="en" lang="en" className="hover:text-white">English</Link>
           </nav>
           {BRAND_LINKS.length > 0 && (
             <ul className="flex w-full items-center gap-3 md:w-auto">
