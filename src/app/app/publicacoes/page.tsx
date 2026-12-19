@@ -13,6 +13,7 @@ import { cancelAction, rescheduleAction, resendApprovalAction, retryAction, upda
 import { APPROVAL_HELD_MESSAGE } from "@/lib/approvals";
 import { ACTIVE_PLATFORMS } from "@/lib/features";
 import { reconnectHref } from "@/lib/social/reconnect";
+import { PostMediaThumb } from "@/components/posts/PostMediaThumb";
 
 export const metadata = { title: "Publicações" };
 
@@ -35,6 +36,11 @@ function Chip({ platform, name }: { platform: Platform; name?: string }) {
     </span>
   );
 }
+
+// Endereço do arquivo da publicação, ou null se ele já foi apagado
+// (post concluído apaga a mídia; post com erro parado há 30 dias também).
+const mediaSrc = (post: { status: string; media: { fileName: string; expiredAt: Date | null } }) =>
+  post.status === "DONE" || post.media.expiredAt ? null : `/media/${post.media.fileName}`;
 
 const snippet = (s: string) => (s.length > 140 ? s.slice(0, 140) + "…" : s);
 
@@ -141,6 +147,7 @@ async function Scheduled({ targetWhere, back, canEdit }: { targetWhere: Prisma.P
         return (
           <li key={p.id} className="rounded-2xl border border-black/10 bg-white p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
+              <PostMediaThumb src={mediaSrc(p)} kind={p.media.kind} alt={snippet(p.caption)} />
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center text-sm font-semibold">
                   <IconCalendar className="mr-1.5 size-4 text-brand" />
@@ -202,7 +209,7 @@ async function Scheduled({ targetWhere, back, canEdit }: { targetWhere: Prisma.P
 async function Published({ targetWhere }: { targetWhere: Prisma.PostTargetWhereInput }) {
   const targets = await db.postTarget.findMany({
     where: { ...targetWhere, status: "PUBLISHED" },
-    include: { socialAccount: true, post: { include: { company: true } } },
+    include: { socialAccount: true, post: { include: { company: true, media: true } } },
     orderBy: { publishedAt: "desc" },
     take: 200,
   });
@@ -211,6 +218,7 @@ async function Published({ targetWhere }: { targetWhere: Prisma.PostTargetWhereI
     <ul className="divide-y divide-black/5 rounded-2xl border border-black/10 bg-white">
       {targets.map((t) => (
         <li key={t.id} className="flex flex-wrap items-center gap-4 p-4">
+          <PostMediaThumb src={mediaSrc(t.post)} kind={t.post.media.kind} alt={snippet(t.captionOverride ?? t.post.caption)} />
           <span className="relative">
             <PlatformIcon platform={t.socialAccount.platform} size="lg" />
             <span className="absolute -bottom-1 -right-1 flex size-5 items-center justify-center rounded-full bg-[#1E9E5A] text-white ring-2 ring-white"><IconCheck className="size-3" /></span>
@@ -231,7 +239,7 @@ async function Published({ targetWhere }: { targetWhere: Prisma.PostTargetWhereI
 async function Failed({ targetWhere, back, canEdit }: { targetWhere: Prisma.PostTargetWhereInput; back: string; canEdit: boolean }) {
   const targets = await db.postTarget.findMany({
     where: { ...targetWhere, status: "FAILED" },
-    include: { socialAccount: true, post: { include: { company: true, targets: { select: { status: true } } } } },
+    include: { socialAccount: true, post: { include: { company: true, media: true, targets: { select: { status: true } } } } },
     orderBy: { post: { scheduledAt: "desc" } },
     take: 200,
   });
@@ -246,6 +254,7 @@ async function Failed({ targetWhere, back, canEdit }: { targetWhere: Prisma.Post
         return (
           <li key={t.id} className="rounded-2xl border border-red-200 bg-white p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
+              <PostMediaThumb src={mediaSrc(t.post)} kind={t.post.media.kind} alt={snippet(t.captionOverride ?? t.post.caption)} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <PlatformIcon platform={t.socialAccount.platform} size="sm" />
