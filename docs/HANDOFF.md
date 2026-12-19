@@ -1,6 +1,6 @@
 # Postador.site — guia de continuação (handoff)
 
-Atualizado em 18/12/2026 (fim da tarde). Escrito para retomar o desenvolvimento a partir de outra conta do Claude (ou por qualquer pessoa).
+Atualizado em 19/12/2026 (manhã). Escrito para retomar o desenvolvimento a partir de outra conta do Claude (ou por qualquer pessoa).
 
 > **Repositório público.** Este arquivo não tem senhas, chaves, IPs nem dados pessoais. Esses dados ficam:
 > - **Segredos (senhas, tokens, chaves de API):** só no `.env` do VPS, em `/opt/postador/.env`. Nada de segredo no git.
@@ -104,6 +104,7 @@ Próxima revisão Meta/Google (futura): comentários no painel e Insights comple
 - **Mercado Pago** (app "Postador-App", em **produção**): cartão por preapproval com `card_token_id` (cliente não precisa de conta MP) e Pix avulso por período (`src/lib/pix.ts`, QR em `/app/checkout/pix/[id]`, aviso 3 dias antes). Lógica em `src/lib/billing.ts` e `src/lib/mercadopago.ts`. Webhook `https://postador.site/api/webhooks/mercadopago` (evento "Planos e assinaturas" + `type=payment`), assinatura em `MERCADOPAGO_WEBHOOK_SECRET`. O worker também confere as assinaturas na API de hora em hora. Cancelar mantém o plano até o fim do período. Troca de plano: nova assinatura, antiga cancelada, dias pagos convertidos. A conta MP atual tem nome de empresa antiga; Gustavo quer receber como "GC Tecnologia" (se trocar de conta, gerar credenciais novas e reconfigurar o webhook). Pendente: teste real de Pix e de assinatura Pro + IA / anual.
 - **Brevo:** ligado; listas de clientes em teste e pagantes (`BREVO_LIST_FREE_ID`, `BREVO_LIST_PAID_ID`); remetente `contato@postador.site`; IPs do VPS liberados para a chave de API.
 - **IA:** legendas/hashtags com `claude-haiku-5-5` (`AI_MODEL`), análise com Opus + web search; imagens FLUX 2 e vídeos Kling O3 Standard 8s via fal.ai (`FAL_KEY`). **fal.ai sem saldo**: Gustavo põe crédito e depois testa. A chave fal.ai atual foi colada num chat: **trocar por uma nova e revogar a antiga**. Teto geral opcional `AI_GLOBAL_MONTHLY_LIMIT`.
+- **OpenAI:** o Postador **não usa OpenAI**. Não há chave `OPENAI_*` no código nem no `.env.example`; toda a IA é Anthropic (`ANTHROPIC_API_KEY`) + fal.ai (`FAL_KEY`). O ChatGPT só aparece como cliente que pode se conectar ao servidor MCP, sem chave nossa.
 - **Google Tag Manager** GTM-P23TPC8J em todas as páginas; sitemap e robots prontos.
 
 ## 7. Histórico resumido (PRs)
@@ -111,7 +112,7 @@ Próxima revisão Meta/Google (futura): comentários no painel e Insights comple
 - **13/12:** #1 protótipo para `legacy/`; #2 esqueleto Next.js; #3 empresas; #4 fila/agendamento (entraram via #5). Deploy no VPS por IP.
 - **13–14/12:** #6 legendas IA; #7 calendário (arrastar para reagendar); #9–#11 TikTok; #12 X escondido; #13 Bluesky/Threads/YouTube; #14 Mercado Pago; #15 Pinterest; #16–#18 robustez do checkout/webhook. HTTPS no domínio.
 - **15–17/12:** #19 identidade visual (logo oficial); #21–#22 Fase 0 (planos, Brevo, MP produção); #23 design novo (site animado, painel com menu lateral); #25 checkout transparente + "Meus dados"; #29–#31 fim do plano Grátis, teste 14 dias, Pix; #32–#34 mídias no Garage e servidor de mídia no worker; #35 ajuste automático de proporção no IG; #36/#38 admin + 2FA; #37 Reels/Stories/Shorts; #39 prévia PC/celular; #40 mural de ideias + admin extra.
-- **17–18/12:** #41 números na home + hashtags IA (números **fictícios** em `src/components/site/StatsSection.tsx`, trocar pelos reais); #42 página de oferta PRO50; #43 rodapé com redes; #44 arrastar post-its; #45 Insights; #46 servidor MCP; #47 Pro + IA, anual e estúdio de IA; #49 privacidade (dados Google); #50 IA no fal.ai; #51 GTM; #52 sitemap/robots; #54 SEO; #53/#56 ajustes de preço e limites; #55 páginas de funcionalidades; #57 plano Agência; #58 equipe; #59 aprovação por e-mail; #60 aprovação por WhatsApp; #61 Agência à venda no site; #62 Agência com 15 empresas; #63 este guia; #65 Agência R$339,90 (preço vem do código; o `.env` do VPS não define `AGENCY_PRICE_BRL`) + página de funcionalidade Insights; #66 página Conexão, aviso sobre contas restritas pela Meta e WhatsApp oficial (mergeado; conferir se já foi publicado). **Aberto:** #64 (preço anual não vaza do card do plano).
+- **17–18/12:** #41 números na home + hashtags IA (números **fictícios** em `src/components/site/StatsSection.tsx`, trocar pelos reais); #42 página de oferta PRO50; #43 rodapé com redes; #44 arrastar post-its; #45 Insights; #46 servidor MCP; #47 Pro + IA, anual e estúdio de IA; #49 privacidade (dados Google); #50 IA no fal.ai; #51 GTM; #52 sitemap/robots; #54 SEO; #53/#56 ajustes de preço e limites; #55 páginas de funcionalidades; #57 plano Agência; #58 equipe; #59 aprovação por e-mail; #60 aprovação por WhatsApp; #61 Agência à venda no site; #62 Agência com 15 empresas; #63 este guia; #65 Agência R$339,90 (preço vem do código; o `.env` do VPS não define `AGENCY_PRICE_BRL`) + página de funcionalidade Insights; #66 página Conexão, aviso sobre contas restritas pela Meta e WhatsApp oficial; #64 preço anual não vaza do card do plano; #67 atualização deste guia. Todos mergeados; 64 e 66 conferidos no VPS em 19/12 (imagem do merge do #64, `6505df32`). Nenhum PR aberto.
 
 ## 8. Decisões e preferências do Gustavo
 
@@ -125,9 +126,9 @@ Próxima revisão Meta/Google (futura): comentários no painel e Insights comple
 - Depoimentos na página de oferta: só reais (lista vazia por enquanto).
 - Fluxo de trabalho: uma branch `claude/...` por thread, PR para a `main`, ele faz o merge, depois deploy.
 
-## 9. Pendências (18/12/2026, fim da tarde)
+## 9. Pendências (19/12/2026)
 
-1. **PRs:** merge e deploy do #64; conferir se o #66 já foi publicado no VPS (62 e 65 já estão no ar).
+1. **PRs:** nenhum aberto. Tudo até o #66 está no ar; a imagem mais nova (#67, só documentação) entra no próximo deploy. Rollback guardado: `postador:pre-pr66`.
 2. **Meta, verificação da empresa** (em análise, ~2 dias úteis): destrava o WhatsApp e o App Review.
 3. **WhatsApp:** depois da verificação, rodar o registro com PIN de novo, esperar os modelos aprovados, teste real e PR `WHATSAPP_APPROVALS_LIVE=true`. Depois, **App Review da Meta** (FB, IG, Threads) com conta de teste do revisor.
 3b. **Admin:** a troca de plano de uma conta já existe em `/admin`; o Gustavo ia dizer o que faltou (thread "Editar plano da conta no admin").
