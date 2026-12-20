@@ -12,6 +12,13 @@ import { INACTIVE_LIMITS, PLAN_SELECT, limitsOf } from "../plans";
 import { cancelPost, createPost, PostError, reschedulePost, retryPost, updatePostCaption } from "../posts";
 import { MEDIA_TYPES, saveUpload } from "../media";
 import { Readable } from "node:stream";
+import fs from "node:fs/promises";
+import { dropLocalCopy, localCopy } from "../storage";
+import { IMAGE_FORMATS, IMAGE_STYLES, VIDEO_FORMATS, ANALYSIS_NETWORKS, MAX_IMAGE_REFS, StudioError, createImage, requestAnalysis,
+  requestVideo, studioUsage, type ImageFormat, type ImageStyle, type VideoFormat } from "../ai-studio";
+import { PERIODS, insightsReport, interactions, type Period } from "../insights/report";
+import { REFRESH_MINUTES, refreshCompanyInsights } from "../insights/collect";
+import type { Platform } from "@/generated/prisma/enums";
 import { downloadToMedia } from "./remote-media";
 import { MCP_UPGRADE_MESSAGE, type McpContext } from "./access";
 
@@ -27,7 +34,7 @@ async function run(ctx: McpContext, fn: () => Promise<unknown>): Promise<ToolRes
   try {
     return ok(await fn());
   } catch (e) {
-    if (e instanceof PostError || e instanceof LimitError || e instanceof NotFoundError) return fail(e.message);
+    if (e instanceof PostError || e instanceof LimitError || e instanceof NotFoundError || e instanceof StudioError) return fail(e.message);
     console.error("[mcp] erro na ferramenta", e);
     return fail("Erro interno do Postador. Tente de novo em instantes.");
   }
@@ -82,6 +89,45 @@ async function postSummary(workspaceId: string, postId: string) {
   };
 }
 
+async function companyOf(workspaceId: string, companyId: string) {
+  const c = await db.company.findFirst({ where: { id: companyId, workspaceId }, select: { id: true, name: true } });
+  if (!c) throw new NotFoundError("Empresa não encontrada.");
+  return c;
+}
+
+// Fotos já enviadas (enviar_midia ou criar_imagem_ia) usadas como referência no estúdio de IA.
+async function photoBuffers(workspaceId: string, ids: string[]) {
+  const out: Buffer[] = [];
+  for (const id of ids) {
+    const m = await db.media.findFirst({ where: { id, workspaceId }, select: { fileName: true, kind: true } });
+    if (!m) throw new NotFoundError(`Mídia ${id} não encontrada.`);
+    if (m.kind !== "IMAGE") throw new StudioError("A referência precisa ser uma foto, não um vídeo.");
+    try {
+      out.push(await fs.readFile(await localCopy(m.fileName)));
+    } finally {
+      dropLocalCopy(m.fileName);
+    }
+  }
+  return out;
+}
+
+async function creationSummary(workspaceId: string, id: string) {
+  const c = await db.aiCreation.findFirst({ where: { id, workspaceId }, include: { media: { select: { id: true, fileName: true, kind: true } } } });
+  if (!c) throw new NotFoundError("Criação não encontrada.");
+  const status = { PROCESSING: "criando", DONE: "pronta", FAILED: "erro" }[c.status] ?? c.status;
+  return {
+    criacao_id: c.id,
+    tipo: { IMAGE: "imagem", VIDEO: "video", ANALYSIS: "analise" }[c.kind] ?? c.kind,
+    status,
+    midia_id: c.media?.id,
+    link: c.media ? `${BASE_URL}/media/${c.media.fileName}` : undefined,
+    relatorio: c.result ?? undefined,
+    erro: c.error ?? undefined,
+    dica: c.status === "PROCESSING" ? "Ainda criando. Consulte de novo com ver_criacao_ia em 1 ou 2 minutos." :
+      c.media ? "Use o midia_id em agendar_publicacao." : undefined,
+  };
+}
+
 export function buildMcpServer(ctx: McpContext) {
   const server = new McpServer(
     { name: "postador", title: "Postador.site", version: "1.0.0", websiteUrl: BASE_URL },
@@ -89,7 +135,7 @@ export function buildMcpServer(ctx: McpContext) {
       instructions:
         "Postador.site agenda e publica foto ou vídeo com legenda em Facebook, Instagram, TikTok, YouTube, Threads, " +
         "Bluesky e Pinterest. Fluxo: listar_empresas (ou criar_empresa) → conectar_rede se faltar conta → listar_contas → enviar_midia (link público ou base64) → " +
-        "agendar_publicacao. Datas em ISO 8601; sem fuso, vale o horário de Brasília. Sempre confirme com a pessoa " +
+        "agendar_publicacao. Para criar a mídia com IA: criar_imagem_ia ou criar_video_ia. Números: ver_estatisticas. Datas em ISO 8601; sem fuso, vale o horário de Brasília. Sempre confirme com a pessoa " +
         "a legenda, as contas e o horário antes de agendar.",
     },
   );
@@ -328,6 +374,125 @@ export function buildMcpServer(ctx: McpContext) {
     const idea = await createIdea(ws, empresa_id, texto);
     return { ideia_id: idea.id, mural: `${BASE_URL}/app/ideias` };
   }));
+
+  server.registerTool("ver_estatisticas", {
+    title: "Ver estatísticas (Insights)",
+    description:
+      "Mostra os números de uma empresa no período: seguidores e variação, visualizações, interações, taxa de " +
+      "engajamento, posts publicados, resumo por rede, os 5 melhores posts e o melhor horário para postar.",
+    inputSchema: z.object({
+      empresa_id: z.string(),
+      periodo_dias: z.union([z.literal(7), z.literal(30), z.literal(90)]).optional().describe("7, 30 (padrão) ou 90"),
+      rede: z.enum(["FACEBOOK", "INSTAGRAM", "THREADS", "TIKTOK", "YOUTUBE", "PINTEREST", "BLUESKY", "X"]).optional(),
+    }),
+    annotations: readOnly,
+  }, (a) => run(ctx, async () => {
+    const company = await companyOf(ws, a.empresa_id);
+    const period: Period = PERIODS.includes(a.periodo_dias as Period) ? (a.periodo_dias as Period) : 30;
+    const r = await insightsReport(company.id, period, a.rede as Platform | undefined);
+    return {
+      empresa: company.name,
+      periodo_dias: period,
+      seguidores: r.followers,
+      variacao_seguidores: r.followersDelta,
+      visualizacoes: r.views,
+      interacoes: r.interactions,
+      taxa_engajamento: r.engagementRate == null ? null : `${(r.engagementRate * 100).toFixed(2)}%`,
+      publicados: r.published,
+      por_rede: r.networks.map((n) => ({ rede: n.platform, seguidores: n.followers, posts: n.posts, visualizacoes: n.views, interacoes: n.interactions })),
+      melhores_posts: r.topPosts.map((p) => ({
+        rede: p.platform, conta: p.accountName, publicado: fmtBR(p.publishedAt), link: p.url ?? undefined,
+        legenda: p.caption.slice(0, 140), visualizacoes: p.metrics?.views ?? null, interacoes: interactions(p.metrics),
+      })),
+      melhor_horario: r.bestTime
+        ? { dia: r.bestTime.weekday, das: `${r.bestTime.from}h`, ate: `${r.bestTime.to}h`, media_interacoes: r.bestTime.avg, posts: r.bestTime.posts }
+        : "ainda sem dados suficientes (precisa de 5 posts com números)",
+      contas: r.accounts.map((c) => ({ conta: c.name, rede: c.platform, cobertura: c.coverage, aviso: c.insightsError ?? undefined })),
+      atualizado_em: r.lastUpdate ? fmtBR(r.lastUpdate) : null,
+      painel: `${BASE_URL}/app/insights`,
+    };
+  }));
+
+  server.registerTool("atualizar_estatisticas", {
+    title: "Atualizar estatísticas agora",
+    description: `Busca agora os números nas redes da empresa (no máximo a cada ${REFRESH_MINUTES} minutos). Depois use ver_estatisticas.`,
+    inputSchema: z.object({ empresa_id: z.string() }),
+    annotations: { destructiveHint: false, openWorldHint: true },
+  }, ({ empresa_id }) => run(ctx, async () => {
+    const company = await companyOf(ws, empresa_id);
+    const r = await refreshCompanyInsights(company.id);
+    return r.skipped
+      ? { atualizado: false, motivo: `Os números foram atualizados há menos de ${REFRESH_MINUTES} minutos.` }
+      : { atualizado: true, contas_atualizadas: r.done };
+  }));
+
+  server.registerTool("ver_uso_ia", {
+    title: "Ver uso do estúdio de IA",
+    description: "Mostra quantas imagens, vídeos e análises de concorrência com IA o plano permite no mês e quantas já foram usadas.",
+    annotations: readOnly,
+  }, () => run(ctx, async () => {
+    const u = await studioUsage(ws);
+    return { plano: u.label, imagens: u.IMAGE, videos: u.VIDEO, analises: u.ANALYSIS };
+  }));
+
+  server.registerTool("criar_imagem_ia", {
+    title: "Criar imagem com IA",
+    description:
+      "Cria uma imagem com a IA do Postador a partir de uma descrição (leva de 5 a 20 segundos) e devolve o midia_id, " +
+      "pronto para agendar_publicacao. Conta no limite mensal do plano. Opcional: até 4 fotos de referência " +
+      "(midia_id de enviar_midia), por exemplo o produto ou a pessoa que deve aparecer.",
+    inputSchema: z.object({
+      descricao: z.string().min(3).describe("o que a imagem deve mostrar"),
+      estilo: z.enum(Object.keys(IMAGE_STYLES) as [ImageStyle, ...ImageStyle[]]).optional().describe("padrão: foto"),
+      formato: z.enum(Object.keys(IMAGE_FORMATS) as [ImageFormat, ...ImageFormat[]]).optional().describe("1:1 (padrão), 4:5, 9:16 ou 16:9"),
+      fotos_referencia: z.array(z.string()).max(MAX_IMAGE_REFS).optional().describe("midia_ids de fotos de referência"),
+    }),
+    annotations: { destructiveHint: false, openWorldHint: true },
+  }, (a) => run(ctx, async () => {
+    const refs = a.fotos_referencia?.length ? await photoBuffers(ws, a.fotos_referencia) : undefined;
+    const c = await createImage(ws, ctx.userId, { prompt: a.descricao, style: a.estilo, format: a.formato, refs });
+    return creationSummary(ws, c.id);
+  }));
+
+  server.registerTool("criar_video_ia", {
+    title: "Criar vídeo com IA",
+    description:
+      "Pede um vídeo curto (8 s, sem som) à IA do Postador. Fica pronto em alguns minutos: consulte com ver_criacao_ia. " +
+      "Opcional: uma foto (midia_id de enviar_midia) que vira o primeiro quadro e ganha movimento. Conta no limite mensal.",
+    inputSchema: z.object({
+      descricao: z.string().min(3).describe("o que o vídeo deve mostrar"),
+      formato: z.enum(Object.keys(VIDEO_FORMATS) as [VideoFormat, ...VideoFormat[]]).optional().describe("9:16 (padrão) ou 16:9"),
+      foto_id: z.string().optional().describe("midia_id de uma foto para animar"),
+    }),
+    annotations: { destructiveHint: false, openWorldHint: true },
+  }, (a) => run(ctx, async () => {
+    const [photo] = a.foto_id ? await photoBuffers(ws, [a.foto_id]) : [];
+    const c = await requestVideo(ws, ctx.userId, { prompt: a.descricao, format: a.formato, photo });
+    return creationSummary(ws, c.id);
+  }));
+
+  server.registerTool("analisar_concorrente", {
+    title: "Analisar concorrente com IA",
+    description:
+      "Pede à IA uma análise de um concorrente (o que posta, frequência, pontos fortes, ideias para você), com busca na web. " +
+      "Leva de 1 a 3 minutos: consulte com ver_criacao_ia. Conta no limite mensal.",
+    inputSchema: z.object({
+      concorrente: z.string().min(2).max(200).describe("nome, @ ou site do concorrente"),
+      rede: z.enum(ANALYSIS_NETWORKS).optional().describe("padrão: Instagram"),
+      seu_negocio: z.string().max(600).optional().describe("o que a sua empresa faz, para as sugestões"),
+    }),
+    annotations: { destructiveHint: false, openWorldHint: true },
+  }, (a) => run(ctx, async () => {
+    const c = await requestAnalysis(ws, ctx.userId, { competitor: a.concorrente, network: a.rede, business: a.seu_negocio });
+    return creationSummary(ws, c.id);
+  }));
+
+  server.registerTool("ver_criacao_ia", {
+    title: "Ver criação de IA",
+    description: "Mostra se uma imagem, vídeo ou análise de IA já ficou pronta. Pronta, traz o midia_id (ou o relatório da análise).",
+    inputSchema: z.object({ criacao_id: z.string() }),
+    annotations: readOnly,
+  }, ({ criacao_id }) => run(ctx, () => creationSummary(ws, criacao_id)));
 
   return server;
 }
