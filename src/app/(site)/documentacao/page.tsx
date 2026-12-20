@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AppIcon } from "@/components/Logo";
+import { WINDOWS_APP } from "@/lib/desktop";
 import { LEGAL } from "@/lib/legal";
 import { networksText, X_ENABLED } from "@/lib/features";
 import { AGENCY_ENABLED, TIERS, TRIAL_DAYS, TRIALS, YEARLY_MONTHS_CHARGED } from "@/lib/plans";
@@ -33,6 +34,7 @@ const SECTIONS = [
   ["insights", "Insights"],
   ["mcp", "Servidor MCP"],
   ["equipe", "Equipe e aprovação"],
+  ["windows", "App para Windows"],
   ["planos", "Planos, teste e pagamento"],
   ["seguranca", "Segurança"],
   ["privacidade", "Privacidade e dados"],
@@ -327,6 +329,22 @@ export default function Documentacao() {
           </ul>
         </Section>
 
+        <Section id="windows" title="App para Windows">
+          <p>
+            O Postador tem um app para Windows 10 e 11 (64 bits). Baixe em <a href={WINDOWS_APP.href}>Baixar para Windows</a> (versão {WINDOWS_APP.version},
+            cerca de {WINDOWS_APP.sizeMB} MB) ou veja a página <Link href="/funcionalidades/windows">App para Windows</Link>.
+          </p>
+          <ul>
+            <li><strong>Ao abrir</strong>: mostra só a tela de entrar, com o link para criar conta. Depois de entrar, mostra o painel do Postador.</li>
+            <li><strong>Mesma conta</strong>: usa a mesma conta, plano, empresas e publicações do site. Não há nada a configurar à parte.</li>
+            <li><strong>Atualizações</strong>: o painel vem direto do Postador.site, então as novidades aparecem no app sem reinstalar.</li>
+            <li><strong>Links externos</strong>: páginas públicas do site (preços, termos, suporte) e os links “ver na rede” abrem no seu navegador.</li>
+            <li><strong>Sair</strong>: ao sair da conta, o app volta para a tela de entrar.</li>
+            <li><strong>Instalação</strong>: o instalador cria atalhos na área de trabalho e no menu Iniciar. Na primeira vez, o Windows pode mostrar o aviso do SmartScreen: clique em “Mais informações” e “Executar assim mesmo”.</li>
+            <li><strong>Desinstalar</strong>: em Configurações › Aplicativos, como qualquer programa.</li>
+          </ul>
+        </Section>
+
         <Section id="planos" title="Planos, teste e pagamento">
           <table>
             <thead><tr><th></th>{tiers.map((t) => <th key={t}>{TIERS[t].label}</th>)}</tr></thead>
@@ -385,6 +403,7 @@ export default function Documentacao() {
               <tr><td>Tratamento de imagens</td><td>sharp</td></tr>
               <tr><td>Integrações</td><td>APIs oficiais: Meta Graph (Facebook, Instagram), Threads, TikTok Content Posting, YouTube Data, Pinterest, AT Protocol (Bluesky){X_ENABLED ? ", X API v2" : ""}, Canva Connect</td></tr>
               <tr><td>IA</td><td>Anthropic (Claude) e fal.ai</td></tr>
+              <tr><td>App para Windows</td><td>Electron, com instalador NSIS</td></tr>
               <tr><td>MCP</td><td>Model Context Protocol (transporte HTTP)</td></tr>
               <tr><td>Hospedagem</td><td>Contêineres Docker em servidor dedicado ao {LEGAL.product}, com HTTPS automático</td></tr>
             </tbody>

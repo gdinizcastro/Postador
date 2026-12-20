@@ -4,7 +4,7 @@ import { HeroAnimation } from "@/components/site/HeroAnimation";
 import { HowItWorks } from "@/components/site/HowItWorks";
 import { PlansSection } from "@/components/site/PlansSection";
 import { StatsSection } from "@/components/site/StatsSection";
-import { IconBuilding, IconCalendar, IconCheck, IconClock, IconLayers, IconPlay, IconShield, IconSparkle } from "@/components/site/icons";
+import { IconBuilding, IconCalendar, IconCheck, IconClock, IconLayers, IconPlay, IconShield, IconSparkle, IconWindows } from "@/components/site/icons";
 import { ACTIVE_PLATFORMS, networksText } from "@/lib/features";
 import { PLATFORM_LABEL } from "@/lib/format";
 import { TRIAL_DAYS } from "@/lib/plans";
@@ -23,6 +23,7 @@ const ADVANTAGES = [
   { t: "Legendas com IA", d: "Peça uma sugestão de legenda e hashtags e ajuste do seu jeito antes de agendar.", Icon: IconSparkle, color: "#7A5AF8", bg: "#F4F1FF" },
   { t: "Cada rede no formato certo", d: "Facebook e Instagram saem de forma independente, sem o “compartilhar” de uma rede para outra.", Icon: IconLayers, color: "#D6246E", bg: "#FDEEF4" },
   { t: "Seguro e sem complicação", d: "Não guardamos a senha das suas redes. Você desconecta quando quiser.", Icon: IconShield, color: "#1F2328", bg: "#F1F2F4" },
+  { t: "App para Windows", d: "Instale o Postador no computador e abra direto da área de trabalho, com o mesmo painel do site.", Icon: IconWindows, color: "#0078D4", bg: "#E8F3FC", href: "/funcionalidades/windows", cta: "Baixar para Windows" },
 ];
 
 const TRUST = [`${TRIAL_DAYS.PRO} dias grátis`, "Sem cartão de crédito", "Pronto em 1 minuto"];
@@ -75,11 +76,12 @@ export default function Home() {
           <p className="text-center text-sm font-extrabold tracking-[.12em] text-brand">VANTAGENS</p>
           <h2 className="mx-auto mt-3 max-w-3xl text-center text-4xl font-black leading-tight tracking-tight md:text-5xl">Menos tempo postando. Mais tempo para o seu negócio.</h2>
           <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {ADVANTAGES.map(({ t, d, Icon, color, bg }) => (
-              <div key={t} className="lift rounded-3xl p-8" style={{ background: bg }}>
+            {ADVANTAGES.map(({ t, d, Icon, color, bg, href, cta }, i) => (
+              <div key={t} className={`lift rounded-3xl p-8 ${i === ADVANTAGES.length - 1 && ADVANTAGES.length % 3 === 1 ? "lg:col-start-2" : ""}`} style={{ background: bg }}>
                 <span className="flex size-14 items-center justify-center rounded-2xl text-white" style={{ background: color }}><Icon className="size-7" /></span>
                 <h3 className="mt-5 text-xl font-extrabold">{t}</h3>
                 <p className="mt-2.5 leading-relaxed text-black/70">{d}</p>
+                {href && <Link href={href} className="mt-4 inline-block font-bold" style={{ color }}>{cta} →</Link>}
               </div>
             ))}
           </div>

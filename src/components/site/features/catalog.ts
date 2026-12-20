@@ -1,9 +1,9 @@
-import { IconBuilding, IconCalendar, IconChart, IconImage, IconLink, IconNote, IconPlane, IconPlug, IconSparkle, IconUsers } from "@/components/site/icons";
+import { IconBuilding, IconCalendar, IconChart, IconImage, IconLink, IconNote, IconPlane, IconPlug, IconSparkle, IconUsers, IconWindows } from "@/components/site/icons";
 import { AGENCY_ENABLED } from "@/lib/plans";
 
 // Páginas de funcionalidades do site (menu "Funcionalidades", rodapé, índice e sitemap leem daqui).
 // A página Equipe só aparece junto com o plano Agência (decisão do Gustavo, 18/12/2026): AGENCY_ENABLED.
-export type FeatureSlug = "publicar" | "conexao" | "calendario" | "insights" | "post-its" | "mcp" | "canva" | "inteligencia-artificial" | "empresas" | "equipe";
+export type FeatureSlug = "publicar" | "conexao" | "calendario" | "insights" | "post-its" | "mcp" | "canva" | "inteligencia-artificial" | "empresas" | "equipe" | "windows";
 
 type Feature = { slug: FeatureSlug; label: string; short: string; Icon: typeof IconPlane; color: string; bg: string };
 
@@ -17,6 +17,7 @@ const ALL: Feature[] = [
   { slug: "canva", label: "Canva", short: "Edite a arte no Canva e ela volta pronta para o post.", Icon: IconImage, color: "#0A8F98", bg: "#E6F8F9" },
   { slug: "mcp", label: "MCP", short: "Agende posts conversando com o ChatGPT ou o Claude.", Icon: IconPlug, color: "#1F2328", bg: "#F1F2F4" },
   { slug: "empresas", label: "Empresas", short: "Várias marcas separadas no mesmo painel.", Icon: IconBuilding, color: "#14915A", bg: "#ECF9F2" },
+  { slug: "windows", label: "App para Windows", short: "Instale o Postador no computador e abra com um clique.", Icon: IconWindows, color: "#0078D4", bg: "#E8F3FC" },
   { slug: "equipe", label: "Equipe e aprovação", short: "Sua equipe com permissões e o cliente aprovando os posts.", Icon: IconUsers, color: "#D6246E", bg: "#FFEEF4" },
 ];
 

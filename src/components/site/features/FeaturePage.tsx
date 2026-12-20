@@ -19,6 +19,7 @@ type Props = {
   lead: React.ReactNode;
   hero: React.ReactNode;
   badge?: string; // ex.: "Disponível no Pro + IA"
+  action?: React.ReactNode; // botão extra na primeira dobra (ex.: baixar o app)
   blocks: FeatureBlock[];
   steps?: { t: string; d: string }[];
   faq?: { q: string; a: string }[];
@@ -27,7 +28,7 @@ type Props = {
 
 // Molde das páginas de funcionalidades: primeira dobra escura com ilustração animada, blocos alternados
 // (texto + ilustração), passos, dúvidas, outras funcionalidades e chamada final.
-export function FeaturePage({ slug, eyebrow, title, lead, hero, badge, blocks, steps, faq, closing }: Props) {
+export function FeaturePage({ slug, eyebrow, title, lead, hero, badge, action, blocks, steps, faq, closing }: Props) {
   const me = FEATURES.find((f) => f.slug === slug)!;
   const others = FEATURES.filter((f) => f.slug !== slug);
   return (
@@ -45,6 +46,7 @@ export function FeaturePage({ slug, eyebrow, title, lead, hero, badge, blocks, s
             </p>
             <h1 className="mt-5 text-4xl font-black leading-[1.05] tracking-tight md:text-[3.4rem]">{title}</h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/75">{lead}</p>
+            {action && <div className="mt-8">{action}</div>}
             {badge && <p className="mt-5 inline-block rounded-lg bg-[#2A2350] px-3 py-1.5 text-sm font-bold text-[#C3B5FD]">{badge}</p>}
             <div className="mt-8 flex flex-wrap items-center gap-5">
               <Link href="/cadastrar" className="cta anim-pulse rounded-2xl bg-brand px-9 py-4.5 text-xl font-black tracking-wide text-white hover:bg-brand-dark">TESTE GRÁTIS</Link>
