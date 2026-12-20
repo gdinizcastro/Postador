@@ -39,6 +39,8 @@ export default async function Page({ searchParams }: PageProps<"/autorizar">) {
             <li>Enviar fotos e vídeos</li>
             <li>Agendar, editar, cancelar e publicar posts nas suas redes</li>
             <li>Salvar ideias no mural</li>
+            <li>Ver as estatísticas das suas redes</li>
+            <li>Criar imagens, vídeos e análises com a IA do Postador (conta no limite do plano)</li>
           </ul>
           <p className="text-xs text-black/50">Só autorize aplicativos em que você confia. Dá para desconectar quando quiser em Painel → Conectar IA.</p>
           <ConsentButtons />
