@@ -7,5 +7,7 @@ export const LEGAL = {
   contactEmail: "contato@postador.site",
   // Nome que aparece na fatura do cartão (conta do Mercado Pago do CNPJ).
   billingName: "GC Tecnologia",
+  // CNPJ da GC Tecnologia (aparece no rodapé do site).
+  cnpj: "22.831.544/0001-38",
   updatedAt: "18 de dezembro de 2026",
 };
