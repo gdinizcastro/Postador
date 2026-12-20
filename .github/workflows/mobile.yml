@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
       - uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: 21 }
+        with: { distribution: temurin, java-version: 21, cache: gradle, cache-dependency-path: "mobile/android/**/*.gradle*" }
       - run: npm ci
       - run: npx cap sync android
       - name: Gerar APK
@@ -34,7 +34,7 @@ jobs:
           # O runner ubuntu-latest já vem com o Android SDK (ANDROID_HOME); o Gradle baixa o que faltar.
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon || (sleep 60 && ./gradlew assembleDebug --no-daemon)
           VERSION=$(node -p "require('../package.json').version")
           mkdir -p ../dist
           cp app/build/outputs/apk/debug/app-debug.apk "../dist/Postador-Android-$VERSION.apk"
