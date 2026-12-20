@@ -1,0 +1,55 @@
+name: App Android
+
+# Gera o app do Postador para Android (mobile/).
+# - Em PR que mexe em mobile/: gera o .apk de teste e guarda como artefato da execução.
+# - Na main: publica o .apk numa Release "android-v<versão>" (link fixo para baixar).
+on:
+  pull_request:
+    paths: ["mobile/**", ".github/workflows/mobile.yml"]
+  push:
+    branches: [main]
+    paths: ["mobile/**", ".github/workflows/mobile.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: android-actions/setup-android@v3
+      - run: npm ci
+      - run: npx cap sync android
+      - name: Gerar APK
+        working-directory: mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          VERSION=$(node -p "require('../package.json').version")
+          mkdir -p ../dist
+          cp app/build/outputs/apk/debug/app-debug.apk "../dist/Postador-Android-$VERSION.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Postador-Android
+          path: mobile/dist/*.apk
+      - name: Publicar Release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="android-v$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.apk --clobber
+          else
+            gh release create "$TAG" dist/*.apk --title "Postador para Android $VERSION" --notes "App do Postador para Android (versão de teste, fora da Play Store). Baixe o arquivo .apk abaixo no celular e abra para instalar."
+          fi

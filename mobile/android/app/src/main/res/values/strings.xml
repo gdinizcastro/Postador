@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Postador</string>
+    <string name="title_activity_main">Postador</string>
+    <string name="package_name">site.postador.app</string>
+    <string name="custom_url_scheme">site.postador.app</string>
+</resources>
