@@ -36,6 +36,8 @@ export default function EnglishLayout({ children }: { children: React.ReactNode 
           <nav className="flex flex-wrap gap-5">
             <Link href="/termos" className="hover:text-white">Terms of Service (PT)</Link>
             <Link href="/privacidade" className="hover:text-white">Privacy (PT)</Link>
+            <Link href="/documentacao" className="hover:text-white">Documentation (PT)</Link>
+            <Link href="/suporte" className="hover:text-white">Support</Link>
             <Link href="/?lang=pt" prefetch={false} hrefLang="pt-BR" lang="pt-BR" className="hover:text-white">Versão em português</Link>
           </nav>
         </div>
