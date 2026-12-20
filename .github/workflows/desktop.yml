@@ -1,0 +1,45 @@
+name: App Windows
+
+# Gera o instalador do Postador para Windows (desktop/).
+# - Em PR que mexe em desktop/: gera o .exe e guarda como artefato da execução.
+# - Na main: publica o .exe numa Release "desktop-v<versão>" (link fixo para baixar).
+on:
+  pull_request:
+    paths: ["desktop/**", ".github/workflows/desktop.yml"]
+  push:
+    branches: [main]
+    paths: ["desktop/**", ".github/workflows/desktop.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: desktop/package-lock.json }
+      - run: npm ci
+      - run: npx electron-builder --win nsis --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Postador-Setup
+          path: desktop/dist/*.exe
+      - name: Publicar Release
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="desktop-v$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.exe --clobber
+          else
+            gh release create "$TAG" dist/*.exe --title "Postador para Windows $VERSION" --notes "Instalador do Postador para Windows. Baixe o arquivo .exe abaixo e abra para instalar."
+          fi

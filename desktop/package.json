@@ -1,0 +1,39 @@
+{
+  "name": "postador-desktop",
+  "productName": "Postador",
+  "version": "1.0.0",
+  "description": "Postador.site para Windows",
+  "author": "Postador.site",
+  "homepage": "https://postador.site",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "site.postador.desktop",
+    "productName": "Postador",
+    "copyright": "Postador.site",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "package.json", "build/icon.png"],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png",
+      "artifactName": "Postador-Setup-${version}.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Postador",
+      "language": "1046"
+    }
+  }
+}
