@@ -294,7 +294,7 @@ export default function OfertaPage() {
       </section>
 
       <footer className="bg-night px-6 py-8 text-center text-sm text-white/50">
-        © {new Date().getFullYear()} {LEGAL.product} · {LEGAL.billingName} · {LEGAL.contactEmail} ·{" "}
+        © {new Date().getFullYear()} {LEGAL.product} · {LEGAL.billingName} · CNPJ {LEGAL.cnpj} · {LEGAL.contactEmail} ·{" "}
         <Link href="/documentacao" className="hover:text-white">Documentação</Link>
       </footer>
 

@@ -1,3 +1,4 @@
+import { LEGAL } from "@/lib/legal";
 import Link from "next/link";
 import { Logo, AppIcon } from "@/components/Logo";
 import { FeaturesMenu } from "@/components/site/FeaturesMenu";
@@ -34,7 +35,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-9 text-sm">
           <div className="flex items-center gap-3">
             <span className="flex size-8 items-center justify-center rounded-lg bg-white"><AppIcon size={28} /></span>
-            <span>© {new Date().getFullYear()} Postador.site · GC Tecnologia · <a href="mailto:contato@postador.site" className="hover:text-white">contato@postador.site</a></span>
+            <span>© {new Date().getFullYear()} Postador.site · {LEGAL.billingName} · CNPJ {LEGAL.cnpj} · <a href="mailto:contato@postador.site" className="hover:text-white">contato@postador.site</a></span>
           </div>
           <nav aria-label="Funcionalidades" className="flex w-full flex-wrap gap-x-5 gap-y-2">
             <span className="font-bold text-white/80">Funcionalidades:</span>

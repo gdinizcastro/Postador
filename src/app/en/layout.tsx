@@ -1,3 +1,4 @@
+import { LEGAL } from "@/lib/legal";
 import Link from "next/link";
 import { Logo, AppIcon } from "@/components/Logo";
 import { LanguageSwitcher } from "@/components/site/LanguageSwitcher";
@@ -31,7 +32,7 @@ export default function EnglishLayout({ children }: { children: React.ReactNode 
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-9 text-sm">
           <div className="flex items-center gap-3">
             <span className="flex size-8 items-center justify-center rounded-lg bg-white"><AppIcon size={28} /></span>
-            <span>© {new Date().getFullYear()} Postador.site · <a href="mailto:contato@postador.site" className="hover:text-white">contato@postador.site</a></span>
+            <span>© {new Date().getFullYear()} Postador.site · {LEGAL.billingName} · CNPJ {LEGAL.cnpj} · <a href="mailto:contato@postador.site" className="hover:text-white">contato@postador.site</a></span>
           </div>
           <nav className="flex flex-wrap gap-5">
             <Link href="/termos" className="hover:text-white">Terms of Service (PT)</Link>
