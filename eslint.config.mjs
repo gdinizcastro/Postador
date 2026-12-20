@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Protótipo antigo em CommonJS, fora do app Next.js (tem seus próprios testes).
     "legacy/**",
+    // App de Windows (Electron, CommonJS), com build próprio.
+    "desktop/**",
   ]),
 ]);
 
