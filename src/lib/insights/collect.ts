@@ -6,6 +6,7 @@ import { APP_TIMEZONE } from "../format";
 import { loadAccount } from "../social";
 import { isAuthError, markNeedsReconnect, reconnectMessage } from "../social/reconnect";
 import { insightsReader, NeedsReconnect, type AccountStats } from "./networks";
+import type { Platform } from "@/generated/prisma/enums";
 
 export const POST_WINDOW_DAYS = 90;
 
@@ -101,8 +102,8 @@ export async function collectAllInsights(now = new Date()) {
 
 // "Atualizar agora" na tela de Insights: no máximo uma vez a cada REFRESH_MINUTES por empresa.
 export const REFRESH_MINUTES = 15;
-export async function refreshCompanyInsights(companyId: string, now = new Date()) {
-  const accounts = await db.socialAccount.findMany({ where: { companyId }, select: { id: true, platform: true, insightsAt: true } });
+export async function refreshCompanyInsights(companyId: string, now = new Date(), exclude: Platform[] = []) {
+  const accounts = await db.socialAccount.findMany({ where: { companyId, platform: { notIn: exclude } }, select: { id: true, platform: true, insightsAt: true } });
   const recent = accounts.some((a) => a.insightsAt && now.getTime() - a.insightsAt.getTime() < REFRESH_MINUTES * 60_000);
   if (recent) return { skipped: true, done: 0 };
   let done = 0;

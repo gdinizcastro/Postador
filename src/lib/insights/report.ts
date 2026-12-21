@@ -112,10 +112,11 @@ export function summarize(posts: PostRow[], snaps: SnapshotRow[], days: string[]
   };
 }
 
-export async function insightsReport(companyId: string, period: Period, platform?: Platform, now = new Date()) {
+// exclude: redes deixadas de fora (o MCP não lê dados do YouTube).
+export async function insightsReport(companyId: string, period: Period, platform?: Platform, now = new Date(), exclude: Platform[] = []) {
   const days = periodDays(period, now);
   const since = new Date(`${days[0]}T03:00:00Z`); // meia-noite em Brasília
-  const accountFilter = { companyId, ...(platform ? { platform } : {}) };
+  const accountFilter = { companyId, platform: { ...(platform ? { equals: platform } : {}), notIn: exclude } };
   const [targets, snaps, accounts] = await Promise.all([
     db.postTarget.findMany({
       where: { status: "PUBLISHED", publishedAt: { gte: since }, socialAccount: accountFilter },

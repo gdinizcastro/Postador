@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AppIcon } from "@/components/Logo";
 import { WINDOWS_APP } from "@/lib/desktop";
-import { LEGAL } from "@/lib/legal";
+import { LEGAL, YOUTUBE_AI_NOTE } from "@/lib/legal";
 import { networksText, X_ENABLED } from "@/lib/features";
 import { AGENCY_ENABLED, TIERS, TRIAL_DAYS, TRIALS, YEARLY_MONTHS_CHARGED } from "@/lib/plans";
 import { ROLE_HELP, ROLE_LABEL } from "@/lib/team-shared";
@@ -277,6 +277,7 @@ export default function Documentacao() {
             n8n, usem outros serviços com a sua autorização. O {LEGAL.product} tem um servidor MCP no endereço{" "}
             <code>{LEGAL.site}/mcp</code>, disponível no {TIERS.PRO_AI.label} e no Agência (inclusive no teste grátis).
           </p>
+          <p><strong>YouTube fica de fora:</strong> {YOUTUBE_AI_NOTE}</p>
           <h3>Como conectar</h3>
           <ul>
             <li><strong>ChatGPT, Claude e outros apps</strong>: adicione o endereço como conector. Na primeira vez abre uma tela do {LEGAL.product} para você entrar e autorizar (OAuth 2.1, com registro dinâmico de cliente).</li>

@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { mcpAllowed, mcpContextFor } from "@/lib/mcp/access";
 import { isPublicAddress } from "@/lib/mcp/remote-media";
-import { parseWhen } from "@/lib/mcp/server";
+import { buildMcpServer, parseWhen } from "@/lib/mcp/server";
 import { createMcpToken, deleteMcpToken, listMcpTokens, resolveMcpToken } from "@/lib/mcp/tokens";
 import { NotFoundError } from "@/lib/companies";
 import { createPost, PostError, updatePostCaption } from "@/lib/posts";
@@ -81,4 +81,39 @@ test("editar legenda: respeita o limite do X e só enquanto agendada", async () 
   await assert.rejects(updatePostCaption(other.workspace.id, post.id, "Oi"), /não encontrada/);
   await db.post.update({ where: { id: post.id }, data: { status: "DONE" } });
   await assert.rejects(updatePostCaption(workspace.id, post.id, "Oi"), /ainda não saíram/);
+});
+
+// Chama a ferramenta direto no servidor (sem transporte). O handler recebe os argumentos já validados.
+type Handler = (args: Record<string, unknown>) => Promise<{ content: { text: string }[]; isError?: boolean }>;
+function tool(server: ReturnType<typeof buildMcpServer>, name: string) {
+  return (server as unknown as { _registeredTools: Record<string, { handler: Handler }> })._registeredTools[name].handler;
+}
+
+test("YouTube fica de fora do MCP: não lista, não agenda e não mexe em posts do YouTube", async () => {
+  const { user, workspace, company, accounts } = await seedWorkspace({ plan: "PRO", platforms: ["FACEBOOK", "YOUTUBE"] });
+  const server = buildMcpServer({ userId: user.id, workspaceId: workspace.id, allowed: true });
+  const contas = JSON.parse((await tool(server, "listar_contas")({ empresa_id: company.id })).content[0].text) as { rede: string }[];
+  assert.deepEqual(contas.map((c) => c.rede), ["FACEBOOK"]);
+
+  const media = await seedMedia(workspace.id, "VIDEO");
+  const agendar = await tool(server, "agendar_publicacao")({
+    empresa_id: company.id, midia_id: media.id, legenda: "Oi", contas: [accounts.YOUTUBE.id], data_hora: "2030-01-10T18:30",
+  });
+  assert.equal(agendar.isError, true);
+  assert.match(agendar.content[0].text, /YouTube/);
+  assert.equal(await db.post.count({ where: { companyId: company.id } }), 0);
+
+  // Post do painel com YouTube: o MCP não edita, não cancela e não repete; nem mostra o alvo do YouTube.
+  const post = await createPost(workspace.id, {
+    companyId: company.id, createdById: user.id, caption: "Oi", mediaId: media.id,
+    scheduledAt: new Date(Date.now() + 86_400_000), accountIds: [accounts.FACEBOOK.id, accounts.YOUTUBE.id],
+  });
+  for (const name of ["editar_publicacao", "cancelar_publicacao", "tentar_de_novo"]) {
+    const r = await tool(server, name)({ publicacao_id: post.id, legenda: "Nova" });
+    assert.equal(r.isError, true, name);
+    assert.match(r.content[0].text, /YouTube/, name);
+  }
+  assert.equal((await db.post.findUniqueOrThrow({ where: { id: post.id } })).caption, "Oi");
+  const ver = JSON.parse((await tool(server, "ver_publicacao")({ publicacao_id: post.id })).content[0].text) as { redes: { rede: string }[] };
+  assert.deepEqual(ver.redes.map((r) => r.rede), ["FACEBOOK"]);
 });
