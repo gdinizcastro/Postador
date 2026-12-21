@@ -24,6 +24,23 @@ import { MCP_UPGRADE_MESSAGE, type McpContext } from "./access";
 
 const BASE64_MAX_MB = 15;
 
+// O YouTube fica de fora do MCP (política dos Serviços de API do YouTube): nenhum assistente de IA
+// ou automação lê dados do YouTube nem envia, edita, cancela ou repete posts no YouTube por aqui.
+// Vídeos no YouTube só saem pelo painel, com a pessoa revisando e confirmando cada um.
+export const MCP_EXCLUDED_PLATFORMS: Platform[] = ["YOUTUBE"];
+const MCP_PLATFORMS = ["FACEBOOK", "INSTAGRAM", "THREADS", "TIKTOK", "PINTEREST", "BLUESKY", "X"] as const;
+const YOUTUBE_OFF = "O YouTube não está disponível pelo MCP. Para publicar no YouTube, use o painel do Postador: " +
+  `${BASE_URL}/app`;
+const notExcluded = { notIn: MCP_EXCLUDED_PLATFORMS };
+
+// Recusa publicações que envolvem o YouTube (agendar, editar, cancelar ou tentar de novo).
+async function assertNoExcludedTargets(workspaceId: string, postId: string) {
+  const n = await db.postTarget.count({
+    where: { postId, post: { company: { workspaceId } }, socialAccount: { platform: { in: MCP_EXCLUDED_PLATFORMS } } },
+  });
+  if (n) throw new PostError(YOUTUBE_OFF);
+}
+
 type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
 const ok = (data: unknown): ToolResult => ({ content: [{ type: "text", text: JSON.stringify(data, null, 2) }] });
 const fail = (message: string): ToolResult => ({ content: [{ type: "text", text: message }], isError: true });
@@ -63,7 +80,10 @@ async function postSummary(workspaceId: string, postId: string) {
     include: {
       company: { select: { id: true, name: true } },
       media: { select: { kind: true } },
-      targets: { include: { socialAccount: { select: { id: true, platform: true, name: true } } } },
+      targets: {
+        where: { socialAccount: { platform: notExcluded } },
+        include: { socialAccount: { select: { id: true, platform: true, name: true } } },
+      },
     },
   });
   if (!p) throw new PostError("Publicação não encontrada.");
@@ -133,8 +153,8 @@ export function buildMcpServer(ctx: McpContext) {
     { name: "postador", title: "Postador.site", version: "1.0.0", websiteUrl: BASE_URL },
     {
       instructions:
-        "Postador.site agenda e publica foto ou vídeo com legenda em Facebook, Instagram, TikTok, YouTube, Threads, " +
-        "Bluesky e Pinterest. Fluxo: listar_empresas (ou criar_empresa) → conectar_rede se faltar conta → listar_contas → enviar_midia (link público ou base64) → " +
+        "Postador.site agenda e publica foto ou vídeo com legenda em Facebook, Instagram, TikTok, Threads, " +
+        "Bluesky e Pinterest. O YouTube não está disponível por aqui (só pelo painel do Postador). Fluxo: listar_empresas (ou criar_empresa) → conectar_rede se faltar conta → listar_contas → enviar_midia (link público ou base64) → " +
         "agendar_publicacao. Para criar a mídia com IA: criar_imagem_ia ou criar_video_ia. Números: ver_estatisticas. Datas em ISO 8601; sem fuso, vale o horário de Brasília. Sempre confirme com a pessoa " +
         "a legenda, as contas e o horário antes de agendar.",
     },
@@ -157,7 +177,7 @@ export function buildMcpServer(ctx: McpContext) {
     const company = await db.company.findFirst({ where: { id: empresa_id, workspaceId: ws } });
     if (!company) throw new NotFoundError("Empresa não encontrada.");
     const accounts = await db.socialAccount.findMany({
-      where: { companyId: company.id },
+      where: { companyId: company.id, platform: notExcluded },
       orderBy: [{ platform: "asc" }, { name: "asc" }],
       select: { id: true, platform: true, name: true, subtitle: true, destinationName: true },
     });
@@ -198,7 +218,7 @@ export function buildMcpServer(ctx: McpContext) {
     const { limits } = await workspacePlan(ws);
     const empresa = encodeURIComponent(company.id);
     const redes = enabledProviders()
-      .filter((p) => p.platforms.some((pl) => limits.platforms.includes(pl)) && p.configured())
+      .filter((p) => p.platforms.some((pl) => limits.platforms.includes(pl) && !MCP_EXCLUDED_PLATFORMS.includes(pl)) && p.configured())
       .map((p) => ({ rede: p.label, link: `${BASE_URL}/api/connect/${p.slug}?empresa=${empresa}` }));
     return {
       empresa: company.name,
@@ -229,7 +249,7 @@ export function buildMcpServer(ctx: McpContext) {
       empresas: { usadas: empresas, limite: lim(limits.maxCompanies) },
       agendadas_agora: { usadas: agendadas, limite: lim(limits.maxScheduledAtOnce) },
       tamanho_maximo_arquivo_mb: limits.maxUploadMB,
-      redes_do_plano: limits.platforms,
+      redes_do_plano: limits.platforms.filter((p) => !MCP_EXCLUDED_PLATFORMS.includes(p)),
     };
   }));
 
@@ -279,6 +299,8 @@ export function buildMcpServer(ctx: McpContext) {
     }),
     annotations: { destructiveHint: false, openWorldHint: true },
   }, (a) => run(ctx, async () => {
+    const excluded = await db.socialAccount.count({ where: { id: { in: a.contas }, platform: { in: MCP_EXCLUDED_PLATFORMS } } });
+    if (excluded) throw new PostError(YOUTUBE_OFF);
     const tiktok = await db.socialAccount.count({ where: { id: { in: a.contas }, platform: "TIKTOK", company: { workspaceId: ws } } });
     if (tiktok && !a.privacidade_tiktok)
       throw new PostError("Para o TikTok, pergunte à pessoa quem pode ver o vídeo e informe privacidade_tiktok.");
@@ -313,6 +335,8 @@ export function buildMcpServer(ctx: McpContext) {
       where: {
         company: { workspaceId: ws, ...(a.empresa_id ? { id: a.empresa_id } : {}) },
         ...(a.status ? { status: a.status } : {}),
+        // Só publicações com alguma rede fora do YouTube (as do YouTube ficam no painel).
+        targets: { some: { socialAccount: { platform: notExcluded } } },
         ...(a.de || a.ate ? { scheduledAt: { ...(a.de ? { gte: parseWhen(a.de) } : {}), ...(a.ate ? { lte: parseWhen(a.ate) } : {}) } } : {}),
       },
       orderBy: { scheduledAt: "desc" },
@@ -340,6 +364,7 @@ export function buildMcpServer(ctx: McpContext) {
     annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
   }, (a) => run(ctx, async () => {
     if (!a.legenda && !a.data_hora) throw new PostError("Informe a nova legenda ou o novo horário.");
+    await assertNoExcludedTargets(ws, a.publicacao_id);
     if (a.legenda) await updatePostCaption(ws, a.publicacao_id, a.legenda);
     if (a.data_hora) await reschedulePost(ws, a.publicacao_id, parseWhen(a.data_hora));
     return postSummary(ws, a.publicacao_id);
@@ -351,6 +376,7 @@ export function buildMcpServer(ctx: McpContext) {
     inputSchema: z.object({ publicacao_id: z.string() }),
     annotations: { destructiveHint: true, openWorldHint: false },
   }, ({ publicacao_id }) => run(ctx, async () => {
+    await assertNoExcludedTargets(ws, publicacao_id);
     await cancelPost(ws, publicacao_id);
     return { cancelada: true, publicacao_id };
   }));
@@ -361,6 +387,7 @@ export function buildMcpServer(ctx: McpContext) {
     inputSchema: z.object({ publicacao_id: z.string() }),
     annotations: { destructiveHint: false, openWorldHint: true },
   }, ({ publicacao_id }) => run(ctx, async () => {
+    await assertNoExcludedTargets(ws, publicacao_id);
     await retryPost(ws, publicacao_id);
     return postSummary(ws, publicacao_id);
   }));
@@ -383,13 +410,13 @@ export function buildMcpServer(ctx: McpContext) {
     inputSchema: z.object({
       empresa_id: z.string(),
       periodo_dias: z.union([z.literal(7), z.literal(30), z.literal(90)]).optional().describe("7, 30 (padrão) ou 90"),
-      rede: z.enum(["FACEBOOK", "INSTAGRAM", "THREADS", "TIKTOK", "YOUTUBE", "PINTEREST", "BLUESKY", "X"]).optional(),
+      rede: z.enum(MCP_PLATFORMS).optional(),
     }),
     annotations: readOnly,
   }, (a) => run(ctx, async () => {
     const company = await companyOf(ws, a.empresa_id);
     const period: Period = PERIODS.includes(a.periodo_dias as Period) ? (a.periodo_dias as Period) : 30;
-    const r = await insightsReport(company.id, period, a.rede as Platform | undefined);
+    const r = await insightsReport(company.id, period, a.rede as Platform | undefined, new Date(), MCP_EXCLUDED_PLATFORMS);
     return {
       empresa: company.name,
       periodo_dias: period,
@@ -420,7 +447,7 @@ export function buildMcpServer(ctx: McpContext) {
     annotations: { destructiveHint: false, openWorldHint: true },
   }, ({ empresa_id }) => run(ctx, async () => {
     const company = await companyOf(ws, empresa_id);
-    const r = await refreshCompanyInsights(company.id);
+    const r = await refreshCompanyInsights(company.id, new Date(), MCP_EXCLUDED_PLATFORMS);
     return r.skipped
       ? { atualizado: false, motivo: `Os números foram atualizados há menos de ${REFRESH_MINUTES} minutos.` }
       : { atualizado: true, contas_atualizadas: r.done };

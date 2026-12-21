@@ -1,3 +1,4 @@
+import { YOUTUBE_AI_NOTE } from "@/lib/legal";
 import Link from "next/link";
 import { Flash } from "@/components/Flash";
 import { TokenCreator } from "@/components/mcp/TokenCreator";
@@ -36,6 +37,7 @@ export default async function McpPage({ searchParams }: PageProps<"/app/mcp">) {
         Use o ChatGPT, o Claude, o Cursor ou o n8n para criar e agendar posts no Postador conversando:
         &ldquo;agende esta foto no Instagram e no Facebook da Padaria amanhã às 18h&rdquo;.
       </p>
+      <p className="mt-2 text-sm text-black/60">{YOUTUBE_AI_NOTE}</p>
       <Flash ok={q.ok} erro={q.erro} />
 
       {!roleOk && <div className="mt-6 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">{permissionMessage("companies")}</div>}

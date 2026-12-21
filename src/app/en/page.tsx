@@ -2,6 +2,7 @@ import { HeroAnimation, type HeroText } from "@/components/site/HeroAnimation";
 import { WaitlistForm } from "@/components/site/WaitlistForm";
 import { IconBuilding, IconCalendar, IconCheck, IconClock, IconImage, IconLayers, IconShield, IconSparkle } from "@/components/site/icons";
 import { ACTIVE_PLATFORMS } from "@/lib/features";
+import { YOUTUBE_AI_NOTE_EN } from "@/lib/legal";
 import { PLATFORM_LABEL } from "@/lib/format";
 import { HOME_LANGUAGES, pageMetadata } from "@/lib/seo";
 import { BRAND_RANGES, BUSINESS_TYPES, WAITLIST_NETWORKS } from "@/lib/waitlist";
@@ -48,6 +49,7 @@ const FAQ = [
   { q: "When will Postador be available in English?", a: "Postador already runs every day for businesses in Brazil. We're preparing the English version now, and people on the waitlist will be the first to get access." },
   { q: "How much will it cost?", a: "Plans will be monthly or yearly, billed in US dollars, with a free trial and no credit card needed to start. Waitlist members will get the prices before anyone else." },
   { q: "Which networks are supported?", a: "Instagram, Facebook Pages, TikTok, YouTube, Pinterest, Threads and Bluesky, with photos and videos." },
+  { q: "Can AI assistants or MCP access my YouTube channel?", a: YOUTUBE_AI_NOTE_EN },
   { q: "Is it for agencies too?", a: "Yes. You can manage many brands from one account, invite your team, and send posts to clients for approval before they go live." },
   { q: "What happens to my email?", a: "We only use it to tell you about the English launch. Write to contato@postador.site and we'll delete it." },
 ];
@@ -152,6 +154,10 @@ export default function EnglishHome() {
               </details>
             ))}
           </div>
+          <p className="mt-8 rounded-2xl border border-black/10 px-6 py-5 text-sm leading-relaxed text-black/65">
+            <strong className="text-black/80">YouTube and AI:</strong> {YOUTUBE_AI_NOTE_EN}{" "}
+            See our <a href="/privacidade" className="font-semibold text-brand underline">Privacy Policy</a>.
+          </p>
         </div>
       </section>
     </>

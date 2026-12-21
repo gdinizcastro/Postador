@@ -41,8 +41,8 @@ export default function ExclusaoDeDados() {
       <h2>3. Excluir sua conta inteira</h2>
       <p>
         Envie um e-mail para {mail} a partir do e-mail cadastrado, com o assunto “Exclusão de dados”. Apagamos sua
-        conta, as contas de redes conectadas, os tokens, as mídias e o histórico de publicações em até 30 dias e
-        confirmamos por e-mail. Só mantemos o que a lei exigir (por exemplo, registros fiscais de pagamentos).
+        conta, as contas de redes conectadas (inclusive todos os dados recebidos do YouTube), os tokens, as mídias e o
+        histórico de publicações o quanto antes, em até 7 dias corridos, e confirmamos por e-mail. Só mantemos o que a lei exigir (por exemplo, registros fiscais de pagamentos).
       </p>
 
       <p>Mais detalhes na <Link href="/privacidade">Política de Privacidade</Link>.</p>

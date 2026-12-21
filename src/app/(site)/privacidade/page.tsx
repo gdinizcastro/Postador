@@ -74,6 +74,13 @@ export default function Privacidade() {
           apenas nome, e-mail e foto de perfil, para criar e identificar sua conta.
         </li>
         <li>
+          <strong>YouTube, IA e MCP:</strong> o YouTube <strong>não faz parte</strong> do servidor MCP do {LEGAL.product}. Assistentes de IA e
+          automações conectados por MCP (como ChatGPT, Claude, Cursor ou n8n) não leem dados do YouTube e não enviam, editam, agendam, cancelam ou
+          respondem nada no YouTube. O {LEGAL.product} também não oferece nenhuma API ou serviço que dê acesso a dados ou funções do YouTube a
+          terceiros. A sugestão de legenda com IA é opcional, usa só o texto que você escreveu e nunca recebe dados do YouTube; você revisa e edita o
+          título e a descrição, e nada é enviado ao YouTube sem que você mesmo escolha o canal, o vídeo e confirme o agendamento no painel.
+        </li>
+        <li>
           <strong>Compartilhamento:</strong> <strong>não vendemos, não transferimos e não compartilhamos dados recebidos das APIs do Google com terceiros</strong>,
           nem de forma agregada ou anônima. Eles ficam apenas nos servidores que contratamos para rodar o {LEGAL.product} (hospedagem e armazenamento
           de arquivos), que só os guardam para nós. Dados do Google <strong>nunca são enviados a provedores de inteligência artificial</strong>{" "}
@@ -87,14 +94,15 @@ export default function Privacidade() {
         </li>
         <li>
           <strong>Por quanto tempo guardamos:</strong> o identificador, o nome do canal e os tokens ficam guardados enquanto o canal estiver conectado.
-          Os vídeos são apagados dos nossos servidores logo depois de enviados ao YouTube. O histórico das publicações (situação e link do vídeo) fica enquanto
-          sua conta existir.
+          Os vídeos são apagados dos nossos servidores logo depois de enviados ao YouTube. O histórico das publicações no YouTube (situação e link do vídeo)
+          fica enquanto o canal estiver conectado. Quando você desconecta o canal, exclui sua conta ou pede a exclusão dos seus dados, apagamos todos os
+          dados recebidos do YouTube o quanto antes e <strong>em no máximo 7 dias corridos</strong>.
         </li>
         <li>
-          <strong>Como revogar e apagar:</strong> no painel, abra <em>Contas</em> e clique em <em>Desconectar</em> no canal do YouTube: os tokens e os dados do
-          canal são apagados na hora. Você também pode revogar o acesso a qualquer momento em{" "}
+          <strong>Como revogar e apagar:</strong> no painel, abra <em>Contas</em> e clique em <em>Desconectar</em> no canal do YouTube: os tokens, os dados do
+          canal e o histórico das publicações nele são apagados na hora. Você também pode revogar o acesso a qualquer momento em{" "}
           <a href="https://myaccount.google.com/permissions" target="_blank" rel="noreferrer">myaccount.google.com/permissions</a>. Para apagar todos os
-          seus dados, exclua sua conta ou escreva para {mail} (veja <Link href="/exclusao-de-dados">como excluir seus dados</Link>); apagamos em até 30 dias.
+          seus dados, exclua sua conta ou escreva para {mail} (veja <Link href="/exclusao-de-dados">como excluir seus dados</Link>); apagamos em até 7 dias corridos.
         </li>
         <li>
           O uso e a transferência de informações recebidas das APIs do Google para qualquer outro aplicativo seguem a{" "}
@@ -123,7 +131,10 @@ export default function Privacidade() {
         <li>Dados da conta e histórico de publicações: enquanto sua conta existir.</li>
         <li>Registros de pagamento: pelo prazo exigido pela legislação fiscal.</li>
       </ul>
-      <p>Ao excluir sua conta, apagamos seus dados em até 30 dias, exceto o que a lei nos obrigar a manter.</p>
+      <p>
+        Ao excluir sua conta ou pedir a exclusão dos seus dados, apagamos seus dados, inclusive todos os dados recebidos do YouTube e das demais redes,
+        o quanto antes e em até 7 dias corridos, exceto o que a lei nos obrigar a manter (como registros fiscais de pagamentos).
+      </p>
 
       <h2>8. Seus direitos</h2>
       <p>

@@ -1,6 +1,7 @@
 import { APPROVAL_CHANNELS } from "@/lib/approvals-shared";
 import { CANVA_SOON_PT } from "@/lib/canva-shared";
-import { LEGAL } from "@/lib/legal";
+import Link from "next/link";
+import { LEGAL, YOUTUBE_AI_NOTE } from "@/lib/legal";
 import { AGENCY_ENABLED, TIERS, TRIAL_DAYS } from "@/lib/plans";
 
 const ITEMS = [
@@ -41,6 +42,10 @@ const ITEMS = [
     q: "O que o Postador faz com a minha conta do YouTube?",
     a: "Ao conectar seu canal com o login do Google, o Postador lê só o nome e o identificador do canal e envia a ele os vídeos que você mandar publicar, com o título e a descrição que você escreveu. Não lemos nem mexemos em outros vídeos, comentários ou inscritos, e os dados do Google não são compartilhados com terceiros nem usados para treinar IA. Você pode desconectar a qualquer momento. Detalhes na Política de Privacidade.",
   },
+  {
+    q: "A IA ou o MCP mexem no meu YouTube?",
+    a: YOUTUBE_AI_NOTE,
+  },
   { q: "Meus dados ficam seguros?", a: "Não guardamos a senha das suas redes. As permissões de acesso ficam criptografadas e você pode desconectar a qualquer momento." },
 ];
 
@@ -60,6 +65,10 @@ export function Faq() {
             </details>
           ))}
         </div>
+        <p className="mt-8 rounded-2xl border border-black/10 px-6 py-5 text-sm leading-relaxed text-black/65">
+          <strong className="text-black/80">YouTube e IA:</strong> {YOUTUBE_AI_NOTE}{" "}
+          <Link href="/privacidade" className="font-semibold text-brand underline">Política de Privacidade</Link>.
+        </p>
       </div>
     </section>
   );

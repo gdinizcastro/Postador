@@ -1,3 +1,4 @@
+import { YOUTUBE_AI_NOTE } from "@/lib/legal";
 import type { Metadata } from "next";
 import { FeaturePage } from "@/components/site/features/FeaturePage";
 import { CompatVisual, McpHero, SecurityVisual, ToolsVisual } from "@/components/site/features/visuals/mcp";
@@ -15,7 +16,7 @@ export default function McpPage() {
       slug="mcp"
       eyebrow="Servidor MCP do Postador"
       title={<>Peça para a IA. <span className="text-brand-light">Ela agenda no Postador.</span></>}
-      lead="Conecte o Postador ao seu assistente de IA e agende posts só conversando: “publica o vídeo da promoção sexta às 18h no Instagram e no TikTok”."
+      lead="Conecte o Postador ao seu assistente de IA e agende posts só conversando: “publica o vídeo da promoção sexta às 18h no Instagram e no TikTok”. (O YouTube fica de fora do MCP.)"
       badge={`Disponível no plano ${TIERS.PRO_AI.label}`}
       hero={<McpHero />}
       blocks={[
@@ -48,6 +49,7 @@ export default function McpPage() {
       faq={[
         { q: "O que é MCP?", a: "Model Context Protocol, um padrão aberto que permite que assistentes de IA usem outros serviços com a sua autorização. É assim que a IA consegue agendar posts no Postador." },
         { q: "Preciso saber programar?", a: "Não. No ChatGPT e no Claude basta adicionar o conector e autorizar. O token pessoal é só para quem quer automatizar com n8n ou scripts." },
+        { q: "O MCP funciona com o YouTube?", a: YOUTUBE_AI_NOTE },
         { q: "Em quais planos o MCP está disponível?", a: `No ${TIERS.PRO_AI.label}, inclusive durante o teste grátis dele.` },
       ]}
       closing="Deixe a IA agendar a sua semana de posts."
