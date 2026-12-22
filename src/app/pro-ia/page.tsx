@@ -11,15 +11,19 @@ import { IconCheck } from "@/components/site/icons";
 import { ACTIVE_PLATFORMS, networksText } from "@/lib/features";
 import { LEGAL, YOUTUBE_AI_NOTE } from "@/lib/legal";
 import { formatBRL, TIERS, TRIAL_DAYS, TRIALS, yearlyMonthlyEquivalent } from "@/lib/plans";
+import { PRO_AI_PROMO, promoPrice, promoPriceText } from "@/lib/promo";
 import { pageMetadata } from "@/lib/seo";
 import type { Platform } from "@/generated/prisma/enums";
 
 // Página de venda do plano do meio (Pro + IA). Fica fora do layout do site, sem menu: o único destino
-// é o cadastro com o teste do Pro + IA. Preços e limites vêm de src/lib/plans.ts.
+// é o cadastro com o teste do Pro + IA e o cupom (promo.ts) já aplicado. Preços e limites vêm de src/lib/plans.ts.
 const { PRO, PRO_AI } = TIERS;
 const TRIAL = TRIALS.PRO_AI;
 const DAYS = TRIAL_DAYS.PRO_AI;
-const CTA_HREF = "/cadastrar?plano=pro-ia";
+const COUPON = PRO_AI_PROMO;
+const COUPON_PRICE = formatBRL(promoPrice(COUPON));
+const COUPON_WHEN = COUPON.months === 1 ? "1º mês" : `${COUPON.months} primeiros meses`;
+const CTA_HREF = `/cadastrar?oferta=${COUPON.code.toLowerCase()}`;
 const ORDER: Platform[] = ["INSTAGRAM", "FACEBOOK", "TIKTOK", "YOUTUBE", "PINTEREST", "THREADS", "BLUESKY", "X"];
 
 export const metadata = pageMetadata({
@@ -60,6 +64,7 @@ const FAQ = [
   { q: "A IA usa o meu produto de verdade?", a: "Usa a foto que você enviar como referência. Ela pode mudar detalhes, como cores e textos da embalagem, então confira sempre antes de publicar. Nada sai sem você agendar." },
   { q: "Os vídeos têm som?", a: "Não. São vídeos de 8 segundos sem som, criados a partir da sua descrição ou de uma foto. Você também pode enviar e agendar os vídeos que já tem prontos." },
   { q: "O que preciso para conectar o Instagram?", a: "Uma conta profissional (Criador ou Empresa) ligada a uma Página do Facebook. É uma exigência da Meta para publicar por aplicativos." },
+  { q: "Como funciona o cupom de desconto?", a: `Ao criar a conta por esta página, o cupom ${COUPON.code} fica guardado nela. Quando você assinar o ${PRO_AI.label} mensal, paga ${promoPriceText(COUPON)}, no cartão ou no Pix. Depois, ${formatBRL(PRO_AI.priceBRL)} por mês. Vale para quem ainda não assinou o Postador e não soma com o plano anual, que já tem 2 meses grátis.` },
   { q: "Como posso pagar?", a: `Pelo Mercado Pago, no cartão (renova sozinho) ou no Pix (você renova quando quiser, com aviso por e-mail). Na fatura aparece “${LEGAL.billingName}”.` },
   { q: "Posso cancelar?", a: "Quando quiser, sem multa e sem fidelidade. Você continua usando até o fim do período pago." },
   { q: "A IA mexe no meu YouTube?", a: YOUTUBE_AI_NOTE },
@@ -78,6 +83,19 @@ function Cta({ tone = "blue", className = "" }: { tone?: "blue" | "white"; class
     <Link href={CTA_HREF} className={`cta inline-block rounded-2xl px-8 py-5 text-center text-xl font-black tracking-tight ${tone === "white" ? "bg-white text-brand-dark" : "bg-brand text-white hover:bg-brand-dark"} ${className}`}>
       Testar grátis por {DAYS} dias
     </Link>
+  );
+}
+
+// Cupom em formato de bilhete: desconto à esquerda, picote e código à direita.
+function Coupon({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div className={`flex items-stretch overflow-hidden rounded-2xl bg-go text-night ${className}`}>
+      <p className="flex flex-none items-center whitespace-nowrap px-4 py-3 text-2xl font-black tracking-tight sm:px-5 sm:text-3xl">{COUPON.percentOff}% OFF</p>
+      <div className="min-w-0 flex-1 border-l-2 border-dashed border-night/40 px-4 py-3">
+        <p className="font-extrabold leading-snug">Cupom {COUPON.code} já aplicado</p>
+        <p className="text-sm leading-snug">{children}</p>
+      </div>
+    </div>
   );
 }
 
@@ -103,8 +121,9 @@ export default function ProIaPage() {
                 <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/95 md:text-xl">
                   O Postador {PRO_AI.label} cria imagens, vídeos curtos e legendas para o seu negócio e publica em {ACTIVE_PLATFORMS.length} redes na hora marcada. Você só confere e agenda.
                 </p>
-                <Cta tone="white" className="mt-8 w-full sm:w-auto" />
-                <p className="mt-4 text-white/95">Depois, {formatBRL(PRO_AI.priceBRL)} por mês, só se você assinar.</p>
+                <Coupon className="mt-7 max-w-md">{COUPON_WHEN} por <strong>{COUPON_PRICE}</strong> em vez de {formatBRL(PRO_AI.priceBRL)}</Coupon>
+                <Cta tone="white" className="mt-5 w-full sm:w-auto" />
+                <p className="mt-4 text-white/95">Você só paga se decidir assinar depois do teste.</p>
                 <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[15px]">
                   {TRUST.map((t) => <li key={t} className="flex items-center gap-2"><IconCheck className="size-4" />{t}</li>)}
                 </ul>
@@ -212,6 +231,8 @@ export default function ProIaPage() {
                 </ol>
               </div>
               <CycleSwitch>
+                <div className="cycle-m mt-6"><Coupon>{COUPON_WHEN} por <strong>{COUPON_PRICE}</strong>, depois {formatBRL(PRO_AI.priceBRL)}</Coupon></div>
+                <p className="cycle-y mt-6 rounded-2xl bg-white px-5 py-4 text-sm leading-relaxed">No anual, o desconto são os <strong>2 meses grátis</strong>. O cupom {COUPON.code} vale no plano mensal.</p>
                 <div className="mt-8">
                   <PlanCard plan={PRO_AI} highlight badge={`${DAYS} dias grátis, sem cartão`}>
                     <div>
@@ -251,7 +272,7 @@ export default function ProIaPage() {
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-10 px-5 py-20 sm:px-6">
             <div className="min-w-0 flex-[1_1_420px]">
               <h2 className={H2}>Comece com a foto que já está no seu celular.</h2>
-              <p className="mt-4 text-lg text-white/95">Crie a conta, ative o teste e agende o primeiro post hoje.</p>
+              <p className="mt-4 text-lg text-white/95">Crie a conta, ative o teste e guarde {COUPON.percentOff}% de desconto para quando assinar.</p>
             </div>
             <Cta tone="white" className="w-full sm:w-auto" />
           </div>
@@ -269,7 +290,7 @@ export default function ProIaPage() {
 
       {/* Botão fixo no celular */}
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-black/10 bg-white p-3 md:hidden">
-        <Link href={CTA_HREF} className="block rounded-xl bg-brand py-3.5 text-center text-lg font-black text-white">Testar grátis por {DAYS} dias</Link>
+        <Link href={CTA_HREF} className="block rounded-xl bg-brand py-3.5 text-center text-lg font-black text-white">{DAYS} dias grátis + {COUPON.percentOff}% OFF</Link>
       </div>
     </div>
   );

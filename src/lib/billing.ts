@@ -3,8 +3,8 @@ import { db } from "./db";
 import { onPlanChanged, onSubscriptionCancelled, onTrialEndingSoon } from "./notify";
 import { cancelPreapproval, createProSubscription, createProSubscriptionCheckout, getAuthorizedPayment, getPreapproval, updatePreapprovalAmount, updatePreapprovalCard, type Charge, type PlanChoice, type Preapproval } from "./mercadopago";
 import { AGENCY_ENABLED, priceOf, TIERS, TRIAL_DAYS, trialEnd } from "./plans";
-import { activePromo, promoPrice } from "./promo";
-import type { Plan, PlanTier, SubscriptionStatus } from "@/generated/prisma/enums";
+import { promoFor, promoPeriod, promoPrice } from "./promo";
+import type { BillingCycle, Plan, PlanTier, SubscriptionStatus } from "@/generated/prisma/enums";
 
 export type { PlanChoice };
 export const DEFAULT_CHOICE: PlanChoice = { tier: "PRO", cycle: "MONTHLY" };
@@ -73,13 +73,13 @@ const addMonths = (d: Date, n: number) => {
 const PROMO_GRACE_DAYS = 5;
 
 // Assinatura nova: valor da cobrança (com o desconto da oferta, se houver) e os dados da oferta.
-// A oferta só vale para o Pro mensal.
+// Cada oferta só vale para o plano dela, no mensal (ver promoFor).
 function newSubscriptionTerms(ws: { promoCode: string | null; promoMonthsLeft: number }, startDate: Date | undefined, choice: PlanChoice, now = new Date()) {
-  const promo = choice.tier === "PRO" && choice.cycle === "MONTHLY" ? activePromo(ws) : null;
+  const promo = promoFor(ws, choice);
   if (!promo) return { charge: undefined as Charge | undefined, promoMonths: 0, promoFullPriceAt: null as Date | null };
   const months = promo.monthsLeft;
   return {
-    charge: { amount: promoPrice(promo), reason: `Postador.site Pro (${promo.percentOff}% off nos ${months === 1 ? "1º mês" : `${months} primeiros meses`})` },
+    charge: { amount: promoPrice(promo), reason: `Postador.site ${TIERS[choice.tier].label} (${promo.percentOff}% off ${promoPeriod(months)})` },
     promoMonths: months,
     // A última cobrança com desconto é a de número "months" (a 1ª é em startDate ou hoje).
     promoFullPriceAt: new Date(addMonths(startDate ?? now, months - 1).getTime() + PROMO_GRACE_DAYS * 86_400_000),
@@ -193,7 +193,7 @@ export async function applyPreapproval(pre: Preapproval, now = new Date()): Prom
 // Falha aqui não pode derrubar o webhook: o worker tenta de novo na próxima hora.
 async function endPromoIfDone(
   pre: Preapproval,
-  sub: { workspaceId: string; promoMonths: number; promoFullPriceAt: Date | null },
+  sub: { workspaceId: string; tier: PlanTier; cycle: BillingCycle; promoMonths: number; promoFullPriceAt: Date | null },
   status: SubscriptionStatus,
   now: Date,
 ) {
@@ -202,7 +202,7 @@ async function endPromoIfDone(
   const done = (typeof charged === "number" && charged >= sub.promoMonths) || (!!sub.promoFullPriceAt && sub.promoFullPriceAt <= now);
   if (!done) return;
   try {
-    await updatePreapprovalAmount(pre.id, priceOf("PRO", "MONTHLY"));
+    await updatePreapprovalAmount(pre.id, priceOf(sub.tier, sub.cycle));
     await db.subscription.update({ where: { workspaceId: sub.workspaceId }, data: { promoMonths: 0, promoFullPriceAt: null } });
   } catch (e) {
     console.error("[mercadopago] falha ao voltar a assinatura ao preço cheio", pre.id, e);

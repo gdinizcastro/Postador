@@ -2,7 +2,8 @@ import Link from "next/link";
 import { CycleSwitch, PlanCard } from "@/components/PlanCard";
 import { daysLeft, refreshPendingSubscription } from "@/lib/billing";
 import { db } from "@/lib/db";
-import { AGENCY_ENABLED, CYCLE_LABEL, TIER_ORDER, TIERS, TRIAL_DAYS, TRIALS, cycleSlug, tierOf, tierSlug } from "@/lib/plans";
+import { AGENCY_ENABLED, CYCLE_LABEL, TIER_ORDER, TIERS, TRIAL_DAYS, TRIALS, cycleSlug, formatBRL, tierOf, tierSlug } from "@/lib/plans";
+import { activePromo, promoPriceText } from "@/lib/promo";
 import { requireWorkspace } from "@/lib/session";
 import type { BillingCycle, PlanTier } from "@/generated/prisma/enums";
 import { startAgencyTrialAction, startAiTrialAction } from "./actions";
@@ -35,6 +36,7 @@ export default async function PlanoPage({ searchParams }: PageProps<"/app/plano"
   // Cancelou (ou o pagamento falhou), mas ainda está dentro do período pago.
   const ending = isPaid && !active && sub?.currentPeriodEnd && sub.currentPeriodEnd > now ? sub.currentPeriodEnd : null;
   const owner = role === "OWNER";
+  const coupon = !active ? activePromo(workspace) : null;
   const pixUntil = isPaid && !active && workspace.pixPaidUntil && workspace.pixPaidUntil > now ? workspace.pixPaidUntil : null;
 
   // Botões de cada card (mensal e anual trocam pelo seletor, sem JavaScript).
@@ -68,6 +70,12 @@ export default async function PlanoPage({ searchParams }: PageProps<"/app/plano"
       )}
       {q.retorno && active && (
         <p className="mt-4 rounded-lg bg-green-50 p-3 text-sm text-green-800">Pagamento confirmado. Seu plano {TIERS[sub.tier].label} está ativo!</p>
+      )}
+
+      {coupon && (
+        <p className="mt-4 rounded-2xl bg-[#FFF3EB] p-4 text-sm text-[#7A2E0B]">
+          <strong>Cupom {coupon.code} guardado na sua conta.</strong> Ao assinar o {TIERS[coupon.tier].label} mensal, você paga {promoPriceText(coupon, coupon.monthsLeft)}, em vez de {formatBRL(TIERS[coupon.tier].priceBRL)}. O desconto entra sozinho no pagamento.
+        </p>
       )}
 
       {inTrial && (

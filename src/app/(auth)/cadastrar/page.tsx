@@ -1,7 +1,7 @@
 import { env } from "@/lib/env";
 import { AuthForm } from "@/components/AuthForm";
 import { formatBRL, TIERS } from "@/lib/plans";
-import { findPromo, promoPrice } from "@/lib/promo";
+import { findPromo, promoPriceText } from "@/lib/promo";
 import { findInvitation } from "@/lib/team";
 import { pageMetadata } from "@/lib/seo";
 import { TRIAL_DAYS } from "@/lib/plans";
@@ -13,6 +13,7 @@ export const metadata = pageMetadata({
 });
 
 // ?oferta=pro50 (página de anúncios): depois do cadastro, a oferta é ligada à conta e abre o checkout.
+// ?oferta=ia20 (landing page do Pro + IA): guarda o cupom e abre a tela para ligar o teste do plano.
 // ?plano=pro-ia|agencia (página de preços): depois do cadastro, abre a tela para ligar o teste do plano.
 export default async function Page({ searchParams }: PageProps<"/cadastrar">) {
   // Lido a cada pedido (o .env do servidor, não o do build).
@@ -26,10 +27,10 @@ export default async function Page({ searchParams }: PageProps<"/cadastrar">) {
     <>
       {promo && (
         <div className="mb-5 rounded-2xl bg-[#FFF3EB] p-4 text-sm text-[#7A2E0B]">
-          <p className="font-extrabold">Oferta ativada: {promo.percentOff}% OFF</p>
+          <p className="font-extrabold">Cupom {promo.code} aplicado: {promo.percentOff}% OFF</p>
           <p className="mt-1">
-            Teste grátis e, ao assinar, os {promo.months} primeiros meses do {TIERS.PRO.label} saem por{" "}
-            <strong>{formatBRL(promoPrice(promo))}</strong> em vez de {formatBRL(TIERS.PRO.priceBRL)}.
+            {promo.tier === "PRO_AI" ? `Crie a conta e ative os ${TRIAL_DAYS.PRO_AI} dias grátis na próxima tela. Ao` : "Teste grátis e, ao"} assinar o {TIERS[promo.tier].label} mensal, você paga{" "}
+            <strong>{promoPriceText(promo)}</strong>, em vez de {formatBRL(TIERS[promo.tier].priceBRL)}.
           </p>
         </div>
       )}

@@ -10,7 +10,7 @@ import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { pixPeriodStart } from "@/lib/pix";
 import { CYCLE_LABEL, CYCLE_MONTHS, TIERS, cycleSlug, formatBRL, parseCycle, parseTier, priceOf, tierSlug, yearlySavings } from "@/lib/plans";
-import { activePromo, promoPrice } from "@/lib/promo";
+import { activePromo, promoFor, promoPeriod, promoPrice, promoPriceText } from "@/lib/promo";
 import { requireWorkspace } from "@/lib/session";
 import { payWithPix, subscribeProWithCard, subscribeProWithMpAccount } from "../plano/actions";
 
@@ -62,10 +62,13 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/app/che
   const qs = (extra: Record<string, string> = {}) =>
     `/app/checkout?${new URLSearchParams({ plano: tierSlug(choice.tier), ciclo: cycleSlug(choice.cycle), ...extra })}`;
   const switching = active && sub;
-  // Oferta com desconto (página de anúncios): só no Pro mensal; vale no cartão (meses seguidos) e no Pix (mês a mês).
-  const promo = choice.tier === "PRO" && choice.cycle === "MONTHLY" ? activePromo(workspace) : null;
+  // Oferta com desconto: só no plano dela e no mensal; vale no cartão (meses seguidos) e no Pix (mês a mês).
+  const promo = promoFor(workspace, choice);
+  // Cupom guardado para este plano, mas a pessoa está no anual: avisa que ele vale no mensal.
+  const saved = activePromo(workspace);
+  const monthlyPromo = yearly && saved?.tier === choice.tier ? saved : null;
   const price = promo ? promoPrice(promo) : fullPrice;
-  const promoMonths = promo ? (promo.monthsLeft === 1 ? "no 1º mês" : `nos ${promo.monthsLeft} primeiros meses`) : "";
+  const promoMonths = promo ? promoPeriod(promo.monthsLeft) : "";
 
   return (
     <div className="max-w-5xl">
@@ -76,10 +79,15 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/app/che
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-[#FF4D1A] px-5 py-4 text-white">
           <span className="rounded-lg bg-white px-2.5 py-1 text-sm font-black text-[#FF4D1A]">-{promo.percentOff}%</span>
           <p className="font-bold">
-            Oferta ativada: {formatBRL(price)}/mês {promoMonths}
-            {pix ? " pagos com Pix" : ""}. Depois, {formatBRL(fullPrice)}/mês.
+            Cupom {promo.code} aplicado: {promoPriceText(promo, promo.monthsLeft)}
+            {pix ? (promo.monthsLeft === 1 ? ", pago com Pix" : ", pagos com Pix") : ""}. Depois, {formatBRL(fullPrice)}/mês.
           </p>
         </div>
+      )}
+      {monthlyPromo && (
+        <p className="mt-4 rounded-2xl bg-[#FFF3EB] px-5 py-4 text-sm text-[#7A2E0B]">
+          Seu cupom <strong>{monthlyPromo.code}</strong> ({monthlyPromo.percentOff}% off {promoPeriod(monthlyPromo.monthsLeft)}) vale no plano mensal. No anual, o desconto já são os 2 meses grátis.
+        </p>
       )}
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
