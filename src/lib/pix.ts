@@ -7,7 +7,7 @@ import { BillingError, carryOver, DEFAULT_CHOICE, planFor, type PlanChoice } fro
 import { createPixPayment, getPayment, type MpPayment } from "./mercadopago";
 import { onPixPaid, onPixRenewalDue, onPlanChanged } from "./notify";
 import { CYCLE_MONTHS, priceOf, TIERS } from "./plans";
-import { activePromo, promoPrice } from "./promo";
+import { promoFor, promoPrice } from "./promo";
 import type { PixStatus, PlanTier } from "@/generated/prisma/enums";
 
 export const PIX_PREFIX = "pix:"; // external_reference = "pix:<id da cobrança>"
@@ -43,8 +43,8 @@ export async function createPixCharge(workspaceId: string, payer: { email: strin
     orderBy: { createdAt: "desc" },
   });
   // Oferta com desconto: cada mês pago com Pix gasta 1 mês da oferta (descontado quando o Pix é pago).
-  // A oferta (50% off nos primeiros meses) só vale para o Pro mensal.
-  const promo = choice.tier === "PRO" && choice.cycle === "MONTHLY" ? activePromo(ws) : null;
+  // Cada oferta só vale para o plano dela, no mensal (ver promoFor).
+  const promo = promoFor(ws, choice);
   // Uma cobrança aberta só é reaproveitada se o valor ainda está certo (com ou sem a oferta).
   if (open && open.promo === !!promo) return open;
 

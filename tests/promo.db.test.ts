@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import type { MpPayment, Preapproval } from "@/lib/mercadopago";
 import { applyPixPayment, createPixCharge } from "@/lib/pix";
 import { TIERS } from "@/lib/plans";
-import { ADS_PROMO, activePromo, claimPromo, findPromo, promoPrice } from "@/lib/promo";
+import { ADS_PROMO, PRO_AI_PROMO, activePromo, claimPromo, findPromo, promoFor, promoPrice } from "@/lib/promo";
 import { cleanup, mockFetch, restoreFetch, seedWorkspace } from "./helpers";
 
 const DAY = 86_400_000;
@@ -119,4 +119,57 @@ test("oferta no Pix: cada mês pago gasta 1 mês da oferta; depois volta ao pre�
   const next = await createPixCharge(workspace.id, { email: user.email });
   assert.equal(amounts[1], TIERS.PRO.priceBRL);
   assert.equal(next.promo, false);
+});
+
+test("cupom IA20: só vale no Pro + IA mensal, e a última oferta sem uso substitui a anterior", async () => {
+  const { workspace } = await seedWorkspace({ plan: "TRIAL" });
+  await claimPromo(workspace.id, "pro50");
+  assert.equal(await claimPromo(workspace.id, "ia20"), true);
+  const w = await ws(workspace.id);
+  assert.equal(w.promoCode, "IA20");
+  assert.equal(w.promoMonthsLeft, PRO_AI_PROMO.months);
+  assert.equal(promoFor(w, { tier: "PRO_AI", cycle: "MONTHLY" })?.code, "IA20");
+  assert.equal(promoFor(w, { tier: "PRO_AI", cycle: "YEARLY" }), null);
+  assert.equal(promoFor(w, { tier: "PRO", cycle: "MONTHLY" }), null);
+  assert.equal(promoFor(w, { tier: "AGENCY", cycle: "MONTHLY" }), null);
+  assert.equal(promoFor({ promoCode: "PRO50", promoMonthsLeft: 3 }, { tier: "PRO_AI", cycle: "MONTHLY" }), null);
+});
+
+test("cupom IA20 no cartão: 1ª cobrança com 20% e depois o preço cheio do Pro + IA", async () => {
+  const { workspace } = await seedWorkspace({ plan: "TRIAL", trialEndsAt: new Date(Date.now() + 10 * DAY) });
+  await claimPromo(workspace.id, "ia20");
+  let body: Record<string, unknown> = {};
+  let put: Record<string, unknown> = {};
+  mockFetch([
+    [/\/preapproval$/, (_u, init) => { body = JSON.parse(String(init?.body)); return pre(workspace.id, { summarized: { charged_quantity: 0 } }); }],
+    [/\/preapproval\/[^/]+-promo$/, (_u, init) => { put = JSON.parse(String(init?.body)); return pre(workspace.id); }],
+  ]);
+  await subscribeWithCard(workspace.id, "c@gmail.com", "tok", undefined, { tier: "PRO_AI", cycle: "MONTHLY" });
+  assert.equal((body.auto_recurring as Record<string, unknown>).transaction_amount, Math.round(TIERS.PRO_AI.priceBRL * 80) / 100);
+  assert.match(String(body.reason), /Pro \+ IA \(20% off no 1º mês\)/);
+  assert.equal((await sub(workspace.id)).promoMonths, 1);
+  assert.deepEqual(put, {});
+
+  await applyPreapproval(pre(workspace.id, { summarized: { charged_quantity: 1 } }));
+  assert.deepEqual(put, { auto_recurring: { transaction_amount: TIERS.PRO_AI.priceBRL, currency_id: "BRL" } });
+  assert.equal((await sub(workspace.id)).promoMonths, 0);
+  assert.equal((await ws(workspace.id)).promoMonthsLeft, 0);
+});
+
+test("cupom IA20 no Pix: 1º mês do Pro + IA com 20%, o seguinte no preço cheio", async () => {
+  const { workspace, user } = await seedWorkspace({ plan: "TRIAL" });
+  await claimPromo(workspace.id, "ia20");
+  const amounts: number[] = [];
+  mockFetch([[/\/v1\/payments$/, (_u, init) => {
+    const b = JSON.parse(String(init?.body));
+    amounts.push(b.transaction_amount);
+    return { id: `${Date.now()}${amounts.length}`, status: "pending", external_reference: b.external_reference,
+      point_of_interaction: { transaction_data: { qr_code: "000201", qr_code_base64: "iVBO" } } };
+  }]]);
+  const choice = { tier: "PRO_AI", cycle: "MONTHLY" } as const;
+  const pix = await createPixCharge(workspace.id, { email: user.email }, new Date(), choice);
+  assert.equal(pix.promo, true);
+  await applyPixPayment({ id: pix.externalId, status: "approved", external_reference: `pix:${pix.id}` });
+  await createPixCharge(workspace.id, { email: user.email }, new Date(), choice);
+  assert.deepEqual(amounts, [promoPrice(PRO_AI_PROMO), TIERS.PRO_AI.priceBRL]);
 });
