@@ -10,6 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/", priority: 1, changeFrequency: "weekly" },
     { path: "/en", priority: 0.7, changeFrequency: "monthly" },
     { path: "/precos", priority: 0.9, changeFrequency: "monthly" },
+    { path: "/pro-ia", priority: 0.8, changeFrequency: "monthly" },
     { path: "/funcionalidades", priority: 0.8, changeFrequency: "monthly" },
     ...FEATURES.map((f) => ({ path: featureHref(f.slug), priority: 0.8, changeFrequency: "monthly" as const })),
     { path: "/cadastrar", priority: 0.8, changeFrequency: "monthly" },
