@@ -33,6 +33,9 @@ export default async function Page({ searchParams }: PageProps<"/cadastrar">) {
           </p>
         </div>
       )}
+      {!invite && !promo && plano === "pro-ia" && (
+        <p className="mb-5 rounded-2xl bg-brand-soft p-4 text-sm">Crie sua conta e, na próxima tela, ative os <strong>{TRIAL_DAYS.PRO_AI} dias grátis do {TIERS.PRO_AI.label}</strong>. Sem cartão.</p>
+      )}
       {invite && (
         <p className="mb-5 rounded-2xl bg-brand-soft p-4 text-sm">Crie sua conta com <strong>{invite.email}</strong> para entrar na equipe <strong>{invite.workspace.name}</strong>.</p>
       )}
