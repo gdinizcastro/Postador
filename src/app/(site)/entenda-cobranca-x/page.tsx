@@ -62,7 +62,7 @@ export default function EntendaCobrancaX() {
         ))}
       </dl>
       <div className="mt-8 flex flex-wrap items-center gap-4">
-        <Link href="/app/creditos-x" className="cta rounded-xl bg-brand px-6 py-3 font-bold text-white hover:bg-brand-dark">Comprar créditos</Link>
+        <Link href="/app/plano/creditos-x" className="cta rounded-xl bg-brand px-6 py-3 font-bold text-white hover:bg-brand-dark">Comprar créditos</Link>
         <a href={`mailto:${LEGAL.contactEmail}`} className="text-brand underline">Ainda tenho dúvidas</a>
       </div>
     </article>

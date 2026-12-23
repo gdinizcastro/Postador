@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CycleSwitch, PlanCard } from "@/components/PlanCard";
+import { PlanTabs } from "@/components/billing/PlanTabs";
 import { daysLeft, refreshPendingSubscription } from "@/lib/billing";
 import { db } from "@/lib/db";
 import { AGENCY_ENABLED, CYCLE_LABEL, TIER_ORDER, TIERS, TRIAL_DAYS, TRIALS, cycleSlug, formatBRL, tierOf, tierSlug } from "@/lib/plans";
@@ -62,6 +63,7 @@ export default async function PlanoPage({ searchParams }: PageProps<"/app/plano"
 
   return (
     <div className="max-w-4xl">
+      <PlanTabs current="plano" />
       <h1 className="text-2xl font-black tracking-tight">Seu plano</h1>
       {erro && <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">{erro}</p>}
       {ok && <p className="mt-4 rounded-lg bg-green-50 p-3 text-sm text-green-800">{ok}</p>}
