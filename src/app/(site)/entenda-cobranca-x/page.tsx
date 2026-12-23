@@ -15,7 +15,7 @@ export const metadata = pageMetadata({
   path: "/entenda-cobranca-x",
 });
 
-// TEXTO PROVISÓRIO: a Paty vai escrever a versão final. Preços e quantidades vêm da configuração.
+// Preços e quantidades vêm da configuração.
 const QUESTIONS = [
   { q: "O que conta como link?", a: "Qualquer endereço que o X transforma em link, com ou sem https: “https://loja.com.br”, “loja.com.br” ou “wa.me/55...”. O valor aparece antes de você publicar." },
   { q: "Os créditos vencem?", a: "Não. Eles ficam na sua conta até você usar. Para publicar, é preciso ter um plano ativo ou estar no teste grátis." },
@@ -44,6 +44,16 @@ export default function EntendaCobrancaX() {
       <p className="mt-3 text-black/70">O pacote tem <strong>{formatCredits(X_PACK.credits)}</strong> e custa <strong>{formatBRL(X_PACK.priceBRL)}</strong>. Você divide como preferir:</p>
       <div className="mt-5"><XCreditsTable /></div>
       <p className="mt-3 text-sm text-black/60">O post com link usa mais créditos porque o X também cobra bem mais por ele.</p>
+
+      <h2 className="mt-12 text-2xl font-black">Por que não incentivamos essa compra</h2>
+      <p className="mt-3 leading-relaxed text-black/70">
+        Este pacote não foi criado para dar lucro: o valor cobre o que o X nos cobra, os impostos, as taxas e a manutenção da função.
+        Nem incentivamos a compra. É a nossa forma de protestar contra uma prática que, para nós, não faz sentido: cobrar de quem
+        leva conteúdo para a própria rede deles.
+      </p>
+      <p className="mt-4 leading-relaxed text-black/70">
+        Criamos essa função apenas para não deixar de atender quem realmente não pode ficar sem o X. Agradecemos a compreensão.
+      </p>
 
       <h2 className="mt-12 text-2xl font-black">Perguntas comuns</h2>
       <dl className="mt-4 divide-y divide-black/10">
