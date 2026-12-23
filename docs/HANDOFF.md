@@ -41,7 +41,8 @@ Desenvolvimento local: `docker-compose.dev.yml` sobe Postgres/Redis; copiar `.en
 Modelo: `User → Membership (papel) → Workspace (paga o plano) → Company (empresa/marca) → SocialAccount → Post → PostTarget (um por rede)`.
 
 - **Planos** (`src/lib/plans.ts`): `Plan` = estado (`TRIAL | PRO | INACTIVE`); `PlanTier` = `PRO | PRO_AI | AGENCY`. Limites por `limitsOf(ws)`. Não existe mais plano Grátis.
-- **Redes** (`src/lib/social/*.ts`): Facebook, Instagram (publicados separadamente, nunca via "compartilhar no Instagram"), Threads, TikTok, YouTube, Pinterest, Bluesky, X (escondido). Formatos FEED/REELS/STORY em `formats.ts`.
+- **Redes** (`src/lib/social/*.ts`): Facebook, Instagram (publicados separadamente, nunca via "compartilhar no Instagram"), Threads, TikTok, YouTube, Pinterest, Bluesky, X (escondido; usa créditos).
+- **Créditos do X** (`src/lib/x-credits.ts`): o X cobra por post, então fica à parte do plano. Pacote de 1.000 créditos por R$ 25 (`X_PACK_CREDITS`, `X_PACK_PRICE_BRL`); post comum usa 10, com link usa 100 (`x-credits-shared.ts`). Saldo em `Workspace.xCredits`, extrato em `XCreditEntry`. Compra por Pix (`PixPayment.xCredits > 0`) ou recarga mensal no cartão (`XCreditSubscription`, preapproval com `external_reference` `xcred:<conta>`). Débito ao publicar, devolvido se o X falhar. Telas: `/app/creditos-x`, `/admin/creditos-x`, `/entenda-cobranca-x`. **Para ligar:** `X_ENABLED=true` no `.env` do servidor **e** `ARG X_ENABLED=true` no Dockerfile (páginas públicas são geradas no build). Formatos FEED/REELS/STORY em `formats.ts`.
 - **Agendamento:** posts vão para a fila BullMQ; o worker publica na hora (`src/worker/process-post.ts`), com retry; erros permanentes não repetem. Datas exibidas em America/Sao_Paulo.
 - **Worker** também roda tarefas periódicas: conferir assinaturas MP, avisos de fim de teste (D-3), expirar testes, lembrete Pix D-3, limpeza de mídias (post com erro apaga mídia após 30 dias; órfãos de hora em hora), coleta de Insights (6 h), lembretes de aprovação (5 min), fila "ai" do estúdio.
 - **Servidor de mídia:** `/media/*` é servido pelo worker na porta 3001 (`src/worker/media-server.ts`) porque o Next remove `Content-Length`; o Caddy faz `handle /media/* → worker:3001`.
@@ -60,7 +61,7 @@ Modelo: `User → Membership (papel) → Workspace (paga o plano) → Company (e
 - **Pro R$49,90/mês** (anual R$499): 3 empresas, contas ilimitadas, upload 250 MB, 10 imagens IA/mês. Oferta Google Ads `PRO50` = 50% nos 3 primeiros meses (página `/oferta`, noindex, sem link no site).
 - **Pro + IA R$155,90** (anual R$1.559): 10 empresas, 60 imagens, 15 vídeos 8s, 20 análises, 500 MB, MCP.
 - **Agência R$339,90** (anual R$3.399): 15 empresas, 500 legendas, 100 imagens, 25 vídeos, 40 análises, equipe até 15, aprovação por e-mail (WhatsApp em breve), MCP.
-- Anual = 10 mensalidades. Nenhuma IA ilimitada. X fora de todos os planos.
+- Anual = 10 mensalidades. Nenhuma IA ilimitada. X fora de todos os planos: só com créditos comprados à parte.
 
 ## 4. Infra e deploy
 

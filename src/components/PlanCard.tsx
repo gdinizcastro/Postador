@@ -21,7 +21,8 @@ export function planFeatures(plan: PlanLimits) {
     ...(plan.maxTeamMembers > 1 ? [`Equipe de até ${plan.maxTeamMembers} pessoas (Administrador, Editor e Leitor)`] : []),
     ...(plan.approvals ? [`Aprovação dos posts pelo cliente ${APPROVAL_CHANNELS}`] : []),
     `Arquivos de até ${plan.maxUploadMB} MB`,
-    plan.platforms.map((p) => PLATFORM_LABEL[p]).join(", "),
+    plan.platforms.filter((p) => p !== "X").map((p) => PLATFORM_LABEL[p]).join(", "),
+    ...(plan.platforms.includes("X") ? ["X (Twitter) com créditos comprados à parte"] : []),
   ];
 }
 

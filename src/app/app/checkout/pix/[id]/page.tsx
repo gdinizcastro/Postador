@@ -5,6 +5,8 @@ import { IconLock } from "@/components/site/icons";
 import { db } from "@/lib/db";
 import { cycleSlug, formatBRL, tierSlug, TIERS } from "@/lib/plans";
 import { requireWorkspace } from "@/lib/session";
+import { withQuery } from "@/lib/action-result";
+import { formatCredits } from "@/lib/x-credits-shared";
 
 export const metadata = { title: "Pagar com Pix" };
 
@@ -23,20 +25,23 @@ export default async function PixPage({ params }: PageProps<"/app/checkout/pix/[
   const { workspace } = await requireWorkspace();
   const pix = await db.pixPayment.findFirst({ where: { id, workspaceId: workspace.id } });
   if (!pix) notFound();
-  if (pix.status === "APPROVED") redirect("/app/obrigado?pix=1");
+  // Compra de créditos do X usa a mesma tela, mas volta para Créditos do X.
+  const credits = pix.xCredits > 0 ? formatCredits(pix.xCredits) : null;
+  const doneUrl = credits ? withQuery("/app/creditos-x", { ok: `Pagamento confirmado: ${credits} do X na sua conta.` }) : "/app/obrigado?pix=1";
+  if (pix.status === "APPROVED") redirect(doneUrl);
   const expired = pix.status !== "PENDING" || pix.expiresAt < new Date();
   const label = TIERS[pix.tier].label;
   const period = pix.months === 12 ? "12 meses (anual)" : `${pix.months} ${pix.months === 1 ? "mês" : "meses"}`;
-  const back = `/app/checkout?metodo=pix&plano=${tierSlug(pix.tier)}&ciclo=${cycleSlug(pix.months === 12 ? "YEARLY" : "MONTHLY")}`;
+  const back = credits ? "/app/creditos-x" : `/app/checkout?metodo=pix&plano=${tierSlug(pix.tier)}&ciclo=${cycleSlug(pix.months === 12 ? "YEARLY" : "MONTHLY")}`;
 
   return (
     <div className="max-w-4xl">
-      <Link href={back} className="text-sm text-black/55 hover:text-black">← Voltar ao checkout</Link>
+      <Link href={back} className="text-sm text-black/55 hover:text-black">← Voltar</Link>
       <h1 className="mt-3 text-2xl font-semibold">Pagar com Pix</h1>
 
       <div className="mt-6 grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <section className="rounded-3xl border border-black/10 bg-white p-6 text-center md:p-8">
-          <p className="text-sm text-black/60">Postador.site {label} · {period}</p>
+          <p className="text-sm text-black/60">Postador.site {credits ? `· ${credits} do X` : `${label} · ${period}`}</p>
           <p className="mt-1 text-4xl font-black tracking-tight">{formatBRL(pix.amountCents / 100)}</p>
           {expired ? (
             <div className="mx-auto mt-6 flex aspect-square w-full max-w-[260px] items-center justify-center rounded-2xl bg-paper p-6 text-sm text-black/55">
@@ -65,11 +70,11 @@ export default async function PixPage({ params }: PageProps<"/app/checkout/pix/[
             {expired ? (
               <Link href={back} className="cta block rounded-xl bg-brand py-3 text-center font-bold text-white hover:bg-brand-dark">Gerar um novo Pix</Link>
             ) : (
-              <PixWaiting pixId={pix.id} code={pix.qrCode} expiresAt={pix.expiresAt.toISOString()} />
+              <PixWaiting pixId={pix.id} code={pix.qrCode} expiresAt={pix.expiresAt.toISOString()} doneUrl={doneUrl} renewUrl={back} />
             )}
           </div>
           <p className="mt-6 text-xs leading-relaxed text-black/50">
-            O Pix paga {period} de {label} e não renova sozinho. 3 dias antes de vencer, mandamos um e-mail para você renovar.
+            {credits ? `O Pix compra ${credits} do X, que não vencem. ` : `O Pix paga ${period} de ${label} e não renova sozinho. 3 dias antes de vencer, mandamos um e-mail para você renovar. `}
             Se o pagamento não aparecer em alguns minutos, ele é conferido de novo automaticamente.
           </p>
         </section>

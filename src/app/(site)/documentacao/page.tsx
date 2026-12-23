@@ -3,7 +3,9 @@ import { AppIcon } from "@/components/Logo";
 import { WINDOWS_APP } from "@/lib/desktop";
 import { LEGAL, YOUTUBE_AI_NOTE } from "@/lib/legal";
 import { networksText, X_ENABLED } from "@/lib/features";
-import { AGENCY_ENABLED, TIERS, TRIAL_DAYS, TRIALS, YEARLY_MONTHS_CHARGED } from "@/lib/plans";
+import { X_PACK } from "@/lib/x-credits-pack";
+import { formatCredits, X_LINK_POST_CREDITS, X_POST_CREDITS } from "@/lib/x-credits-shared";
+import { AGENCY_ENABLED, TIERS, TRIAL_DAYS, TRIALS, YEARLY_MONTHS_CHARGED, formatBRL } from "@/lib/plans";
 import { ROLE_HELP, ROLE_LABEL } from "@/lib/team-shared";
 import { pageMetadata } from "@/lib/seo";
 
@@ -192,7 +194,7 @@ export default function Documentacao() {
               <tr><td>YouTube</td><td>descrição até 5.000 bytes</td><td>Só vídeo; vídeos verticais curtos aparecem como Shorts. O YouTube limita o número de envios por dia; se o limite for atingido, o sistema tenta de novo depois.</td></tr>
               <tr><td>Pinterest</td><td>título até 100 e descrição até 800 caracteres</td><td>O título é a primeira linha da legenda.</td></tr>
               <tr><td>Bluesky</td><td>até 300 caracteres</td><td>Fotos de até 1 MB; se for maior, o sistema reduz automaticamente.</td></tr>
-              {X_ENABLED && <tr><td>X</td><td>até 280 caracteres</td><td>Foto ou vídeo com texto.</td></tr>}
+              {X_ENABLED && <tr><td>X</td><td>até 280 caracteres</td><td>Foto ou vídeo com texto. Usa créditos comprados à parte: {X_POST_CREDITS} por post ou {X_LINK_POST_CREDITS} se tiver link (pacote de {formatCredits(X_PACK.credits)} por {formatBRL(X_PACK.priceBRL)}). <Link href="/entenda-cobranca-x">Entenda essa cobrança</Link>.</td></tr>}
             </tbody>
           </table>
         </Section>

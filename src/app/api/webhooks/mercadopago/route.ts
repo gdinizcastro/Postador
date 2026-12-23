@@ -1,6 +1,20 @@
 import { handleWebhook } from "@/lib/billing";
-import { getPayment, verifyWebhookSignature } from "@/lib/mercadopago";
+import { getAuthorizedPayment, getPayment, getPreapproval, verifyWebhookSignature } from "@/lib/mercadopago";
 import { applyPixPayment } from "@/lib/pix";
+import { applyXRecharge, creditXRecharge, isXRecharge } from "@/lib/x-credits";
+
+// Recarga mensal de créditos do X: assinatura separada da do plano, avisada pelos mesmos eventos.
+// Devolve false quando o aviso é da assinatura do plano.
+async function handleXRecharge(type: string | undefined, dataId: string) {
+  const payment = type === "subscription_authorized_payment" ? await getAuthorizedPayment(dataId) : null;
+  const preapprovalId = payment ? payment.preapproval_id : type === "subscription_preapproval" ? dataId : null;
+  if (!preapprovalId) return false;
+  const pre = await getPreapproval(preapprovalId);
+  if (!isXRecharge(pre)) return false;
+  await applyXRecharge(pre);
+  if (payment) await creditXRecharge(payment);
+  return true;
+}
 
 // Webhook de assinaturas. Configure no painel do Mercado Pago (Suas integrações → Webhooks):
 // URL https://postador.site/api/webhooks/mercadopago, evento "Planos e assinaturas".
@@ -26,7 +40,7 @@ export async function POST(req: Request) {
 
   try {
     if (type === "payment") await applyPixPayment(await getPayment(dataId));
-    else await handleWebhook(type, dataId);
+    else if (!(await handleXRecharge(type, dataId))) await handleWebhook(type, dataId);
   } catch (e) {
     // Erro na API do Mercado Pago: devolve 500 para eles reenviarem o aviso mais tarde.
     console.error("[mercadopago] falha ao processar aviso", type, dataId, e);

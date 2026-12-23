@@ -5,9 +5,11 @@ import crypto from "node:crypto";
 import { db } from "./db";
 import { BillingError, carryOver, DEFAULT_CHOICE, planFor, type PlanChoice } from "./billing";
 import { createPixPayment, getPayment, type MpPayment } from "./mercadopago";
-import { onPixPaid, onPixRenewalDue, onPlanChanged } from "./notify";
-import { CYCLE_MONTHS, priceOf, TIERS } from "./plans";
+import { onPixPaid, onPixRenewalDue, onPlanChanged, onXCreditsAdded } from "./notify";
+import { CYCLE_MONTHS, isActivePlan, priceOf, TIERS } from "./plans";
 import { promoFor, promoPrice } from "./promo";
+import { addXCredits, packsOffer } from "./x-credits";
+import { formatCredits } from "./x-credits-shared";
 import type { PixStatus, PlanTier } from "@/generated/prisma/enums";
 
 export const PIX_PREFIX = "pix:"; // external_reference = "pix:<id da cobrança>"
@@ -39,7 +41,7 @@ export async function createPixCharge(workspaceId: string, payer: { email: strin
   if (sub?.status === "AUTHORIZED")
     throw new BillingError("Você já tem a assinatura no cartão, que renova sozinha. Para pagar com Pix, cancele a do cartão em Meus dados.");
   const open = await db.pixPayment.findFirst({
-    where: { workspaceId, status: "PENDING", tier: choice.tier, months, expiresAt: { gt: new Date(now.getTime() + 10 * 60_000) } },
+    where: { workspaceId, status: "PENDING", xCredits: 0, tier: choice.tier, months, expiresAt: { gt: new Date(now.getTime() + 10 * 60_000) } },
     orderBy: { createdAt: "desc" },
   });
   // Oferta com desconto: cada mês pago com Pix gasta 1 mês da oferta (descontado quando o Pix é pago).
@@ -51,18 +53,38 @@ export async function createPixCharge(workspaceId: string, payer: { email: strin
   const id = crypto.randomUUID();
   const amount = promo ? promoPrice(promo) : priceOf(choice.tier, choice.cycle);
   const expiresAt = new Date(now.getTime() + PIX_EXPIRES_MIN * 60_000);
+  const charge = await newCharge(id, amount, `${pixDescription(choice)}${promo ? ` (${promo.percentOff}% off)` : ""}`, payer, expiresAt);
+  return db.pixPayment.create({ data: { ...charge, workspaceId, months, tier: choice.tier, promo: !!promo } });
+}
+
+// Cria a cobrança no Mercado Pago e devolve os campos comuns do registro (QR Code, valor, validade).
+async function newCharge(id: string, amount: number, description: string, payer: { email: string; name?: string | null }, expiresAt: Date) {
   const p = await createPixPayment({
-    amount, description: `${pixDescription(choice)}${promo ? ` (${promo.percentOff}% off)` : ""}`, email: payer.email,
+    amount, description, email: payer.email,
     firstName: payer.name?.split(" ")[0], externalReference: `${PIX_PREFIX}${id}`, expiresAt, idempotencyKey: id,
   });
   const t = p.point_of_interaction?.transaction_data;
   if (!t?.qr_code || !t.qr_code_base64) throw new Error("Mercado Pago não devolveu o QR Code do Pix");
-  return db.pixPayment.create({
-    data: {
-      id, workspaceId, externalId: String(p.id), amountCents: Math.round(amount * 100), months, tier: choice.tier, promo: !!promo,
-      qrCode: t.qr_code, qrCodeBase64: t.qr_code_base64, ticketUrl: t.ticket_url ?? null, expiresAt,
-    },
+  return {
+    id, externalId: String(p.id), amountCents: Math.round(amount * 100),
+    qrCode: t.qr_code, qrCodeBase64: t.qr_code_base64, ticketUrl: t.ticket_url ?? null, expiresAt,
+  };
+}
+
+// Pacote avulso de créditos do X. Pode comprar quantas vezes quiser; uma cobrança aberta do mesmo
+// tamanho é reaproveitada para não gerar QR Code repetido.
+export async function createXCreditsPix(workspaceId: string, payer: { email: string; name?: string | null }, packs: number, now = new Date()) {
+  const ws = await db.workspace.findUniqueOrThrow({ where: { id: workspaceId }, select: { plan: true } });
+  if (!isActivePlan(ws.plan)) throw new BillingError("Assine um plano antes de comprar créditos do X.");
+  const { credits, amount } = packsOffer(packs);
+  const open = await db.pixPayment.findFirst({
+    where: { workspaceId, status: "PENDING", xCredits: credits, amountCents: Math.round(amount * 100), expiresAt: { gt: new Date(now.getTime() + 10 * 60_000) } },
+    orderBy: { createdAt: "desc" },
   });
+  if (open) return open;
+  const expiresAt = new Date(now.getTime() + PIX_EXPIRES_MIN * 60_000);
+  const charge = await newCharge(crypto.randomUUID(), amount, `Postador.site - ${formatCredits(credits)} do X`, payer, expiresAt);
+  return db.pixPayment.create({ data: { ...charge, workspaceId, months: 0, xCredits: credits } });
 }
 
 // Aplica o estado real de um pagamento (buscado na API). Aprovado: soma os meses do plano a partir
@@ -82,6 +104,13 @@ export async function applyPixPayment(p: MpPayment, now = new Date()) {
     return db.pixPayment.update({ where: { id: pix.id }, data: { status } });
   }
   if (pix.status === "APPROVED") return pix;
+  if (pix.xCredits > 0) {
+    // Créditos do X: o lançamento tem ref único, então aviso repetido não soma de novo.
+    const added = await addXCredits(pix.workspaceId, { kind: "PURCHASE", credits: pix.xCredits, amountCents: pix.amountCents, ref: `${PIX_PREFIX}${pix.id}`, note: "Pacote avulso (Pix)" });
+    const paid = await db.pixPayment.update({ where: { id: pix.id }, data: { status: "APPROVED", paidAt: now } });
+    if (added) await onXCreditsAdded(pix.workspaceId, pix.xCredits, pix.amountCents / 100);
+    return paid;
+  }
 
   const ws = await db.workspace.findUniqueOrThrow({ where: { id: pix.workspaceId }, include: { subscription: true } });
   const start = pixPeriodStart(ws, pix.tier, now);

@@ -1,5 +1,6 @@
 import { Faq } from "@/components/site/Faq";
 import { PlansSection } from "@/components/site/PlansSection";
+import { XCreditsPricing } from "@/components/site/XCreditsPricing";
 import { pageMetadata } from "@/lib/seo";
 import { TRIAL_DAYS } from "@/lib/plans";
 
@@ -13,6 +14,7 @@ export default function Precos() {
   return (
     <>
       <PlansSection title="Planos simples, sem fidelidade" as="h1" />
+      <XCreditsPricing />
       <Faq />
     </>
   );

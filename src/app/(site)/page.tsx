@@ -5,6 +5,7 @@ import { HowItWorks } from "@/components/site/HowItWorks";
 import { PlansSection } from "@/components/site/PlansSection";
 import { StatsSection } from "@/components/site/StatsSection";
 import { IconBuilding, IconCalendar, IconCheck, IconClock, IconLayers, IconPlay, IconShield, IconSparkle, IconWindows } from "@/components/site/icons";
+import { XCreditsPricing } from "@/components/site/XCreditsPricing";
 import { ACTIVE_PLATFORMS, networksText } from "@/lib/features";
 import { PLATFORM_LABEL } from "@/lib/format";
 import { TRIAL_DAYS } from "@/lib/plans";
@@ -125,6 +126,7 @@ export default function Home() {
       </section>
 
       <PlansSection />
+      <XCreditsPricing />
       <Faq />
 
       {/* Chamada final */}

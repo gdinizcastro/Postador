@@ -4,10 +4,11 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import QRCode from "qrcode";
 import { withQuery } from "@/lib/action-result";
-import { AdminError, cancelSubscription, createUser, deleteUser, isAdminEmail, logAdmin, setUserActive, setWorkspacePlan } from "@/lib/admin";
+import { AdminError, adjustXCredits, adminCancelXRecharge, cancelSubscription, createUser, deleteUser, isAdminEmail, logAdmin, setUserActive, setWorkspacePlan } from "@/lib/admin";
 import { requireAdmin, setStepUpCookie } from "@/lib/admin-session";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { formatCredits } from "@/lib/x-credits-shared";
 import type { Plan } from "@/generated/prisma/enums";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -98,6 +99,32 @@ export async function setPlanAction(form: FormData) {
     if (!["TRIAL", "PRO", "INACTIVE"].includes(plan)) throw new AdminError("Plano inválido.");
     await setWorkspacePlan(s.user.id, str(form, "workspaceId"), plan, until, paidTier);
   });
+}
+
+// Créditos do X: adicionar ou remover (botões da tela do usuário).
+export async function adjustXCreditsAction(form: FormData) {
+  const s = await requireAdmin();
+  const remove = str(form, "op") === "remove";
+  const credits = Math.abs(Number(str(form, "credits")));
+  await run(`/admin/usuarios/${str(form, "userId")}`, `${remove ? "Você removeu" : "Você adicionou"} ${formatCredits(credits)} do X.`,
+    () => adjustXCredits(s.user.id, str(form, "workspaceId"), remove ? -credits : credits, str(form, "note")));
+}
+
+// Atalho da tela Créditos do X: dá créditos à conta pelo e-mail do dono.
+export async function grantXCreditsByEmailAction(form: FormData) {
+  const s = await requireAdmin();
+  const email = str(form, "email").toLowerCase();
+  await run("/admin/creditos-x", `Créditos adicionados à conta de ${email}.`, async () => {
+    const owner = await db.membership.findFirst({ where: { role: "OWNER", user: { email } }, orderBy: { createdAt: "asc" }, select: { workspaceId: true } });
+    if (!owner) throw new AdminError("Nenhuma conta com esse e-mail.");
+    await adjustXCredits(s.user.id, owner.workspaceId, Math.abs(Number(str(form, "credits"))), str(form, "note"));
+  });
+}
+
+export async function cancelXRechargeAdminAction(form: FormData) {
+  const s = await requireAdmin();
+  await run(`/admin/usuarios/${str(form, "userId")}`, "Recarga mensal do X cancelada. Os créditos que já entraram continuam na conta.",
+    () => adminCancelXRecharge(s.user.id, str(form, "workspaceId")));
 }
 
 export async function cancelSubscriptionAction(form: FormData) {

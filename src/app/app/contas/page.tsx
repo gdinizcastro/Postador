@@ -81,6 +81,17 @@ export default async function ContasPage({ searchParams }: PageProps<"/app/conta
               </span>
             </div>
           );
+          // X: cobrado por post, então primeiro os créditos (a conta já conectada continua na lista abaixo).
+          if (allowed && p.slug === "x" && workspace.xCredits <= 0) return (
+            <Link key={p.slug} href="/app/creditos-x" className={`${card} hover:border-brand`}>
+              {icons}
+              <span className="min-w-0">
+                <span className="block font-bold">{p.label}</span>
+                <span className="block text-xs text-black/55">Usa créditos comprados à parte</span>
+                <span className="mt-1 block text-sm font-semibold text-brand">Comprar créditos</span>
+              </span>
+            </Link>
+          );
           return allowed ? (
             // Link normal (não prefetch): a rota redireciona para o login da rede.
             <a key={p.slug} href={`/api/connect/${p.slug}`} className={`${card} hover:border-brand`}>

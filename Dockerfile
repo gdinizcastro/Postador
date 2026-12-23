@@ -10,6 +10,9 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
+# As páginas públicas são geradas no build: para mostrar o X no site, mude para "true" aqui E no .env do servidor.
+ARG X_ENABLED=false
+ENV X_ENABLED=$X_ENABLED
 # Valores fictícios só para o build passar na validação do env.
 RUN DATABASE_URL=postgresql://build:build@localhost:5432/build \
     BETTER_AUTH_SECRET=build-secret-build-secret-build-secret \

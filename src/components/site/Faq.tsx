@@ -2,7 +2,10 @@ import { APPROVAL_CHANNELS } from "@/lib/approvals-shared";
 import { CANVA_SOON_PT } from "@/lib/canva-shared";
 import Link from "next/link";
 import { LEGAL, YOUTUBE_AI_NOTE } from "@/lib/legal";
-import { AGENCY_ENABLED, TIERS, TRIAL_DAYS } from "@/lib/plans";
+import { X_ENABLED } from "@/lib/features";
+import { AGENCY_ENABLED, formatBRL, TIERS, TRIAL_DAYS } from "@/lib/plans";
+import { X_PACK } from "@/lib/x-credits-pack";
+import { formatCredits, X_LINK_POST_CREDITS, X_POST_CREDITS } from "@/lib/x-credits-shared";
 
 const ITEMS = [
   {
@@ -34,6 +37,12 @@ const ITEMS = [
           a: `Tudo do ${TIERS.PRO_AI.label}, com mais usos de IA e até ${TIERS.AGENCY.maxCompanies} empresas, mais equipe de até ${TIERS.AGENCY.maxTeamMembers} pessoas (Administrador, Editor e Leitor) e aprovação dos posts pelo seu cliente ${APPROVAL_CHANNELS}: sem aprovação a tempo, o post fica retido e sua equipe é avisada.`,
         },
       ]
+    : []),
+  ...(X_ENABLED
+    ? [{
+        q: "Por que o X (Twitter) é cobrado à parte?",
+        a: `Porque o X é a única rede que cobra do Postador por cada post enviado. O pacote de ${formatCredits(X_PACK.credits)} custa ${formatBRL(X_PACK.priceBRL)}: cada post comum usa ${X_POST_CREDITS} créditos e cada post com link usa ${X_LINK_POST_CREDITS}. Os créditos não vencem, e você só compra se quiser publicar no X.`,
+      }]
     : []),
   { q: "Posso cancelar quando quiser?", a: "Sim, sem multa. Cancele em Meus dados. Você continua no plano até o fim do período pago. Depois, nada é apagado, mas as publicações param até você assinar de novo." },
   { q: "Facebook e Instagram saem juntos?", a: "Saem na mesma hora, mas cada um é publicado direto na sua rede, sem o recurso de compartilhar do Facebook." },

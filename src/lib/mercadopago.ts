@@ -116,8 +116,28 @@ export function cardErrorMessage(e: unknown): string {
 
 export const getPreapproval = (id: string) => mp<Preapproval>(`/preapproval/${id}`);
 
-export type AuthorizedPayment = { id: number | string; preapproval_id?: string; status?: string };
+// Cobrança de uma assinatura. payment.status = "approved" quando o cartão foi cobrado.
+export type AuthorizedPayment = { id: number | string; preapproval_id?: string; status?: string; payment?: { id?: number | string; status?: string } };
 export const getAuthorizedPayment = (id: string) => mp<AuthorizedPayment>(`/authorized_payments/${id}`);
+
+export const searchAuthorizedPayments = (preapprovalId: string) =>
+  mp<{ results: AuthorizedPayment[] }>(`/authorized_payments/search?preapproval_id=${encodeURIComponent(preapprovalId)}`);
+
+// Recarga mensal de créditos do X: assinatura à parte da do plano, no cartão digitado no site.
+export function createXRecharge(externalReference: string, payerEmail: string, cardToken: string, amount: number, credits: number) {
+  return mp<Preapproval>("/preapproval", {
+    method: "POST",
+    body: JSON.stringify({
+      reason: `Postador.site ${credits.toLocaleString("pt-BR")} créditos do X por mês`,
+      external_reference: externalReference,
+      payer_email: payerEmail,
+      card_token_id: cardToken,
+      back_url: `${BASE_URL}/app/creditos-x`,
+      status: "authorized",
+      auto_recurring: { frequency: 1, frequency_type: "months", transaction_amount: amount, currency_id: "BRL" },
+    }),
+  });
+}
 
 export const cancelPreapproval = (id: string) =>
   mp<Preapproval>(`/preapproval/${id}`, { method: "PUT", body: JSON.stringify({ status: "cancelled" }) });

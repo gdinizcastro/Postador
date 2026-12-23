@@ -13,7 +13,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const fail = (erro: string, path = "/app/plano"): never => redirect(withQuery(path, { erro }));
 
 // Dados que o formulário de cartão do Mercado Pago entrega no navegador (o número do cartão não vem).
-export type CardSubmit = { token: string; email?: string; brand?: string; lastFour?: string; plano?: string; ciclo?: string };
+export type CardSubmit = { token: string; email?: string; brand?: string; lastFour?: string; plano?: string; ciclo?: string; pacotes?: number };
 export type CardResult = { ok: true } | { ok: false; error: string };
 
 const card = (d: CardSubmit): CardInfo => ({ brand: d.brand, lastFour: d.lastFour });

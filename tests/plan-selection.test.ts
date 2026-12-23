@@ -9,9 +9,9 @@ const acc = (platform: DiscoveredAccount["platform"], externalId: string): Disco
   ({ platform, externalId, name: `${platform} ${externalId}`, accessToken: "t" });
 
 // Plano com limite de contas (hoje nenhum plano tem; a regra continua valendo se voltar a ter).
-const limited = { ...TRIALS.PRO, maxSocialAccounts: 3 };
+const limited = { ...TRIALS.PRO, maxSocialAccounts: 3, platforms: TRIALS.PRO.platforms.filter((p) => p !== "X") };
 
-test("teste grátis recusa X e para no limite de contas", () => {
+test("recusa rede fora do plano e para no limite de contas", () => {
   const r = selectAccountsWithinPlan(limited, 1, new Set(), [
     acc("FACEBOOK", "1"), acc("INSTAGRAM", "2"), acc("FACEBOOK", "3"), acc("X", "4"),
   ]);

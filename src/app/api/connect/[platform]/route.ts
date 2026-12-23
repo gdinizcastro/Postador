@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
 import { withQuery } from "@/lib/action-result";
 import { limitsOf } from "@/lib/plans";
+import { X_CONNECT_MESSAGE } from "@/lib/x-credits";
 import { createOAuthState } from "@/lib/oauth-state";
 import { canConnect, getProvider, newPkceVerifier } from "@/lib/social/providers";
 import { findVisibleCompany, getActiveCompany, requirePermission } from "@/lib/session";
@@ -24,6 +25,7 @@ export async function GET(req: NextRequest, route: RouteContext<"/api/connect/[p
     redirect(withQuery("/app/contas", { erro: `${provider.label} não está disponível no plano ${plan.label}.` }));
   if (!canConnect(provider, ctx.user.email))
     redirect(withQuery("/app/contas", { erro: `${provider.label} ainda está em aprovação pela rede. Em breve estará disponível.` }));
+  if (provider.slug === "x" && workspace.xCredits <= 0) redirect(withQuery("/app/creditos-x", { erro: X_CONNECT_MESSAGE }));
   if (!provider.configured())
     redirect(withQuery("/app/contas", { erro: `${provider.label} ainda não foi configurado no servidor (faltam as chaves do app no .env).` }));
 

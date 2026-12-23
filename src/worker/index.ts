@@ -3,6 +3,7 @@
 import { Worker } from "bullmq";
 import { expireEndedSubscriptions, expireTrials, resyncSubscriptions, sendTrialReminders } from "../lib/billing";
 import { expirePixPeriods, resyncPixPayments, sendPixReminders } from "../lib/pix";
+import { resyncXRecharges } from "../lib/x-credits";
 import { db } from "../lib/db";
 import { cleanupCanvaDesigns } from "../lib/canva";
 import { cleanupMedia } from "../lib/media";
@@ -52,6 +53,7 @@ const expire = async () => {
   if (env.MERCADOPAGO_ACCESS_TOKEN) {
     await run("assinaturas conferidas", resyncSubscriptions);
     await run("cobranças Pix conferidas", () => resyncPixPayments());
+    await run("recargas de créditos do X conferidas", resyncXRecharges);
   }
   await run("assinaturas encerradas", () => expireEndedSubscriptions());
   await run("avisos de renovação do Pix enviados", () => sendPixReminders());

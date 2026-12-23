@@ -1,4 +1,5 @@
 // Modelos dos e-mails transacionais (HTML simples e compatível com clientes de e-mail).
+import { formatCredits, X_LINK_POST_CREDITS, X_POST_CREDITS } from "../x-credits-shared";
 import { BASE_URL } from "../env";
 import { CYCLE_LABEL, priceOf, TIERS, TRIAL_DAYS, formatBRL, tierSlug } from "../plans";
 import type { BillingCycle, PlanTier } from "@/generated/prisma/enums";
@@ -96,6 +97,18 @@ export function pixPaidEmail(name: string | null | undefined, paidUntil: Date, t
       { p: `Recebemos seu Pix de ${formatBRL(amount)}. Seu ${pro.label} está pago até <strong>${fmtDate(paidUntil)}</strong>.` },
       { p: "O Pix não renova sozinho: 3 dias antes do vencimento, mandamos um e-mail para você renovar com um clique." },
       { button: { label: "Abrir o painel", url: `${BASE_URL}/app` } },
+    ]),
+  };
+}
+
+export function xCreditsEmail(name: string | null | undefined, credits: number, amount: number) {
+  return {
+    subject: `Seus ${formatCredits(credits)} do X já estão na conta`,
+    ...layout("Créditos do X confirmados", [
+      { p: esc(hello(name)) },
+      { p: `Recebemos seu pagamento de ${formatBRL(amount)} e colocamos <strong>${formatCredits(credits)}</strong> do X na sua conta. Eles não vencem.` },
+      { p: `Cada post no X usa ${X_POST_CREDITS} créditos, ou ${X_LINK_POST_CREDITS} se o texto tiver link.` },
+      { button: { label: "Ver meus créditos", url: `${BASE_URL}/app/creditos-x` } },
     ]),
   };
 }
