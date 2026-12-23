@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CardForm } from "@/components/billing/CardForm";
+import { PlanTabs } from "@/components/billing/PlanTabs";
 import { Flash } from "@/components/Flash";
 import { PlatformIcon } from "@/components/PlatformIcon";
 import { db } from "@/lib/db";
@@ -24,7 +25,7 @@ const PACKS = Array.from({ length: X_PACK.max }, (_, i) => i + 1);
 
 // Saldo, compra avulsa (Pix), recarga mensal (cartão) e extrato dos créditos do X.
 // ?recarga=<pacotes> abre o formulário do cartão com o valor certo.
-export default async function CreditosXPage({ searchParams }: PageProps<"/app/creditos-x">) {
+export default async function CreditosXPage({ searchParams }: PageProps<"/app/plano/creditos-x">) {
   const { user, workspace, role } = await requireWorkspace();
   const q = await searchParams;
   let sub = await db.xCreditSubscription.findUnique({ where: { workspaceId: workspace.id } });
@@ -46,6 +47,7 @@ export default async function CreditosXPage({ searchParams }: PageProps<"/app/cr
 
   return (
     <div className="max-w-4xl">
+      <PlanTabs current="x" />
       <div className="flex items-center gap-3">
         <PlatformIcon platform="X" size="lg" />
         <h1 className="text-2xl font-black tracking-tight">Créditos do X</h1>
@@ -132,7 +134,7 @@ export default async function CreditosXPage({ searchParams }: PageProps<"/app/cr
                     {env.MERCADOPAGO_PUBLIC_KEY ? (
                       <CardForm key={packs} publicKey={env.MERCADOPAGO_PUBLIC_KEY} amount={packsOffer(packs).amount} email={user.email}
                         submitLabel={`Ativar por ${formatBRL(packsOffer(packs).amount)}/mês`} action={startXRechargeAction}
-                        extra={{ pacotes: packs }} successUrl="/app/creditos-x?ativada=1" />
+                        extra={{ pacotes: packs }} successUrl="/app/plano/creditos-x?ativada=1" />
                     ) : <p className="text-sm text-black/60">Pagamento indisponível no momento. Tente de novo mais tarde.</p>}
                   </div>
                 )}

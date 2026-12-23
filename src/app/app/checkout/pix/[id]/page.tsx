@@ -27,12 +27,12 @@ export default async function PixPage({ params }: PageProps<"/app/checkout/pix/[
   if (!pix) notFound();
   // Compra de créditos do X usa a mesma tela, mas volta para Créditos do X.
   const credits = pix.xCredits > 0 ? formatCredits(pix.xCredits) : null;
-  const doneUrl = credits ? withQuery("/app/creditos-x", { ok: `Pagamento confirmado: ${credits} do X na sua conta.` }) : "/app/obrigado?pix=1";
+  const doneUrl = credits ? withQuery("/app/plano/creditos-x", { ok: `Pagamento confirmado: ${credits} do X na sua conta.` }) : "/app/obrigado?pix=1";
   if (pix.status === "APPROVED") redirect(doneUrl);
   const expired = pix.status !== "PENDING" || pix.expiresAt < new Date();
   const label = TIERS[pix.tier].label;
   const period = pix.months === 12 ? "12 meses (anual)" : `${pix.months} ${pix.months === 1 ? "mês" : "meses"}`;
-  const back = credits ? "/app/creditos-x" : `/app/checkout?metodo=pix&plano=${tierSlug(pix.tier)}&ciclo=${cycleSlug(pix.months === 12 ? "YEARLY" : "MONTHLY")}`;
+  const back = credits ? "/app/plano/creditos-x" : `/app/checkout?metodo=pix&plano=${tierSlug(pix.tier)}&ciclo=${cycleSlug(pix.months === 12 ? "YEARLY" : "MONTHLY")}`;
 
   return (
     <div className="max-w-4xl">

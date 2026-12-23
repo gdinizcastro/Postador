@@ -83,7 +83,7 @@ export default async function ContasPage({ searchParams }: PageProps<"/app/conta
           );
           // X: cobrado por post, então primeiro os créditos (a conta já conectada continua na lista abaixo).
           if (allowed && p.slug === "x" && workspace.xCredits <= 0) return (
-            <Link key={p.slug} href="/app/creditos-x" className={`${card} hover:border-brand`}>
+            <Link key={p.slug} href="/app/plano/creditos-x" className={`${card} hover:border-brand`}>
               {icons}
               <span className="min-w-0">
                 <span className="block font-bold">{p.label}</span>

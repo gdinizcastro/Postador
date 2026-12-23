@@ -25,7 +25,7 @@ export async function GET(req: NextRequest, route: RouteContext<"/api/connect/[p
     redirect(withQuery("/app/contas", { erro: `${provider.label} não está disponível no plano ${plan.label}.` }));
   if (!canConnect(provider, ctx.user.email))
     redirect(withQuery("/app/contas", { erro: `${provider.label} ainda está em aprovação pela rede. Em breve estará disponível.` }));
-  if (provider.slug === "x" && workspace.xCredits <= 0) redirect(withQuery("/app/creditos-x", { erro: X_CONNECT_MESSAGE }));
+  if (provider.slug === "x" && workspace.xCredits <= 0) redirect(withQuery("/app/plano/creditos-x", { erro: X_CONNECT_MESSAGE }));
   if (!provider.configured())
     redirect(withQuery("/app/contas", { erro: `${provider.label} ainda não foi configurado no servidor (faltam as chaves do app no .env).` }));
 

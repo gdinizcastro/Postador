@@ -108,7 +108,7 @@ export function xCreditsEmail(name: string | null | undefined, credits: number, 
       { p: esc(hello(name)) },
       { p: `Recebemos seu pagamento de ${formatBRL(amount)} e colocamos <strong>${formatCredits(credits)}</strong> do X na sua conta. Eles não vencem.` },
       { p: `Cada post no X usa ${X_POST_CREDITS} créditos, ou ${X_LINK_POST_CREDITS} se o texto tiver link.` },
-      { button: { label: "Ver meus créditos", url: `${BASE_URL}/app/creditos-x` } },
+      { button: { label: "Ver meus créditos", url: `${BASE_URL}/app/plano/creditos-x` } },
     ]),
   };
 }

@@ -5,6 +5,10 @@ const nextConfig: NextConfig = {
   output: "standalone",
   // O worker e o Prisma rodam só no servidor.
   serverExternalPackages: ["@prisma/client", "pg", "bullmq", "ioredis"],
+  // Os créditos do X viraram uma aba de Plano. O endereço antigo segue em e-mails e no Mercado Pago.
+  async redirects() {
+    return [{ source: "/app/creditos-x", destination: "/app/plano/creditos-x", permanent: false }];
+  },
   experimental: {
     // Estúdio de IA: fotos de referência enviadas pelo formulário (até 4 fotos de celular).
     // O proxy (src/proxy.ts) também lê o corpo dos pedidos em /app, por isso os dois limites.

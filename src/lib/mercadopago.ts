@@ -132,7 +132,7 @@ export function createXRecharge(externalReference: string, payerEmail: string, c
       external_reference: externalReference,
       payer_email: payerEmail,
       card_token_id: cardToken,
-      back_url: `${BASE_URL}/app/creditos-x`,
+      back_url: `${BASE_URL}/app/plano/creditos-x`,
       status: "authorized",
       auto_recurring: { frequency: 1, frequency_type: "months", transaction_amount: amount, currency_id: "BRL" },
     }),

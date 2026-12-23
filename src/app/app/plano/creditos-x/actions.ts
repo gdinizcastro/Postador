@@ -9,9 +9,9 @@ import { createXCreditsPix } from "@/lib/pix";
 import { requireWorkspace } from "@/lib/session";
 import { can, permissionMessage } from "@/lib/team-shared";
 import { cancelXRecharge, parsePacks, startXRecharge } from "@/lib/x-credits";
-import type { CardResult, CardSubmit } from "../plano/actions";
+import type { CardResult, CardSubmit } from "../actions";
 
-const PATH = "/app/creditos-x";
+const PATH = "/app/plano/creditos-x";
 const fail = (erro: string): never => redirect(withQuery(PATH, { erro }));
 const logMp = (what: string, e: unknown) => console.error(`[x-creditos] falha ao ${what}`, e, e instanceof MercadoPagoError ? JSON.stringify(e.body) : "");
 

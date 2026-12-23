@@ -279,7 +279,7 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, i
       {xTexts.length > 0 && (
         <p className={`-mt-3 rounded-xl p-3 text-sm ${xMissing ? "bg-red-50 text-red-800" : "bg-paper text-black/70"}`}>
           <strong>X: este post usa {formatCredits(xCost)}</strong>{xTexts.some(hasXLink) ? " (tem link no texto)" : ""}. Você tem {formatCredits(xCreditsAvailable)} {xCreditsAvailable === 1 ? "livre" : "livres"}.{" "}
-          {xMissing && <a href="/app/creditos-x" className="font-semibold underline">Comprar créditos</a>}
+          {xMissing && <a href="/app/plano/creditos-x" className="font-semibold underline">Comprar créditos</a>}
         </p>
       )}
 
