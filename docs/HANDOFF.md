@@ -95,7 +95,7 @@ IDs completos no `HANDOFF-PRIVADO.md`. Callbacks seguem o padrão `https://posta
 | **YouTube (Google)** | Projeto Google Cloud "Postador", app OAuth em produção, escopos `youtube.upload` + `youtube.readonly`. Verificação **enviada, em análise** (vídeo v2 não listado; resposta ao e-mail do Google enviada em 18/12). Cota: 100 uploads/dia por projeto. |
 | **Pinterest** | App "Postador.site" na conta Business do Postador, **"Acesso Trial pendente"**. Ao aprovar: adicionar redirect, `PINTEREST_APP_ID/SECRET` no `.env`, testar no Sandbox, gravar vídeo e pedir Standard; depois `PINTEREST_SANDBOX=false` e reconectar contas. |
 | **Bluesky** | Funciona com senha de app (sem chave no `.env`, sem revisão). |
-| **X** | App "Postador Site" (pay-per-use). **Desligado** (`X_ENABLED` off) por custo; código mantido. |
+| **X** | App "Postador Site" (pay-per-use). **Ligado** a partir do PR que virou `ARG X_ENABLED=true` (exige também `X_ENABLED=true` no `.env`). Cobrado à parte do cliente por créditos do X. Callback: `https://postador.site/api/connect/x/callback`. Não usar o app antigo "SocialLoginRevMax". |
 | **LinkedIn** | Não feito (páginas exigem Community Management API com CNPJ). |
 
 Próxima revisão Meta/Google (futura): comentários no painel e Insights completos (`instagram_manage_comments`, `pages_manage_engagement`, `read_insights`, `instagram_manage_insights`, `threads_manage_insights`, `youtube.force-ssl`).
