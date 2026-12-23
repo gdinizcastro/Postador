@@ -214,7 +214,7 @@ export default function Documentacao() {
         <Section id="midias" title="Mídias e armazenamento">
           <ul>
             <li>Formatos aceitos: JPEG, PNG, MP4, MOV e WEBM. Tamanho máximo conforme o plano (veja <a href="#planos">Planos</a>).</li>
-            <li>A mídia fica guardada só até ser publicada. <strong>Depois de publicado em todas as redes, o arquivo é apagado</strong> dos nossos servidores (o post continua nas redes).</li>
+            <li>A mídia fica guardada só até ser publicada. <strong>Depois de publicado em todas as redes, o arquivo é apagado</strong> dos nossos servidores (o post continua nas redes). Fica só uma miniatura pequena (até 320 px) para a lista de Publicações.</li>
             <li>Uploads que nunca viraram post são apagados em 24 horas.</li>
             <li>Mídia de post com erro, sem nova tentativa, é apagada depois de 30 dias.</li>
             <li>Para o Instagram e o TikTok, que buscam o arquivo pela internet, a mídia é entregue por um endereço HTTPS temporário com nome aleatório.</li>

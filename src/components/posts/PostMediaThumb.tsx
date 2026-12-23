@@ -5,8 +5,9 @@ import { IconImage, IconVideo } from "@/components/site/icons";
 
 // Miniatura da foto ou do vídeo de uma publicação (lista de Publicações).
 // Um clique abre a mídia grande; o vídeo toca com controles. Fecha com o X, com Esc ou clicando fora.
-// Sem arquivo (já publicado e apagado, ou expirado), mostra só o ícone do tipo.
-export function PostMediaThumb({ src, kind, alt }: { src: string | null; kind: "IMAGE" | "VIDEO"; alt: string }) {
+// Já publicado (arquivo apagado): mostra a miniatura pequena guardada na hora (still), sem abrir grande.
+// Sem nada guardado (posts antigos), mostra só o ícone do tipo.
+export function PostMediaThumb({ src, kind, alt, still = false }: { src: string | null; kind: "IMAGE" | "VIDEO"; alt: string; still?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [broken, setBroken] = useState(false);
   const close = () => {
@@ -23,6 +24,23 @@ export function PostMediaThumb({ src, kind, alt }: { src: string | null; kind: "
       </div>
     );
 
+  const playBadge = (
+    <span className="absolute inset-0 flex items-center justify-center">
+      <span className="flex size-8 items-center justify-center rounded-full bg-black/60 text-white">
+        <svg viewBox="0 0 24 24" className="ml-0.5 size-4" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+      </span>
+    </span>
+  );
+
+  if (still)
+    return (
+      <div className={box} title="Miniatura guardada na publicação (o arquivo original é apagado depois de publicar)">
+        {/* eslint-disable-next-line @next/next/no-img-element -- miniatura servida por /media */}
+        <img src={src} alt={alt} loading="lazy" className="size-full object-cover" onError={() => setBroken(true)} />
+        {isVideo && playBadge}
+      </div>
+    );
+
   return (
     <>
       <button type="button" onClick={() => ref.current?.showModal()} title={isVideo ? "Ver o vídeo" : "Ver a imagem grande"}
@@ -31,11 +49,7 @@ export function PostMediaThumb({ src, kind, alt }: { src: string | null; kind: "
           <>
             {/* #t=0.1 faz o navegador mostrar o primeiro quadro como capa */}
             <video src={`${src}#t=0.1`} preload="metadata" muted playsInline className="size-full object-cover" onError={() => setBroken(true)} />
-            <span className="absolute inset-0 flex items-center justify-center">
-              <span className="flex size-8 items-center justify-center rounded-full bg-black/60 text-white">
-                <svg viewBox="0 0 24 24" className="ml-0.5 size-4" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
-              </span>
-            </span>
+            {playBadge}
           </>
         ) : (
           // eslint-disable-next-line @next/next/no-img-element -- mídia do post servida por /media

@@ -411,6 +411,8 @@ model Media {
   size        Int
   createdAt   DateTime  @default(now())
   expiredAt   DateTime? // arquivo apagado por prazo (post com erro parado há 30 dias)
+  // Miniatura pequena (JPEG de 320 px) guardada quando o arquivo é apagado, para a lista de Publicações.
+  thumbName   String?
   // Criada com IA: fica guardada na galeria até esta data, mesmo sem post (depois vale a regra normal).
   keepUntil   DateTime?
   posts       Post[]
