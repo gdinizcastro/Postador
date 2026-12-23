@@ -3,7 +3,7 @@ import { Flash } from "@/components/Flash";
 import { listAccounts, pinterestBoards } from "@/lib/companies";
 import { db } from "@/lib/db";
 import { limitsOf } from "@/lib/plans";
-import { enabledProviders } from "@/lib/social/providers";
+import { canConnect, enabledProviders } from "@/lib/social/providers";
 import { requireActiveCompany } from "@/lib/session";
 import { can, permissionMessage } from "@/lib/team-shared";
 import { PLATFORM_LABEL } from "@/lib/format";
@@ -29,7 +29,7 @@ const HINT: Record<ProviderSlug, string> = {
 const card = "lift flex items-center gap-4 rounded-2xl border border-black/10 bg-white p-4 text-left";
 
 export default async function ContasPage({ searchParams }: PageProps<"/app/contas">) {
-  const { workspace, company, role } = await requireActiveCompany();
+  const { user, workspace, company, role } = await requireActiveCompany();
   const manage = can(role, "companies");
   const sp = await searchParams;
   const plan = limitsOf(workspace);
@@ -71,6 +71,15 @@ export default async function ContasPage({ searchParams }: PageProps<"/app/conta
             <span className="flex -space-x-2">
               {p.platforms.map((x) => <PlatformIcon key={x} platform={x} size="lg" className="ring-2 ring-white" />)}
             </span>
+          );
+          if (allowed && !canConnect(p, user.email)) return (
+            <div key={p.slug} className={`${card} border-dashed opacity-70`}>
+              <span className="grayscale">{icons}</span>
+              <span className="min-w-0">
+                <span className="block font-bold">{p.label}</span>
+                <span className="mt-1 block text-sm font-semibold text-black/60">Em breve (em aprovação)</span>
+              </span>
+            </div>
           );
           return allowed ? (
             // Link normal (não prefetch): a rota redireciona para o login da rede.

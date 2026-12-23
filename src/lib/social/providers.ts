@@ -6,8 +6,9 @@ import { tiktokAuthUrl, tiktokCallback } from "./tiktok";
 import { newPkceVerifier, xAuthUrl, xCallback } from "./x";
 import { threadsAuthUrl, threadsCallback } from "./threads";
 import { youtubeAuthUrl, youtubeCallback, youtubeConfigured } from "./youtube";
-import { pinterestAuthUrl, pinterestCallback, pinterestConfigured } from "./pinterest";
+import { pinterestAuthUrl, pinterestCallback, pinterestConfigured, pinterestSandbox } from "./pinterest";
 import type { DiscoveredAccount } from "./types";
+import { isAdminEmail } from "../admin-emails";
 import { X_ENABLED } from "../features";
 import type { Platform } from "@/generated/prisma/enums";
 
@@ -19,6 +20,8 @@ export type Provider = {
   label: string;
   platforms: Platform[];
   configured: () => boolean;
+  // Ainda sem aprovação da rede: só administradores conectam (para testar e gravar a demonstração).
+  pendingApproval?: () => boolean;
   // Devolve a URL de autorização; `verifier` só existe para PKCE (X).
   start: (state: string, verifier?: string) => string;
   needsVerifier?: boolean;
@@ -53,6 +56,8 @@ export const PROVIDERS: Record<ProviderSlug, Provider> = {
   pinterest: {
     slug: "pinterest", label: "Pinterest", platforms: ["PINTEREST"],
     configured: pinterestConfigured,
+    // No acesso Trial os pins só aparecem para quem criou: não serve para clientes.
+    pendingApproval: pinterestSandbox,
     start: (state) => pinterestAuthUrl(state),
     finish: (code) => pinterestCallback(code),
   },
@@ -71,5 +76,8 @@ export const enabledProviders = (): Provider[] => Object.values(PROVIDERS).filte
 
 export const getProvider = (slug: string): Provider | null =>
   Object.hasOwn(PROVIDERS, slug) && isEnabled(PROVIDERS[slug as ProviderSlug]) ? PROVIDERS[slug as ProviderSlug] : null;
+
+// Rede esperando aprovação fica bloqueada para clientes.
+export const canConnect = (p: Provider, email: string | null | undefined) => !p.pendingApproval?.() || isAdminEmail(email);
 
 export { newPkceVerifier };

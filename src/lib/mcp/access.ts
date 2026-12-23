@@ -1,16 +1,13 @@
 // Quem pode usar o servidor MCP: o plano do workspace precisa incluir o MCP (Pro + IA e Agência).
 // Administradores (ADMIN_EMAILS) também podem, com plano ativo, para testar antes de vender.
 import { db } from "../db";
-import { env } from "../env";
+import { isAdminEmail } from "../admin-emails";
 import { PLAN_SELECT, isActivePlan, limitsOf, type PlanState } from "../plans";
 import { can } from "../team-shared";
 import { effectiveRole } from "../session-role";
 
 export const MCP_UPGRADE_MESSAGE =
   "O servidor MCP faz parte dos planos Pro + IA e Agência. Veja os planos em https://postador.site/app/plano.";
-
-const isAdminEmail = (email: string | null | undefined) =>
-  !!email && env.ADMIN_EMAILS.split(",").map((e) => e.trim().toLowerCase()).includes(email.toLowerCase());
 
 export function mcpAllowed(ws: PlanState, email: string | null | undefined) {
   if (limitsOf(ws).mcp) return true;

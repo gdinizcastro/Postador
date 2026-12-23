@@ -8,6 +8,7 @@ import { env } from "@/lib/env";
 import {
   firstLink, pinterestAuthUrl, pinterestCallback, pinterestRefresh, pinterestTitleAndDescription, publishPinterest,
 } from "@/lib/social/pinterest";
+import { canConnect, getProvider } from "@/lib/social/providers";
 import type { ConnectedAccount, MediaFile } from "@/lib/social/types";
 import { mockFetch, restoreFetch } from "./helpers";
 
@@ -128,4 +129,19 @@ test("Pinterest: Sandbox recusa vídeo, sem pasta pede para escolher e erro de T
   env.PINTEREST_SANDBOX = "false";
   mockFetch([[/\/v5\/pins$/, () => new Response(JSON.stringify({ code: 29, message: "You have Trial access." }), { status: 403 })]]);
   await assert.rejects(publishPinterest(acc(), media("image"), "x"), /acesso Trial/);
+});
+
+test("Pinterest: no Sandbox só administrador conecta; com o acesso Standard, todos", () => {
+  const p = getProvider("pinterest")!;
+  const before = env.ADMIN_EMAILS;
+  env.ADMIN_EMAILS = "dona@postador.test";
+  try {
+    assert.equal(canConnect(p, "cliente@x.test"), false);
+    assert.equal(canConnect(p, "Dona@postador.test"), true);
+    env.PINTEREST_SANDBOX = "false";
+    assert.equal(canConnect(p, "cliente@x.test"), true);
+    assert.equal(canConnect(getProvider("tiktok")!, "cliente@x.test"), true);
+  } finally {
+    env.ADMIN_EMAILS = before;
+  }
 });

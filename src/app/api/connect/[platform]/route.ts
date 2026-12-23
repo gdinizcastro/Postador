@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 import { withQuery } from "@/lib/action-result";
 import { limitsOf } from "@/lib/plans";
 import { createOAuthState } from "@/lib/oauth-state";
-import { getProvider, newPkceVerifier } from "@/lib/social/providers";
+import { canConnect, getProvider, newPkceVerifier } from "@/lib/social/providers";
 import { findVisibleCompany, getActiveCompany, requirePermission } from "@/lib/session";
 
 // Inicia a conexão de uma rede na empresa ativa: /api/connect/meta | tiktok | x
@@ -22,6 +22,8 @@ export async function GET(req: NextRequest, route: RouteContext<"/api/connect/[p
   const plan = limitsOf(workspace);
   if (!provider.platforms.some((p) => plan.platforms.includes(p)))
     redirect(withQuery("/app/contas", { erro: `${provider.label} não está disponível no plano ${plan.label}.` }));
+  if (!canConnect(provider, ctx.user.email))
+    redirect(withQuery("/app/contas", { erro: `${provider.label} ainda está em aprovação pela rede. Em breve estará disponível.` }));
   if (!provider.configured())
     redirect(withQuery("/app/contas", { erro: `${provider.label} ainda não foi configurado no servidor (faltam as chaves do app no .env).` }));
 
