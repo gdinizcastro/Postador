@@ -3,6 +3,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
+import { adminEmails, isAdminEmail } from "./admin-emails";
 import { auth } from "./auth";
 import { db } from "./db";
 import { env } from "./env";
@@ -15,10 +16,7 @@ import type { Plan, PlanTier } from "@/generated/prisma/enums";
 
 export class AdminError extends Error {}
 
-export const adminEmails = () =>
-  env.ADMIN_EMAILS.split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
-export const isAdminEmail = (email: string | null | undefined) =>
-  !!email && adminEmails().includes(email.toLowerCase());
+export { adminEmails, isAdminEmail };
 
 // Cookie do painel: código do app autenticador confirmado neste navegador (assinado, expira em 12 h).
 export const STEP_UP_HOURS = 12;

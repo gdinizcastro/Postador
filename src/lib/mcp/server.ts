@@ -218,7 +218,7 @@ export function buildMcpServer(ctx: McpContext) {
     const { limits } = await workspacePlan(ws);
     const empresa = encodeURIComponent(company.id);
     const redes = enabledProviders()
-      .filter((p) => p.platforms.some((pl) => limits.platforms.includes(pl) && !MCP_EXCLUDED_PLATFORMS.includes(pl)) && p.configured())
+      .filter((p) => p.platforms.some((pl) => limits.platforms.includes(pl) && !MCP_EXCLUDED_PLATFORMS.includes(pl)) && p.configured() && !p.pendingApproval?.())
       .map((p) => ({ rede: p.label, link: `${BASE_URL}/api/connect/${p.slug}?empresa=${empresa}` }));
     return {
       empresa: company.name,
