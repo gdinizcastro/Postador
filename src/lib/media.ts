@@ -7,6 +7,7 @@ import { pipeline } from "node:stream/promises";
 import { db } from "./db";
 import { env } from "./env";
 import { LimitError } from "./limits";
+import { makeThumb } from "./media-thumb";
 import { removeFile, storeFile } from "./storage";
 
 // Formatos aceitos. O Instagram só publica foto em JPEG; PNG serve para Facebook, Threads, Bluesky, X e TikTok.
@@ -68,6 +69,7 @@ export async function saveUpload(opts: {
 // Apaga o arquivo quando nenhuma publicação ainda pendente precisa dele.
 // Posts concluídos (DONE) não precisam mais; agendados ou com erro (para tentar de novo) precisam.
 // Sem nenhum post apontando para a mídia (ex.: post cancelado), apaga também o registro.
+// Com post publicado, guarda antes uma miniatura pequena para a lista de Publicações.
 export async function releaseMedia(mediaId: string) {
   const media = await db.media.findUnique({ where: { id: mediaId } });
   if (!media) return;
@@ -76,8 +78,15 @@ export async function releaseMedia(mediaId: string) {
     db.post.count({ where: { mediaId } }),
   ]);
   if (pending > 0) return;
+  if (total > 0 && !media.thumbName && !media.expiredAt) {
+    const thumbName = await makeThumb(media);
+    if (thumbName) await db.media.update({ where: { id: mediaId }, data: { thumbName } });
+  }
   await removeFile(media.fileName);
-  if (total === 0) await db.media.delete({ where: { id: mediaId } });
+  if (total === 0) {
+    if (media.thumbName) await removeFile(media.thumbName).catch(() => {});
+    await db.media.delete({ where: { id: mediaId } });
+  }
 }
 
 // Prazos de limpeza: upload que nunca virou post (24 h) e mídia de post com erro parado (30 dias).
@@ -108,11 +117,12 @@ export async function cleanupMedia(now = new Date()) {
         every: { status: { in: ["DONE", "FAILED", "PARTIAL"] }, updatedAt: { lt: cutoff } },
       },
     },
-    select: { id: true, fileName: true },
+    select: { id: true, fileName: true, kind: true, thumbName: true },
   });
   for (const m of stale) {
+    const thumbName = m.thumbName ?? await makeThumb(m);
     await removeFile(m.fileName);
-    await db.media.update({ where: { id: m.id }, data: { expiredAt: now } });
+    await db.media.update({ where: { id: m.id }, data: { expiredAt: now, thumbName } });
   }
   return orphans.length + stale.length;
 }

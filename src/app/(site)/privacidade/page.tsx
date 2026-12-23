@@ -51,7 +51,7 @@ export default function Privacidade() {
       <h2>4. Como os dados das redes sociais são tratados</h2>
       <ul>
         <li>Os tokens de acesso das redes ficam guardados <strong>criptografados</strong> (AES-256) no nosso servidor e só são usados para publicar o que você agendou.</li>
-        <li>Fotos e vídeos são guardados só até serem publicados e <strong>apagados do nosso servidor depois da publicação</strong> em todas as redes escolhidas. Enquanto aguardam, ficam num endereço com nome aleatório, necessário para que Instagram, Threads, Pinterest e TikTok baixem a mídia.</li>
+        <li>Fotos e vídeos são guardados só até serem publicados e <strong>apagados do nosso servidor depois da publicação</strong> em todas as redes escolhidas. Para o seu histórico em Publicações, guardamos só uma miniatura pequena (imagem de até 320 pixels da foto ou do primeiro quadro do vídeo), apagada junto com a conta. Enquanto aguardam, ficam num endereço com nome aleatório, necessário para que Instagram, Threads, Pinterest e TikTok baixem a mídia.</li>
         <li>O uso de dados recebidos das APIs das redes ({networksText()}) segue também os termos e políticas dessas plataformas.</li>
         <li>
           <strong>YouTube e Google:</strong> veja a seção 5 abaixo, que explica em detalhe como tratamos os dados recebidos das APIs do Google.
@@ -94,7 +94,7 @@ export default function Privacidade() {
         </li>
         <li>
           <strong>Por quanto tempo guardamos:</strong> o identificador, o nome do canal e os tokens ficam guardados enquanto o canal estiver conectado.
-          Os vídeos são apagados dos nossos servidores logo depois de enviados ao YouTube. O histórico das publicações no YouTube (situação e link do vídeo)
+          Os vídeos são apagados dos nossos servidores logo depois de enviados ao YouTube (fica só uma miniatura pequena do primeiro quadro, no seu histórico). O histórico das publicações no YouTube (situação e link do vídeo)
           fica enquanto o canal estiver conectado. Quando você desconecta o canal, exclui sua conta ou pede a exclusão dos seus dados, apagamos todos os
           dados recebidos do YouTube o quanto antes e <strong>em no máximo 7 dias corridos</strong>.
         </li>

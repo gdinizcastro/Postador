@@ -161,8 +161,11 @@ export async function deleteUser(adminId: string, userId: string) {
       await cancelPreapproval(ws.subscription.externalId).catch((e) => console.error("[admin] falha ao cancelar assinatura", e));
     const posts = await db.post.findMany({ where: { company: { workspaceId: ws.id }, status: { in: ["SCHEDULED", "PUBLISHING"] } }, select: { id: true } });
     for (const p of posts) await removePostJob(p.id).catch(() => {});
-    const media = await db.media.findMany({ where: { workspaceId: ws.id, expiredAt: null }, select: { fileName: true } });
-    for (const f of media) await removeFile(f.fileName).catch(() => {});
+    const media = await db.media.findMany({ where: { workspaceId: ws.id }, select: { fileName: true, thumbName: true, expiredAt: true } });
+    for (const f of media) {
+      if (!f.expiredAt) await removeFile(f.fileName).catch(() => {});
+      if (f.thumbName) await removeFile(f.thumbName).catch(() => {});
+    }
     await db.$transaction([
       db.post.deleteMany({ where: { company: { workspaceId: ws.id } } }),
       db.workspace.delete({ where: { id: ws.id } }),
