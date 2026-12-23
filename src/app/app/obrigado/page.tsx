@@ -34,7 +34,7 @@ export default async function ObrigadoPage({ searchParams }: PageProps<"/app/obr
   const confirmed = plan === "PRO" && (paidByPix ? !!pixUntil && pixUntil > new Date() : sub?.status === "AUTHORIZED");
   // Pix: o último pagamento aprovado diz o plano e o período; cartão: a assinatura.
   const lastPix = paidByPix
-    ? await db.pixPayment.findFirst({ where: { workspaceId: ws.id, status: "APPROVED" }, orderBy: { paidAt: "desc" } })
+    ? await db.pixPayment.findFirst({ where: { workspaceId: ws.id, status: "APPROVED", xCredits: 0 }, orderBy: { paidAt: "desc" } })
     : null;
   const tier = paidByPix ? (lastPix?.tier ?? ws.tier) : (sub?.tier ?? ws.tier);
   const cycle = paidByPix ? (lastPix?.months === 12 ? "YEARLY" : "MONTHLY") : (sub?.cycle ?? "MONTHLY");

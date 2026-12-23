@@ -50,6 +50,7 @@ test("não deixa mexer em empresa de outro workspace", async () => {
 });
 
 test("conecta contas com tokens criptografados e atualiza ao reconectar", async () => {
+  await db.workspace.update({ where: { id: pro }, data: { xCredits: 10 } }); // o X só conecta com créditos
   const c = await createCompany(pro, "Loja");
   const found = [
     { platform: "FACEBOOK" as const, externalId: "p1", name: "Loja", accessToken: "tok-fb-1" },
@@ -88,9 +89,13 @@ test("desconectar e excluir respeitam o workspace", async () => {
   assert.equal(await db.socialAccount.count({ where: { companyId: mine.id } }), 0);
 });
 
-test("teste grátis não salva X ao conectar (API paga por uso)", async () => {
+test("X: sem créditos não salva a conta; com créditos salva, também no teste grátis", async () => {
   const [c] = await listCompanies(trial);
   const r = await connectDiscoveredAccounts(trial, c.id, [{ platform: "X", externalId: "x9", name: "@x", accessToken: "a" }]);
   assert.equal(r.accepted.length, 0);
   assert.equal(r.skipped.length, 1);
+  await db.workspace.update({ where: { id: trial }, data: { xCredits: 10 } });
+  const ok = await connectDiscoveredAccounts(trial, c.id, [{ platform: "X", externalId: "x9", name: "@x", accessToken: "a" }]);
+  assert.equal(ok.accepted.length, 1);
+  await db.workspace.update({ where: { id: trial }, data: { xCredits: 0 } });
 });

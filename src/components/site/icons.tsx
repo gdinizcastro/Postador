@@ -89,6 +89,9 @@ export const IconPlug = ({ className = "size-6" }: P) => (
 export const IconChevronDown = ({ className = "size-4" }: P) => (
   <svg viewBox="0 0 24 24" strokeWidth={2.4} className={className} {...base}><path d="M6 9l6 6 6-6" /></svg>
 );
+export const IconBolt = ({ className = "size-5" }: P) => (
+  <svg viewBox="0 0 24 24" strokeWidth={2} className={className} {...base}><path d="M13 2 4 14h7l-1 8 9-12h-7z" /></svg>
+);
 export const IconArrowRight = ({ className = "size-4" }: P) => (
   <svg viewBox="0 0 24 24" strokeWidth={2.4} className={className} {...base}><path d="M5 12h14M13 6l6 6-6 6" /></svg>
 );

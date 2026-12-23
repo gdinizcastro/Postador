@@ -180,6 +180,10 @@ model Workspace {
   // promoMonthsLeft = meses com desconto que ainda podem ser usados (no cartão ou no Pix).
   promoCode       String?
   promoMonthsLeft Int     @default(0)
+  // Créditos do X (src/lib/x-credits.ts): saldo atual. Cada mudança tem uma linha em XCreditEntry.
+  xCredits     Int           @default(0)
+  xCreditEntries      XCreditEntry[]
+  xCreditSubscription XCreditSubscription?
   pixPayments  PixPayment[]
   aiCreations  AiCreation[]
   createdAt    DateTime      @default(now())
@@ -286,6 +290,7 @@ model PixPayment {
   months       Int       @default(1)
   tier         PlanTier  @default(PRO)
   promo        Boolean   @default(false) // cobrança com o desconto da oferta (gasta 1 mês da oferta ao ser paga)
+  xCredits     Int       @default(0) // maior que 0 = compra de créditos do X (não mexe no plano)
   qrCode       String // código "copia e cola"
   qrCodeBase64 String // imagem do QR Code (PNG em base64)
   ticketUrl    String?
@@ -297,6 +302,47 @@ model PixPayment {
 
   @@index([workspaceId, status])
   @@index([status, expiresAt])
+}
+
+// Extrato dos créditos do X. delta > 0 = entrou; delta < 0 = saiu.
+enum XCreditKind {
+  PURCHASE // pacote avulso (Pix)
+  RECHARGE // recarga mensal (cartão)
+  ADMIN // colocado ou tirado no painel de administração
+  POST // publicação no X
+}
+
+model XCreditEntry {
+  id          String      @id @default(cuid())
+  workspaceId String
+  workspace   Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  kind        XCreditKind
+  delta       Int
+  // Valor pago em centavos (compras e recargas).
+  amountCents Int         @default(0)
+  note        String?
+  // Evita lançar duas vezes a mesma coisa: "pix:<id>", "mp:<id da cobrança>" ou "post:<id do destino>".
+  ref         String?     @unique
+  createdAt   DateTime    @default(now())
+
+  @@index([workspaceId, createdAt])
+  @@index([kind, createdAt])
+}
+
+// Recarga mensal de créditos do X no cartão: assinatura do Mercado Pago separada da do plano.
+model XCreditSubscription {
+  id               String             @id @default(cuid())
+  workspaceId      String             @unique
+  workspace        Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  externalId       String             @unique // id do preapproval no Mercado Pago
+  status           SubscriptionStatus @default(PENDING)
+  credits          Int // créditos que entram a cada cobrança paga
+  amountCents      Int
+  currentPeriodEnd DateTime? // próxima cobrança
+  cardBrand        String?
+  cardLastFour     String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
 }
 
 // ---------- Domínio: empresas, contas de rede e publicações ----------

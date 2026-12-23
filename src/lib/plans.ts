@@ -84,9 +84,9 @@ export const TIERS: Record<PlanTier, PlanLimits> = { PRO, PRO_AI, AGENCY };
 export const TIER_ORDER: PlanTier[] = AGENCY_ENABLED ? ["PRO", "PRO_AI", "AGENCY"] : ["PRO", "PRO_AI"];
 export const isTierForSale = (t: PlanTier) => TIER_ORDER.includes(t);
 
-// Testes grátis: tudo do plano, mas com menos IA (custo por uso) e sem o X (API paga por uso).
+// Testes grátis: tudo do plano, mas com menos IA (custo por uso) . O X usa créditos comprados à parte (x-credits.ts).
 const trialOf = (p: PlanLimits, ai: Partial<PlanLimits>): PlanLimits => ({
-  ...p, ...ai, label: `Teste grátis do ${p.label}`, upgradeBanner: true, platforms: p.platforms.filter((x) => x !== "X"),
+  ...p, ...ai, label: `Teste grátis do ${p.label}`, upgradeBanner: true,
 });
 export const TRIALS: Record<PlanTier, PlanLimits> = {
   PRO: trialOf(PRO, { aiImagesPerMonth: 3 }),

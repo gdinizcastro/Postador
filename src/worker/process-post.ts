@@ -8,6 +8,7 @@ import { isAuthError, markNeedsReconnect, reconnectMessage } from "../lib/social
 import { prepareInstagramImage } from "../lib/social/instagram-image";
 import type { PublishOptions } from "../lib/social/types";
 import { isActivePlan } from "../lib/plans";
+import { chargeXPost, undoXPost, XCreditError } from "../lib/x-credits";
 import { APPROVAL_HELD_MESSAGE, isWaitingApproval, notifyHeld } from "../lib/approvals";
 
 export const HELD_MESSAGE = "Não publicado: o teste grátis ou a assinatura terminou. Assine o Pro e clique em Tentar de novo.";
@@ -39,7 +40,7 @@ export async function processPost(postId: string, opts: { lastAttempt: boolean }
   // Conta desativada no painel de administração (todos os donos bloqueados): também fica retido.
   const ws = await db.workspace.findFirst({
     where: { companies: { some: { id: post.companyId } } },
-    select: { plan: true, memberships: { where: { role: "OWNER" }, select: { user: { select: { banned: true } } } } },
+    select: { id: true, plan: true, memberships: { where: { role: "OWNER" }, select: { user: { select: { banned: true } } } } },
   });
   const disabled = !!ws && ws.memberships.length > 0 && ws.memberships.every((m) => m.user.banned);
   if (ws && (disabled || !isActivePlan(ws.plan))) {
@@ -64,14 +65,18 @@ export async function processPost(postId: string, opts: { lastAttempt: boolean }
   const media = mediaFile(post.media, await localCopy(post.media.fileName));
   try {
   await Promise.all(pending.map(async (t) => {
+    const isX = t.socialAccount.platform === "X";
     try {
       const acc = await loadAccount(t.socialAccount);
       // Instagram: foto ajustada para a proporção aceita (e convertida para JPEG) numa cópia temporária.
       const opts = (t.options ?? {}) as PublishOptions;
       const ig = acc.platform === "INSTAGRAM" ? await prepareInstagramImage(media, { story: opts.format === "STORY" }) : null;
+      const text = t.captionOverride ?? post.caption;
       let r;
       try {
-        r = await publishTo(acc, ig?.media ?? media, t.captionOverride ?? post.caption, opts);
+        // X: usa os créditos comprados (devolvidos abaixo se o X recusar o post).
+        if (isX && ws) await chargeXPost(ws.id, t.id, text);
+        r = await publishTo(acc, ig?.media ?? media, text, opts);
       } finally {
         await ig?.cleanup();
       }
@@ -80,6 +85,7 @@ export async function processPost(postId: string, opts: { lastAttempt: boolean }
         publishedAt: new Date(), attempts: { increment: 1 } } });
     } catch (e) {
       const message = (e as Error).message ?? "";
+      if (isX) await undoXPost(t.id);
       // Token recusado pela rede: tentar de novo não adianta; a pessoa precisa reconectar a conta.
       if (isAuthError(message)) {
         await markNeedsReconnect(t.socialAccountId);
@@ -89,7 +95,7 @@ export async function processPost(postId: string, opts: { lastAttempt: boolean }
         return;
       }
       await db.postTarget.update({ where: { id: t.id }, data: {
-        status: opts.lastAttempt || isPermanentError(message) ? "FAILED" : "PENDING",
+        status: opts.lastAttempt || e instanceof XCreditError || isPermanentError(message) ? "FAILED" : "PENDING",
         error: message || "Erro desconhecido", attempts: { increment: 1 } } });
     }
   }));

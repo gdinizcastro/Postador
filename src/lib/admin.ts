@@ -8,7 +8,9 @@ import { auth } from "./auth";
 import { db } from "./db";
 import { env } from "./env";
 import { cancelPreapproval } from "./mercadopago";
-import { applyPreapproval } from "./billing";
+import { addXCredits, cancelXRecharge, removeXCredits, XCreditError } from "./x-credits";
+import { formatCredits } from "./x-credits-shared";
+import { applyPreapproval, BillingError } from "./billing";
 import { publishQueue, removePostJob } from "./queue";
 import { removeFile } from "./storage";
 import { TIERS, trialEnd } from "./plans";
@@ -80,6 +82,8 @@ export async function getUserDetail(userId: string) {
             include: {
               subscription: true,
               companies: { include: { _count: { select: { accounts: true, posts: true } } } },
+              xCreditSubscription: true,
+              xCreditEntries: { orderBy: { createdAt: "desc" }, take: 10 },
               pixPayments: { orderBy: { createdAt: "desc" }, take: 5 },
             },
           },
@@ -144,13 +148,37 @@ export async function setWorkspacePlan(adminId: string, workspaceId: string, pla
   await logAdmin(adminId, "mudar plano", workspaceId, `${ws.plan} → ${plan}${plan === "PRO" ? ` (${TIERS[tier].label})` : ""}${until ? ` até ${until.toISOString().slice(0, 10)}` : ""}`);
 }
 
+// Créditos do X colocados (positivo) ou tirados (negativo) à mão.
+export async function adjustXCredits(adminId: string, workspaceId: string, credits: number, note = "") {
+  if (!Number.isInteger(credits) || credits === 0 || Math.abs(credits) > 1_000_000) throw new AdminError("Informe uma quantidade de créditos válida.");
+  const reason = note.trim().slice(0, 200) || undefined;
+  if (credits > 0) await addXCredits(workspaceId, { kind: "ADMIN", credits, note: reason });
+  else {
+    try {
+      await removeXCredits(workspaceId, -credits, reason);
+    } catch (e) {
+      throw e instanceof XCreditError ? new AdminError(e.message) : e;
+    }
+  }
+  await logAdmin(adminId, credits > 0 ? "adicionar créditos do X" : "remover créditos do X", workspaceId, `${formatCredits(Math.abs(credits))}${reason ? ` (${reason})` : ""}`);
+}
+
+export async function adminCancelXRecharge(adminId: string, workspaceId: string) {
+  try {
+    await cancelXRecharge(workspaceId);
+  } catch (e) {
+    throw e instanceof BillingError ? new AdminError(e.message) : e;
+  }
+  await logAdmin(adminId, "cancelar recarga do X", workspaceId);
+}
+
 // Apaga o usuário e tudo dos workspaces em que ele é o único dono: empresas, contas, posts,
 // mídias (também no servidor de arquivos) e a assinatura no Mercado Pago. Não tem volta.
 export async function deleteUser(adminId: string, userId: string) {
   if (userId === adminId) throw new AdminError("Você não pode apagar a própria conta.");
   const user = await db.user.findUnique({
     where: { id: userId },
-    include: { memberships: { include: { workspace: { include: { memberships: true, subscription: true } } } } },
+    include: { memberships: { include: { workspace: { include: { memberships: true, subscription: true, xCreditSubscription: true } } } } },
   });
   if (!user) throw new AdminError("Usuário não encontrado.");
   for (const m of user.memberships) {
@@ -159,6 +187,8 @@ export async function deleteUser(adminId: string, userId: string) {
     if (otherOwners.length > 0) continue; // workspace compartilhado: só sai o vínculo
     if (ws.subscription && ws.subscription.status !== "CANCELLED")
       await cancelPreapproval(ws.subscription.externalId).catch((e) => console.error("[admin] falha ao cancelar assinatura", e));
+    if (ws.xCreditSubscription && ws.xCreditSubscription.status !== "CANCELLED")
+      await cancelPreapproval(ws.xCreditSubscription.externalId).catch((e) => console.error("[admin] falha ao cancelar a recarga do X", e));
     const posts = await db.post.findMany({ where: { company: { workspaceId: ws.id }, status: { in: ["SCHEDULED", "PUBLISHING"] } }, select: { id: true } });
     for (const p of posts) await removePostJob(p.id).catch(() => {});
     const media = await db.media.findMany({ where: { workspaceId: ws.id }, select: { fileName: true, thumbName: true, expiredAt: true } });

@@ -8,6 +8,7 @@ import { enqueuePost, removePostJob } from "./queue";
 import type { MetaFormat, PublishOptions } from "./social/types";
 import { allowedFormats } from "./social/formats";
 import { ACTIVE_PLATFORMS } from "./features";
+import { assertXCredits } from "./x-credits";
 import { BLUESKY_MAX_CHARS, graphemeLength } from "./social/bluesky";
 import { THREADS_MAX_CHARS } from "./social/threads";
 import { PINTEREST_DESCRIPTION_MAX, pinterestSandbox } from "./social/pinterest";
@@ -82,6 +83,7 @@ export async function createPost(workspaceId: string, input: CreatePostInput) {
     if (a.platform === "TIKTOK" && media.kind === "IMAGE" && media.mime !== "image/jpeg")
       throw new PostError("O TikTok só aceita fotos em JPEG.");
   }
+  await assertXCredits(workspaceId, accounts.filter((a) => a.platform === "X").map((a) => input.captionOverrides?.[a.id]?.trim() || caption));
   // A tela obriga a escolher a privacidade do TikTok; sem ela (ex.: chamadas internas), o publicador usa SELF_ONLY.
   if (input.options?.tiktok?.brandedContent && (input.options.tiktokPrivacy ?? "SELF_ONLY") === "SELF_ONLY"
     && accounts.some((a) => a.platform === "TIKTOK"))
@@ -152,6 +154,7 @@ export async function updatePostCaption(workspaceId: string, postId: string, raw
   if (!post) throw new PostError("Publicação não encontrada.");
   if (post.status !== "SCHEDULED") throw new PostError("Só dá para editar publicações que ainda não saíram.");
   for (const t of post.targets) if (!t.captionOverride) assertCaptionFits(t.socialAccount, caption);
+  await assertXCredits(workspaceId, post.targets.filter((t) => t.socialAccount.platform === "X").map((t) => t.captionOverride ?? caption), post.id);
   // Só troca se continuar agendada (o worker pode ter começado a publicar neste meio-tempo).
   const { count } = await db.post.updateMany({ where: { id: post.id, status: "SCHEDULED" }, data: { caption } });
   if (!count) throw new PostError("Esta publicação começou a ser enviada; não dá mais para editar.");

@@ -7,6 +7,7 @@ import { suggestedTimeForDay } from "@/lib/calendar";
 import { db } from "@/lib/db";
 import { aiConfigured, aiUsageThisMonth } from "@/lib/ai-captions";
 import { ACTIVE_PLATFORMS } from "@/lib/features";
+import { xCreditBalance } from "@/lib/x-credits";
 import { limitsOf } from "@/lib/plans";
 import { companyWhere, getActiveCompany, requirePermission } from "@/lib/session";
 
@@ -40,6 +41,7 @@ export default async function NovaPublicacaoPage({ searchParams }: PageProps<"/a
     orderBy: { name: "asc" },
     include: { accounts: { where: { platform: { in: ACTIVE_PLATFORMS } }, select: { id: true, platform: true, name: true, subtitle: true }, orderBy: { platform: "asc" } } },
   });
+  const hasX = companies.some((c) => c.accounts.some((a) => a.platform === "X"));
   const aiUsage = await aiUsageThisMonth(workspace.id);
   return (
     <div className="max-w-6xl">
@@ -64,6 +66,7 @@ export default async function NovaPublicacaoPage({ searchParams }: PageProps<"/a
             reopen: !!canvaDraft?.resultMediaId,
           } : undefined}
           initialScheduledAt={initialScheduledAt}
+          xCreditsAvailable={hasX ? (await xCreditBalance(workspace.id)).available : 0}
           maxUploadMB={limitsOf(workspace).maxUploadMB}
           ai={{ enabled: aiConfigured(), used: aiUsage.used, limit: aiUsage.limit, plan: aiUsage.plan }}
         />

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Flash } from "@/components/Flash";
 import { AdminError, getUserDetail, isAdminEmail } from "@/lib/admin";
 import { requireAdmin } from "@/lib/admin-session";
+import { XCreditsBox } from "@/components/admin/XCreditsBox";
 import { formatDateTime } from "@/lib/format";
 import { limitsOf } from "@/lib/plans";
 import { cancelSubscriptionAction, deleteUserAction, impersonateAction, sendResetLinkAction, setActiveAction, setPlanAction } from "../../actions";
@@ -107,8 +108,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                 <button className="text-sm font-semibold text-red-700 hover:underline">Cancelar assinatura no Mercado Pago</button>
               </form>
             )}
+            <XCreditsBox userId={u.id} ws={ws} />
             {ws.pixPayments.length > 0 && (
-              <p className="mt-3 text-xs text-black/50">Pix: {ws.pixPayments.map((p) => `${day(p.createdAt)} ${p.status.toLowerCase()}`).join(" · ")}</p>
+              <p className="mt-3 text-xs text-black/50">Pix: {ws.pixPayments.map((p) => `${day(p.createdAt)} ${p.status.toLowerCase()}${p.xCredits ? " (créditos do X)" : ""}`).join(" · ")}</p>
             )}
           </div>
         ))}

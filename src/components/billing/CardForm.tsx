@@ -25,7 +25,7 @@ export function CardForm({
   submitLabel: string;
   action: (d: CardSubmit) => Promise<CardResult>;
   successUrl: string;
-  extra?: Pick<CardSubmit, "plano" | "ciclo">; // plano escolhido no checkout
+  extra?: Pick<CardSubmit, "plano" | "ciclo" | "pacotes">; // o que foi escolhido no checkout
 }) {
   const router = useRouter();
   const [ready, setReady] = useState(false);

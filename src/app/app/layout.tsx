@@ -5,6 +5,7 @@ import { Logo } from "@/components/Logo";
 import { SignOutButton } from "@/components/SignOutButton";
 import { UpgradeBanner } from "@/components/UpgradeBanner";
 import { IconPlane } from "@/components/site/icons";
+import { X_ENABLED } from "@/lib/features";
 import { limitsOf } from "@/lib/plans";
 import { WorkspaceSwitcher } from "@/components/WorkspaceSwitcher";
 import { db } from "@/lib/db";
@@ -18,7 +19,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { user, workspace, role, workspaces } = ctx;
   const plan = limitsOf(workspace);
   // Conectar IA (MCP) só para dono/admin: ele mexe em todas as empresas.
-  const hide = can(role, "companies") ? [] : ["/app/mcp"];
+  const hide = [...(can(role, "companies") ? [] : ["/app/mcp"]), ...(X_ENABLED ? [] : ["/app/creditos-x"])];
   const [companies, active, open, impersonator] = await Promise.all([
     db.company.findMany({ where: companyWhere(ctx), orderBy: { createdAt: "asc" }, select: { id: true, name: true } }),
     getActiveCompany(ctx),

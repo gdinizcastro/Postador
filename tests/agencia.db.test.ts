@@ -26,7 +26,7 @@ test("Agência: grade de 14/12 e preço anual = 10 mensalidades", () => {
   assert.equal(TIERS.PRO_AI.maxTeamMembers, 1);
   assert.equal(TIERS.PRO_AI.approvals, false);
   assert.equal(TRIALS.AGENCY.aiVideosPerMonth, 2);
-  assert.ok(!TRIALS.AGENCY.platforms.includes("X"));
+  assert.ok(TRIALS.AGENCY.platforms.includes("X"), "o X é pago com créditos, também no teste");
 });
 
 test("Agência: escolha pela URL e ordem das telas", () => {

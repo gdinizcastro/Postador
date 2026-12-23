@@ -7,6 +7,7 @@ import { FEATURES, featureHref } from "@/components/site/features/catalog";
 import { PlatformGlyph } from "@/components/PlatformIcon";
 import { BRAND_LINKS } from "@/lib/brand-links";
 import { PLATFORM_LABEL } from "@/lib/format";
+import { X_ENABLED } from "@/lib/features";
 import { TRIAL_DAYS } from "@/lib/plans";
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
@@ -43,6 +44,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
           </nav>
           <nav className="flex flex-wrap gap-5">
             <Link href="/precos" className="hover:text-white">Planos</Link>
+            {X_ENABLED && <Link href="/entenda-cobranca-x" className="hover:text-white">Cobrança do X</Link>}
             <Link href="/termos" className="hover:text-white">Termos de Serviço</Link>
             <Link href="/privacidade" className="hover:text-white">Privacidade</Link>
             <Link href="/exclusao-de-dados" className="hover:text-white">Exclusão de dados</Link>

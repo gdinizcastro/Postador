@@ -6,6 +6,7 @@ import type { MetaFormat } from "@/lib/social/types";
 
 import { useEffect, useState } from "react";
 import { createPostAction } from "@/app/app/publicacoes/actions";
+import { formatCredits, hasXLink, xPostCredits } from "@/lib/x-credits-shared";
 import type { Platform } from "@/generated/prisma/enums";
 import { PLATFORM_LABEL } from "@/lib/format";
 import { PlatformIcon } from "@/components/PlatformIcon";
@@ -22,9 +23,10 @@ type Company = { id: string; name: string; accounts: { id: string; platform: Pla
 const input = "w-full rounded-lg border border-black/15 px-3 py-2 outline-none focus:border-brand";
 const ACCEPT = "image/jpeg,image/png,video/mp4,video/quicktime,video/webm";
 
-export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, initialCaption, initialMedia, maxUploadMB, ai, canva }: {
+export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, initialCaption, initialMedia, maxUploadMB, ai, canva, xCreditsAvailable }: {
   companies: Company[]; initialCompanyId?: string; initialScheduledAt?: string; initialCaption?: string; maxUploadMB: number; ai: AiInfo;
   initialMedia?: { url: string; mime: string; name: string }; // criação do estúdio de IA ou imagem que voltou do Canva
+  xCreditsAvailable: number; // créditos do X livres (fora os reservados para posts agendados)
   canva?: CanvaInfo; // sem isto (Canva não configurado no servidor), o botão não aparece
 }) {
   const [companyId, setCompanyId] = useState(companies.find((c) => c.id === initialCompanyId)?.id ?? companies[0].id);
@@ -132,6 +134,11 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, i
   const isVideo = !!file?.type.startsWith("video/");
   const tiktokBlock = hasTikTok ? tiktokBlockReason(tiktok, tiktokInfos, tiktokAccounts, isVideo ? videoSec : null) : null;
 
+  // X: cada post usa créditos (mais, se o texto tiver link). Mostra o custo antes de publicar.
+  const xTexts = chosen.filter((a) => a.platform === "X").map((a) => overrides[a.id]?.trim() || caption);
+  const xCost = xTexts.reduce((sum, t) => sum + xPostCredits(t), 0);
+  const xMissing = xCost > xCreditsAvailable;
+
   const chosenPlatforms = [...new Set(chosen.map((a) => a.platform))];
   // Formato no Facebook e no Instagram (feed, Reels ou Story), conforme foto ou vídeo.
   const metaPlatforms = (["FACEBOOK", "INSTAGRAM"] as const).filter((p) => chosenPlatforms.includes(p));
@@ -178,6 +185,7 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, i
     if (file.size > maxUploadMB * 1024 * 1024) return setError(`O arquivo passa do limite do seu plano (${maxUploadMB} MB).`);
     if (chosen.length === 0) return setError("Escolha pelo menos uma conta.");
     if (tiktokBlock) return setError(tiktokBlock);
+    if (xMissing) return setError("Créditos do X insuficientes. Compre mais ou desmarque o X.");
 
     try {
       setBusy("Enviando arquivo…");
@@ -267,6 +275,13 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, i
           {[...caption].length} caracteres{limit ? ` (o ${PLATFORM_LABEL[limit.p]} aceita até ${limit.n})` : ""}
         </span>
       </label>
+
+      {xTexts.length > 0 && (
+        <p className={`-mt-3 rounded-xl p-3 text-sm ${xMissing ? "bg-red-50 text-red-800" : "bg-paper text-black/70"}`}>
+          <strong>X: este post usa {formatCredits(xCost)}</strong>{xTexts.some(hasXLink) ? " (tem link no texto)" : ""}. Você tem {formatCredits(xCreditsAvailable)} {xCreditsAvailable === 1 ? "livre" : "livres"}.{" "}
+          {xMissing && <a href="/app/creditos-x" className="font-semibold underline">Comprar créditos</a>}
+        </p>
+      )}
 
       <CaptionAssistant ai={ai} caption={caption} platforms={chosenPlatforms} onResult={applyAi} onAddHashtags={addHashtags} />
 

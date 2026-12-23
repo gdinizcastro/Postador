@@ -3,7 +3,7 @@
 import { db } from "./db";
 import { approvalTemplate, sendWhatsAppTemplate, whatsappConfigured } from "./whatsapp";
 import { sendEmail, setContactList, type Email } from "./email/brevo";
-import { approvalDecisionEmail, approvalHeldEmail, approvalRequestEmail, type ApprovalEmailKind, pixPaidEmail, pixRenewalEmail, proActivatedEmail, proEndedEmail, subscriptionCancelledEmail, teamInviteEmail, trialEndedEmail, trialEndingEmail, welcomeEmail } from "./email/templates";
+import { approvalDecisionEmail, approvalHeldEmail, approvalRequestEmail, type ApprovalEmailKind, pixPaidEmail, pixRenewalEmail, proActivatedEmail, proEndedEmail, subscriptionCancelledEmail, teamInviteEmail, trialEndedEmail, trialEndingEmail, welcomeEmail, xCreditsEmail } from "./email/templates";
 import type { Plan, PlanTier } from "@/generated/prisma/enums";
 
 type Person = { email: string; name?: string | null };
@@ -60,6 +60,12 @@ export async function onSubscriptionCancelled(workspaceId: string, until: Date |
 }
 
 // Pix aprovado: entra na lista de pagantes e recebe a confirmação com a data de vencimento.
+// Créditos do X comprados (Pix) ou recarregados (cartão).
+export async function onXCreditsAdded(workspaceId: string, credits: number, amount: number) {
+  const owner = await ownerOf(workspaceId);
+  if (owner) await safe("e-mail de créditos do X", () => mail(owner, xCreditsEmail(owner.name, credits, amount)));
+}
+
 export async function onPixPaid(workspaceId: string, from: Plan, paidUntil: Date, tier: PlanTier = "PRO", amount?: number) {
   const owner = await ownerOf(workspaceId);
   if (!owner) return;

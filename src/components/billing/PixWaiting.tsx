@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 // Copia e cola + espera a confirmação: pergunta ao servidor a cada 5 segundos e, quando o Pix
 // for aprovado, vai para a página de agradecimento.
-export function PixWaiting({ pixId, code, expiresAt }: { pixId: string; code: string; expiresAt: string }) {
+export function PixWaiting({ pixId, code, expiresAt, doneUrl, renewUrl }: { pixId: string; code: string; expiresAt: string; doneUrl: string; renewUrl: string }) {
   const router = useRouter();
   const [copied, setCopied] = useState(false);
   const [status, setStatus] = useState<"PENDING" | "APPROVED" | "EXPIRED" | "REFUNDED">("PENDING");
@@ -20,10 +20,10 @@ export function PixWaiting({ pixId, code, expiresAt }: { pixId: string; code: st
         return;
       }
       setStatus(j.status);
-      if (j.status === "APPROVED") router.push("/app/obrigado?pix=1");
+      if (j.status === "APPROVED") router.push(doneUrl);
     }, 5000);
     return () => clearInterval(t);
-  }, [pixId, status, expiresAt, router]);
+  }, [pixId, status, expiresAt, doneUrl, router]);
 
   const copy = async () => {
     await navigator.clipboard.writeText(code).catch(() => {});
@@ -48,10 +48,10 @@ export function PixWaiting({ pixId, code, expiresAt }: { pixId: string; code: st
           Aguardando o pagamento. Assim que o banco confirmar, esta página atualiza sozinha.
         </p>
       )}
-      {status === "APPROVED" && <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">Pix confirmado! Abrindo seu plano…</p>}
+      {status === "APPROVED" && <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">Pix confirmado! Abrindo…</p>}
       {(status === "EXPIRED" || status === "REFUNDED") && (
         <p className="rounded-xl bg-red-50 p-3 text-sm text-red-800">
-          Este Pix expirou e não pode mais ser pago. <a href="/app/checkout?metodo=pix" className="font-semibold underline">Gerar um novo Pix</a>
+          Este Pix expirou e não pode mais ser pago. <a href={renewUrl} className="font-semibold underline">Gerar um novo Pix</a>
         </p>
       )}
     </div>
