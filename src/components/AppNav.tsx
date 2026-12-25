@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconBuilding, IconCalendar, IconCard, IconChart, IconHome, IconLink, IconList, IconNote, IconSparkle, IconUser, IconUsers } from "@/components/site/icons";
+import { IconBuilding, IconCalendar, IconCard, IconChart, IconChat, IconHome, IconLink, IconList, IconNote, IconSparkle, IconUser, IconUsers } from "@/components/site/icons";
 
 const ITEMS = [
   { href: "/app", label: "Painel", Icon: IconHome },
@@ -17,6 +17,7 @@ const ITEMS = [
   { href: "/app/mcp", label: "Conectar IA", Icon: IconSparkle },
   { href: "/app/plano", label: "Plano", Icon: IconCard },
   { href: "/app/conta", label: "Meus dados", Icon: IconUser },
+  { href: "/app/suporte", label: "Suporte", Icon: IconChat },
 ];
 
 // Menu do painel: destaca a seção atual.

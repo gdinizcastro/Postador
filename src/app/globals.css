@@ -214,3 +214,17 @@ html {
 .cycles:has(#ciclo-anual:checked) .cycle-pill-y { background: #fff; color: #1f2328; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
 .cycles:has(#ciclo-mensal:focus-visible) .cycle-pill-m,
 .cycles:has(#ciclo-anual:focus-visible) .cycle-pill-y { outline: 2px solid #0a6cf0; outline-offset: 2px; }
+
+/* Resposta de ticket (editor e conversa em /admin/tickets). */
+.ticket-html { line-height: 1.55; overflow-wrap: anywhere; }
+.ticket-html > * + * { margin-top: 0.75rem; }
+.ticket-html h2 { font-size: 1.3rem; font-weight: 700; }
+.ticket-html h3 { font-size: 1.15rem; font-weight: 700; }
+.ticket-html h4 { font-size: 1rem; font-weight: 700; }
+.ticket-html ul { list-style: disc; padding-left: 1.5rem; }
+.ticket-html ol { list-style: decimal; padding-left: 1.5rem; }
+.ticket-html blockquote { border-left: 3px solid #d0d7de; padding-left: 0.75rem; color: #57606a; }
+.ticket-html a { color: var(--color-brand); text-decoration: underline; }
+.ticket-html .al-centro { text-align: center; }
+.ticket-html .al-direita { text-align: right; }
+.ticket-html .al-justificado { text-align: justify; }

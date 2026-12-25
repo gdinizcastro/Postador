@@ -201,6 +201,8 @@ export async function deleteUser(adminId: string, userId: string) {
       db.workspace.delete({ where: { id: ws.id } }),
     ]);
   }
+  // Tickets de suporte: os do painel e os que chegaram por e-mail ou pelo site com o mesmo endereço.
+  await db.ticket.deleteMany({ where: { OR: [{ userId }, { email: user.email.toLowerCase() }] } });
   await db.user.delete({ where: { id: userId } });
   await logAdmin(adminId, "apagar usuário", userId, user.email);
 }

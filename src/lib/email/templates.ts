@@ -166,16 +166,41 @@ export function resetPasswordEmail(name: string | null | undefined, url: string)
   };
 }
 
-// Problema relatado pelo cliente na tela Meus dados (vai para o contato@ do Postador).
-export function problemReportEmail(r: { name?: string | null; email: string; plan: string; workspaceId: string; message: string }) {
+// ---------- Tickets de suporte ----------
+
+// Confirmação automática. Não repete a mensagem: alguém pode ter digitado o e-mail de outra pessoa.
+export function ticketReceivedEmail(name: string, code: string) {
   return {
-    subject: `[Problema relatado] ${r.email}`,
-    ...layout("Problema relatado por um cliente", [
-      { p: `<strong>Cliente:</strong> ${esc(r.name || "(sem nome)")} &lt;${esc(r.email)}&gt;` },
-      { p: `<strong>Plano:</strong> ${esc(r.plan)} · <strong>Workspace:</strong> ${esc(r.workspaceId)}` },
-      { p: esc(r.message).replace(/\n/g, "<br>") },
+    subject: `Recebemos a sua mensagem [${code}]`,
+    ...layout("Recebemos a sua mensagem", [
+      { p: esc(hello(name)) },
+      { p: `Seu pedido foi registrado com o protocolo <strong>${esc(code)}</strong>. Respondemos por e-mail em até 2 dias úteis.` },
+      { p: "Quer acrescentar algo? É só responder este e-mail." },
+      { p: "Se não foi você, pode ignorar." },
     ]),
-    replyTo: r.email,
+  };
+}
+
+// Resposta escrita no painel. bodyHtml já vem limpo e com o estilo dentro de cada tag.
+export function ticketReplyEmail(t: { code: string; subject: string }, bodyHtml: string, bodyText: string) {
+  const note = `Protocolo ${t.code}. Para continuar a conversa, responda este e-mail.`;
+  return {
+    subject: `${/^re:/i.test(t.subject) ? "" : "Re: "}${t.subject} [${t.code}]`,
+    html: `<!doctype html><html lang="pt-BR"><body style="margin:0;padding:16px;font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#1F2328">${bodyHtml}<p style="margin:28px 0 0;padding-top:12px;border-top:1px solid #eee;font-size:12px;color:#6b7280">${esc(note)}<br>Postador.site</p></body></html>`,
+    text: `${bodyText}\n\n--\n${note}\nPostador.site`,
+  };
+}
+
+// Aviso aos administradores: ticket novo ou mensagem nova.
+export function ticketNoticeEmail(t: { id: string; code: string; name: string; subject: string; high: boolean }, isNew: boolean) {
+  const title = isNew ? "Novo ticket de suporte" : "Nova mensagem em um ticket";
+  return {
+    subject: `[Ticket ${t.code}] ${isNew ? "Novo" : "Nova mensagem"}: ${t.subject}`,
+    ...layout(title, [
+      { p: `<strong>De:</strong> ${esc(t.name)}` },
+      { p: `<strong>Assunto:</strong> ${esc(t.subject)}${t.high ? " (prioridade alta)" : ""}` },
+      { button: { label: "Abrir o ticket", url: `${BASE_URL}/admin/tickets/${t.id}` } },
+    ]),
   };
 }
 

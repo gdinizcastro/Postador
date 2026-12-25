@@ -8,7 +8,7 @@ import { env } from "@/lib/env";
 import { CYCLE_LABEL, formatBRL, limitsOf, priceOf, tierSlug, TIERS } from "@/lib/plans";
 import { requireWorkspace } from "@/lib/session";
 import { cancelPro, changeCardAction } from "../plano/actions";
-import { disconnectCanvaAction, reportProblem } from "./actions";
+import { disconnectCanvaAction } from "./actions";
 import { canvaConfigured } from "@/lib/canva";
 import { canvaBlockReason } from "@/lib/canva-access";
 
@@ -180,18 +180,10 @@ export default async function ContaPage({ searchParams }: PageProps<"/app/conta"
           </Section>
         )}
 
-        <Section id="problema" title="Reportar um problema">
-          <form action={reportProblem} className="space-y-3">
-            <textarea
-              name="mensagem" required minLength={5} maxLength={4000} rows={5}
-              placeholder="Conte o que aconteceu: em qual tela, qual rede, o que você esperava..."
-              className="w-full rounded-xl border border-black/15 px-3 py-2 text-sm"
-            />
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="text-xs text-black/50">Respondemos no seu e-mail ({user.email}).</span>
-              <button className="rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-dark">Enviar</button>
-            </div>
-          </form>
+        <Section id="problema" title="Precisa de ajuda?">
+          <p className="text-sm text-black/60">
+            Conte o que aconteceu em <Link href="/app/suporte" className="text-brand underline">Suporte</Link>. Você recebe um protocolo e a resposta chega no seu e-mail.
+          </p>
         </Section>
       </div>
     </div>
