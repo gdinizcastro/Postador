@@ -5,6 +5,8 @@ set -u
 APK=$(ls "$1"/*.apk | head -1)
 mkdir -p telas
 adb install -r "$APK"
+# Espera a internet do celular virtual.
+for i in $(seq 1 30); do adb shell ping -c1 -W2 postador.site >/dev/null 2>&1 && break; sleep 2; done
 
 foto() {
   sleep "${2:-8}"
@@ -28,7 +30,7 @@ adb shell input keyevent KEYCODE_BACK
 sleep 3
 # 2b. Página de preços: no app vira a tela "Seu plano" (sem sessão: login).
 adb shell am start -a android.intent.action.VIEW -d "postador://abrir?path=/precos" site.postador.app
-foto 2b-precos-bloqueado 10
+foto 2b-volta-so-para-o-painel 10
 # 3. Voltar pelo navegador com um caminho do painel.
 adb shell am start -a android.intent.action.VIEW -d "postador://abrir?path=/entrar" site.postador.app
 foto 3-volta-do-navegador 8

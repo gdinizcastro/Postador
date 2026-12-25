@@ -12,6 +12,12 @@ export * from "./native-app-shared";
 const PACKAGE = "site.postador.app";
 
 // Endereço que abre o app pelo Chrome (postador://<host>?...).
+// No iPhone (ASWebAuthenticationSession) é o próprio postador://, que o app recebe ao fechar a janela.
+export function appReturnUrl(host: "entrar" | "abrir", params: Record<string, string>, userAgent: string | null) {
+  return isIOS(userAgent) ? `postador://${host}?${new URLSearchParams(params)}` : appIntentUrl(host, params);
+}
+const isIOS = (ua: string | null) => !!ua && (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && /Mobile/.test(ua)));
+
 export function appIntentUrl(host: "entrar" | "abrir", params: Record<string, string>) {
   const q = new URLSearchParams(params).toString();
   return `intent://${host}?${q}#Intent;scheme=postador;package=${PACKAGE};end`;

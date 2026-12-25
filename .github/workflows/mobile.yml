@@ -1,4 +1,4 @@
-name: App Android
+name: App celular
 
 # Gera o app do Postador para Android (mobile/).
 # - Em PR que mexe em mobile/: gera o app, abre num celular virtual e tira fotos da tela (artefatos).
@@ -106,3 +106,37 @@ jobs:
         with:
           name: telas-do-app
           path: telas/
+
+  # iPhone: compila para o simulador (sem assinatura), abre e tira fotos da tela.
+  # Publicar na App Store exige a conta Apple Developer (ver mobile/README.md).
+  iphone:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: npm ci
+      - run: npx cap sync ios
+      - name: Compilar para o simulador
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -30
+          test -d build/Build/Products/Debug-iphonesimulator/App.app
+      - name: Abrir no simulador
+        run: |
+          DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl install "$DEV" build/Build/Products/Debug-iphonesimulator/App.app
+          mkdir -p ../telas-iphone
+          xcrun simctl launch "$DEV" site.postador.app; sleep 20
+          xcrun simctl io "$DEV" screenshot ../telas-iphone/1-login.png
+          for f in ../telas-iphone/*.png; do sips -Z 900 "$f" --out "$f" >/dev/null; echo "BASE64-INICIO $f"; base64 -i "$f" | tr -d '\n'; echo; echo "BASE64-FIM"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: telas-do-iphone
+          path: telas-iphone/

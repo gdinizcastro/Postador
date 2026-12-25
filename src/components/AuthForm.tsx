@@ -110,12 +110,13 @@ export function AuthForm({ mode, next = "/app", defaultEmail, google = false }: 
         {loading ? "Aguarde…" : mode === "cadastrar" ? "Começar teste grátis" : "Entrar"}
       </button>
       {google && (
-        <button type="button" onClick={onGoogle} disabled={loading}
+        // data-google / data-cadastro: escondidos no app de iPhone (só login com e-mail e senha; ver mobile/).
+        <button type="button" onClick={onGoogle} disabled={loading} data-google=""
           className="rounded-full border border-black/15 py-2.5 text-sm font-medium hover:bg-black/5 disabled:opacity-60">
           Continuar com Google
         </button>
       )}
-      <p className="text-center text-sm text-black/60">
+      <p className="text-center text-sm text-black/60" data-cadastro={mode === "entrar" ? "" : undefined}>
         {mode === "cadastrar"
           ? <>Já tem conta? <Link href={oq ? `/entrar${oq}` : next === "/app" ? "/entrar" : `/entrar?proximo=${encodeURIComponent(next)}`} className="text-brand">Entrar</Link></>
           : <>Não tem conta? <Link href={`/cadastrar${oq}`} className="text-brand">Testar grátis</Link></>}

@@ -29,6 +29,24 @@ npx cap sync android
 cd android && ./gradlew assembleDebug
 ```
 
+## O que o app faz além de mostrar o site
+
+- Login com Google e conexão das redes abrem no navegador do celular (o Google e a Meta bloqueiam login
+  dentro de apps) e voltam para o app já logado. Lado do site: `src/lib/native-app.ts` e `src/app/api/app/`.
+- Sem compras dentro do app (regras da Play Store e da App Store): o app se identifica no User-Agent
+  (`PostadorApp/`), o site troca as páginas de plano/checkout por `/app/plano-no-app` e o app esconde os links de compra.
+- Android: compartilhar foto/vídeo da galeria para o Postador; "Baixar" salva em Downloads.
+- iPhone: só login com e-mail e senha (sem cadastro e sem Google; o Google exigiria também "Entrar com a Apple").
+
+## Assinatura do Android (Play Store)
+
+A chave de upload fica nos arquivos do projeto (`app-android/chave-de-upload`), fora do git.
+Sem os secrets dela no GitHub, o CI gera o `.aab` sem assinatura; para assinar:
+
+```bash
+jarsigner -sigalg SHA256withRSA -digestalg SHA-256 -keystore postador-upload.jks Postador-Android-X.aab postador-upload
+```
+
 ## iPhone
 
 O projeto está em `ios/`. Gerar e publicar exige um Mac com Xcode e conta Apple Developer:

@@ -65,9 +65,10 @@ final class AppLinks {
         return v;
     }
 
-    /** Caminho do próprio site (começa com uma só barra). */
+    /** Volta do navegador: só páginas do painel ou do login (o resto vai para o painel). */
     static String safePath(String path) {
         if (path == null || !path.startsWith("/") || path.startsWith("//") || path.contains("\\")) return "/app";
+        if (!path.matches("^/(app|entrar)([/?].*)?$")) return "/app";
         return path;
     }
 

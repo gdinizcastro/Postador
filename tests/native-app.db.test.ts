@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { after, test } from "node:test";
 import { auth } from "@/lib/auth";
-import { APP_PURCHASE_PATH, appIntentUrl, bindTokenToApp, checkAppBinding, createOneTimeToken, isChallenge, isNativeAppUA, redeemOneTimeToken, safePath } from "@/lib/native-app";
+import { APP_PURCHASE_PATH, appIntentUrl, appReturnUrl, bindTokenToApp, checkAppBinding, createOneTimeToken, isChallenge, isNativeAppUA, redeemOneTimeToken, safePath } from "@/lib/native-app";
 import { cleanup, TEST_EMAIL_DOMAIN } from "./helpers";
 
 after(cleanup);
@@ -25,6 +25,9 @@ test("só caminhos do próprio site; marca do app no User-Agent; páginas de com
   assert.ok(!isNativeAppUA("Mozilla/5.0 Chrome/131"));
   for (const p of ["/app/plano", "/app/plano/creditos-x", "/app/checkout", "/app/oferta/abc", "/app/obrigado"]) assert.ok(APP_PURCHASE_PATH.test(p), p);
   for (const p of ["/app", "/app/plano-no-app", "/app/planos-x", "/app/conta"]) assert.ok(!APP_PURCHASE_PATH.test(p), p);
+  const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+  assert.equal(appReturnUrl("abrir", { path: "/app/contas" }, IPHONE), "postador://abrir?path=%2Fapp%2Fcontas");
+  assert.ok(appReturnUrl("abrir", { path: "/app" }, "Mozilla/5.0 (Linux; Android 15) Chrome/131 Mobile").startsWith("intent://"));
   assert.equal(appIntentUrl("abrir", { path: "/app/contas?ok=1" }), "intent://abrir?path=%2Fapp%2Fcontas%3Fok%3D1#Intent;scheme=postador;package=site.postador.app;end");
 });
 
