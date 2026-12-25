@@ -16,8 +16,19 @@ foto() {
 adb shell am start -n site.postador.app/.MainActivity
 foto 1-abertura 15
 # 2. "Continuar com Google": deve abrir o navegador do celular (Custom Tab), não dentro do app.
+toque() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null
+  B=$(adb shell cat /sdcard/ui.xml | grep -o "text=\"$1\"[^>]*bounds=\"[^\"]*\"" | grep -o 'bounds="[^"]*"' | head -1 | grep -o '[0-9]\+')
+  set -- $B
+  [ -n "${4:-}" ] && adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+}
+toque "Continuar com Google"
+foto 2a-google 10
+adb shell input keyevent KEYCODE_BACK
+sleep 3
+# 2b. Página de preços: no app vira a tela "Seu plano" (sem sessão: login).
 adb shell am start -a android.intent.action.VIEW -d "postador://abrir?path=/precos" site.postador.app
-foto 2-precos-bloqueado 10
+foto 2b-precos-bloqueado 10
 # 3. Voltar pelo navegador com um caminho do painel.
 adb shell am start -a android.intent.action.VIEW -d "postador://abrir?path=/entrar" site.postador.app
 foto 3-volta-do-navegador 8
@@ -28,11 +39,7 @@ foto 4-compartilhar 10
 
 adb logcat -d | grep -iE "postador|capacitor|chromium" | tail -80
 for f in telas/*.png; do
-  # Foto pequena (JPEG) no log: dá para ver sem baixar os artefatos.
-  python3 - "$f" <<'PY' || true
-import sys, base64, subprocess
-data = subprocess.run(["convert", sys.argv[1], "-resize", "360x", "-quality", "60", "jpg:-"], capture_output=True).stdout
-print("BASE64-INICIO", sys.argv[1]); print(base64.b64encode(data).decode()); print("BASE64-FIM")
-PY
+  # A foto em base64 no log: dá para ver sem baixar os artefatos.
+  echo "BASE64-INICIO $f"; base64 -w0 "$f"; echo; echo "BASE64-FIM"
 done
 exit 0
