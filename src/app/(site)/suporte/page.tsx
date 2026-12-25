@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { LegalPage } from "@/components/LegalPage";
+import { TicketForm } from "@/components/tickets/TicketForm";
 import { LEGAL } from "@/lib/legal";
 import { pageMetadata } from "@/lib/seo";
+import { openSiteTicketAction } from "./actions";
 
 export const metadata = pageMetadata({
   title: "Suporte",
@@ -15,13 +17,17 @@ export default function Suporte() {
   return (
     <LegalPage title="Suporte">
       <p>
-        Precisa de ajuda com o {LEGAL.product}? Escreva para {mail("Suporte")} contando o que aconteceu, o e-mail da sua
-        conta e, se puder, um print da tela. Respondemos em até 2 dias úteis.
+        Precisa de ajuda com o {LEGAL.product}? Mande sua mensagem por aqui ou escreva para {mail("Suporte")}, contando o
+        que aconteceu e o e-mail da sua conta. Você recebe um número de protocolo e respondemos por e-mail em até 2 dias úteis.
       </p>
       <p>
-        Dentro do painel, você também pode usar <strong>Minha conta › Reportar um problema</strong>: a mensagem já chega com
-        os dados da sua conta.
+        Já é cliente? Use <Link href="/app/suporte">Suporte</Link> dentro do painel: o pedido já chega com os dados da sua
+        conta e com prioridade.
       </p>
+      <div className="my-8 rounded-3xl border border-black/10 bg-white p-6 md:p-8">
+        <TicketForm action={openSiteTicketAction} contact />
+        <p className="!mt-4 !mb-0 text-xs text-black/50">Usamos seus dados só para responder. Veja a <Link href="/privacidade">Política de Privacidade</Link>.</p>
+      </div>
 
       <h2>Respostas rápidas</h2>
       <ul>

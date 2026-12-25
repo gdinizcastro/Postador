@@ -77,7 +77,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <footer className="mx-auto flex w-full max-w-6xl flex-wrap gap-x-5 gap-y-1 px-5 pb-6 text-xs text-black/45 md:px-9">
           <Link href="/documentacao" target="_blank" className="hover:text-brand">Documentação</Link>
           <Link href="/funcionalidades/windows" target="_blank" className="hover:text-brand">App para Windows</Link>
-          <Link href="/suporte" target="_blank" className="hover:text-brand">Suporte</Link>
+          <Link href="/app/suporte" className="hover:text-brand">Suporte</Link>
           <Link href="/termos" target="_blank" className="hover:text-brand">Termos</Link>
           <Link href="/privacidade" target="_blank" className="hover:text-brand">Privacidade</Link>
         </footer>

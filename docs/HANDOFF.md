@@ -47,6 +47,7 @@ Modelo: `User → Membership (papel) → Workspace (paga o plano) → Company (e
 - **Worker** também roda tarefas periódicas: conferir assinaturas MP, avisos de fim de teste (D-3), expirar testes, lembrete Pix D-3, limpeza de mídias (post com erro apaga mídia após 30 dias; órfãos de hora em hora), coleta de Insights (6 h), lembretes de aprovação (5 min), fila "ai" do estúdio.
 - **Servidor de mídia:** `/media/*` é servido pelo worker na porta 3001 (`src/worker/media-server.ts`) porque o Next remove `Content-Length`; o Caddy faz `handle /media/* → worker:3001`.
 - **Tokens das redes** criptografados com `TOKEN_ENCRYPTION_KEY` (`src/lib/crypto.ts`).
+- **Tickets de suporte** (`src/lib/tickets`): formulário em `/suporte`, tela `/app/suporte` e e-mails para `contato@` viram ticket com protocolo `PS-XXXXXX`; respostas em `/admin/tickets` saem pelo Brevo. Os e-mails entram por um Email Worker da Cloudflare: código e passo a passo em `/admin/tickets/email`.
 - **Admin** em `/admin` (só e-mails de `ADMIN_EMAILS` + 2FA): usuários, planos, suspender, acessar conta (impersonation), monitor do servidor de arquivos, uso pesado.
 - **Equipe** (Agência): papéis OWNER/ADMIN/EDITOR/VIEWER (`src/lib/team-shared.ts`), convites (`src/lib/team.ts`), acesso por empresa.
 - **Aprovação** (Agência): `src/lib/approvals.ts`; página pública `/aprovar/[token]`; sem aprovação a tempo o post fica retido. WhatsApp em `src/lib/whatsapp.ts` (Cloud API oficial da Meta), exibido como "em breve" até `WHATSAPP_APPROVALS_LIVE=true` em `src/lib/approvals-shared.ts`.

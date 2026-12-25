@@ -40,6 +40,7 @@ model User {
   // Canva: conta do Canva conectada pela pessoa (botão "Editar no Canva")
   canvaConnection    CanvaConnection?
   canvaDesigns       CanvaDesign[]
+  tickets            Ticket[]
 
   @@map("user")
 }
@@ -196,6 +197,7 @@ model Workspace {
   aiUsage      AiUsage[]
   mcpTokens    McpToken[]
   canvaDesigns CanvaDesign[]
+  tickets      Ticket[]
 }
 
 model Membership {
@@ -926,4 +928,81 @@ model WaitlistEntry {
   updatedAt    DateTime @updatedAt
 
   @@index([createdAt])
+}
+
+// ---------- Tickets de suporte (src/lib/tickets) ----------
+// Todo pedido de ajuda (e-mail para contato@, formulário do site ou painel) vira um ticket com protocolo.
+
+enum TicketSource {
+  EMAIL
+  SITE
+  PANEL
+}
+
+enum TicketStatus {
+  OPEN // para responder
+  ANSWERED
+  CLOSED
+}
+
+enum TicketDirection {
+  IN // da pessoa
+  OUT // nossa resposta
+}
+
+// UNKNOWN = o Brevo não respondeu: o e-mail pode ter saído ou não.
+enum TicketSendState {
+  SENDING
+  SENT
+  FAILED
+  UNKNOWN
+}
+
+model Ticket {
+  id          String          @id @default(cuid())
+  code        String          @unique // protocolo sorteado: PS-7KQ2MX
+  name        String
+  email       String // sempre em minúsculas
+  phone       String?
+  subject     String
+  source      TicketSource
+  status      TicketStatus    @default(OPEN)
+  high        Boolean         @default(false) // prioridade alta (veio do painel)
+  account     String? // "Conta · Plano" no momento do pedido, quando veio do painel
+  preview     String          @default("") // começo da última mensagem, para a lista
+  userId      String?
+  user        User?           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspaceId String?
+  workspace   Workspace?      @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+  createdAt   DateTime        @default(now())
+  // Última mensagem (recebida ou enviada): ordena as listas.
+  lastAt      DateTime        @default(now())
+  messages    TicketMessage[]
+
+  @@index([status, lastAt])
+  @@index([email])
+}
+
+model TicketMessage {
+  id        String           @id @default(cuid())
+  ticketId  String
+  ticket    Ticket           @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  direction TicketDirection
+  text      String // texto simples
+  html      String? // só nas respostas do editor, já limpo
+  state     TicketSendState? // só nas respostas
+  stateAt   DateTime? // quando começou o último envio
+  messageId String?          @unique // Message-ID do e-mail recebido ou enviado
+  files     String[] // nomes dos anexos (o conteúdo fica só na cópia do e-mail)
+  trusted   Boolean          @default(true) // false = remetente não confirmado (SPF/DKIM/DMARC)
+  cut       Boolean          @default(false) // mensagem cortada pelo tamanho
+  createdAt DateTime         @default(now())
+
+  @@index([ticketId, createdAt])
+}
+
+// "copyTo" = e-mail que recebe a cópia; "lastInboundAt" = último e-mail recebido.
+model TicketSetting {
+  key   String @id
+  value String
 }

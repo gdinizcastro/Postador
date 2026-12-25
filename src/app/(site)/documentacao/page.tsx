@@ -126,7 +126,8 @@ export default function Documentacao() {
             <li><strong>Cadastro</strong> em <Link href="/cadastrar">/cadastrar</Link> com nome, e-mail e senha. O teste grátis começa na hora, sem cartão.</li>
             <li><strong>Entrar</strong> em <Link href="/entrar">/entrar</Link> com e-mail e senha. A senha é guardada só como hash (nunca em texto).</li>
             <li><strong>Esqueci a senha</strong>: um link de redefinição chega por e-mail e vale por 1 hora.</li>
-            <li><strong>Minha conta</strong>: dados da conta e de cobrança, conexão com o Canva e “Reportar um problema”.</li>
+            <li><strong>Minha conta</strong>: dados da conta e de cobrança e conexão com o Canva.</li>
+            <li><strong>Suporte</strong>: mande sua dúvida ou problema pelo painel. Você recebe um protocolo e a resposta chega por e-mail.</li>
             <li><strong>Apagar a conta e os dados</strong>: pelo pedido em <Link href="/exclusao-de-dados">Exclusão de dados</Link>.</li>
           </ul>
         </Section>

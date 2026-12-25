@@ -9,7 +9,7 @@ export const LEGAL = {
   billingName: "GC Tecnologia",
   // CNPJ da GC Tecnologia (aparece no rodapé do site).
   cnpj: "22.831.544/0001-38",
-  updatedAt: "21 de dezembro de 2026",
+  updatedAt: "25 de dezembro de 2026",
 };
 
 // YouTube fora do MCP e da IA (exigência da verificação do Google). Aparece na home, em /en e na página do MCP.

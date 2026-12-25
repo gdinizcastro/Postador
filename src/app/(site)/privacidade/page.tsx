@@ -35,6 +35,7 @@ export default function Privacidade() {
         <li><strong>Conteúdo:</strong> as fotos, vídeos e legendas que você envia e a data de agendamento.</li>
         <li><strong>Resultado das publicações:</strong> situação (agendada, publicada, com erro), identificador do post criado na rede e mensagens de erro.</li>
         <li><strong>Pagamento:</strong> se você assinar um plano pago, o pagamento é feito no Mercado Pago. Recebemos apenas o status da assinatura e as datas de cobrança. <strong>Não recebemos nem guardamos dados de cartão.</strong></li>
+        <li><strong>Suporte:</strong> quando você fala com a gente pelo site, pelo painel ou por e-mail, guardamos seu nome, e-mail, WhatsApp (se informar), a mensagem e nossas respostas, para atender o pedido.</li>
         <li><strong>Dados técnicos:</strong> endereço IP e navegador associados à sua sessão de login, para segurança.</li>
       </ul>
       <p>Não lemos suas mensagens, não acessamos sua lista de seguidores e não coletamos dados de outras pessoas nas redes.</p>
@@ -115,7 +116,8 @@ export default function Privacidade() {
       <ul>
         <li><strong>Redes sociais</strong> ({networksText()}): recebem o conteúdo que você mandou publicar nelas.</li>
         <li><strong>Mercado Pago:</strong> processa os pagamentos das assinaturas.</li>
-        <li><strong>Brevo:</strong> envia os e-mails da conta (boas-vindas, recuperação de senha e avisos do plano) e guarda seu nome, e-mail e tipo de plano para isso.</li>
+        <li><strong>Brevo:</strong> envia os e-mails da conta (boas-vindas, recuperação de senha e avisos do plano) e as respostas do suporte, e guarda seu nome, e-mail e tipo de plano para isso.</li>
+        <li><strong>Cloudflare:</strong> recebe os e-mails enviados para o nosso endereço de contato e os encaminha para nós.</li>
         <li><strong>Anthropic (Claude):</strong> quando você usa o assistente de legendas com IA, o texto que você escreve (descrição ou legenda) é enviado à API da Claude só para gerar a resposta. Não enviamos fotos, vídeos nem dados das suas contas nas redes.</li>
         <li><strong>fal.ai:</strong> quando você usa o estúdio de IA para criar imagens ou vídeos, a descrição que você escreve é enviada à API do fal.ai só para gerar a criação. Não enviamos dados das suas contas nas redes nem dados recebidos do YouTube.</li>
         <li><strong>Canva:</strong> quando você usa o botão Editar no Canva, a foto da publicação é enviada à sua própria conta do Canva para você editar, e a imagem pronta volta para o Postador. A conexão com o Canva é autorizada por você, fica guardada de forma criptografada e pode ser desfeita em Meus dados.</li>
