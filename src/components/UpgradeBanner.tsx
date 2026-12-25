@@ -18,7 +18,7 @@ export function UpgradeBanner({ plan, trialEndsAt, aiTrialEndsAt, agencyTrialEnd
   const until = tier === "AGENCY" ? agencyTrialEndsAt : inAiTrial ? aiTrialEndsAt : trialEndsAt;
   const left = daysLeft(until);
   return (
-    // data-compra: escondido no app de celular (regra de pagamentos da Play Store; ver mobile/).
+    // data-compra: escondido no app de celular (data-app-oculto também; data-cadastro e data-google só no iPhone) (regra de pagamentos da Play Store; ver mobile/).
     <div data-compra="" className={inactive ? "border-b border-red-200 bg-red-50" : "border-b border-brand/20 bg-brand-soft"}>
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-2.5 text-sm md:px-9">
         {inactive ? (

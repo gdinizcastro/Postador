@@ -24,7 +24,10 @@ toque() {
   set -- $B
   [ -n "${4:-}" ] && adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
 }
-toque "Continuar com Google"
+toque "Continuar com Google" || true
+# Se o texto não aparecer na árvore de acessibilidade, toca na posição do botão (75% da altura).
+read W H < <(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | tr 'x' ' ')
+adb shell input tap $(( W / 2 )) $(( H * 755 / 1000 ))
 foto 2a-google 10
 adb shell input keyevent KEYCODE_BACK
 sleep 3

@@ -23,7 +23,7 @@ class PostadorViewController: CAPBridgeViewController {
     // cadastro e "Continuar com Google".
     private static let pageScript = """
     (function(){if(window.__postadorApp)return;window.__postadorApp=1;
-    var css='[data-compra],[data-google],[data-cadastro],a[href^="/app/plano"],a[href^="/app/checkout"],a[href^="/app/oferta"],a[href^="/precos"],a[href^="/pro-ia"],a[href^="/cadastrar"]{display:none!important}';
+    var css='[data-compra],[data-app-oculto],[data-google],[data-cadastro],a[href^="/app/plano"],a[href^="/app/checkout"],a[href^="/app/oferta"],a[href^="/precos"],a[href^="/pro-ia"],a[href^="/cadastrar"]{display:none!important}';
     try{var sh=new CSSStyleSheet();sh.replaceSync(css);document.adoptedStyleSheets=document.adoptedStyleSheets.concat([sh]);}
     catch(e){document.addEventListener('DOMContentLoaded',function(){var s=document.createElement('style');s.textContent=css;document.head.appendChild(s);});}})();
     """

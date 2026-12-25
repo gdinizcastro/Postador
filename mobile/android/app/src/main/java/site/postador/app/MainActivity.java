@@ -33,7 +33,7 @@ public class MainActivity extends BridgeActivity {
     // - "Baixar" (links com download) vai para os Downloads do celular.
     private static final String PAGE_SCRIPT =
         "(function(){if(window.__postadorApp)return;window.__postadorApp=1;" +
-        "var css='[data-compra],a[href^=\"/app/plano\"],a[href^=\"/app/checkout\"],a[href^=\"/app/oferta\"],a[href^=\"/precos\"],a[href^=\"/pro-ia\"],a[href*=\"postador.site/precos\"]{display:none!important}';" +
+        "var css='[data-compra],[data-app-oculto],a[href^=\"/app/plano\"],a[href^=\"/app/checkout\"],a[href^=\"/app/oferta\"],a[href^=\"/precos\"],a[href^=\"/pro-ia\"],a[href*=\"postador.site/precos\"]{display:none!important}';" +
         "try{var sh=new CSSStyleSheet();sh.replaceSync(css);document.adoptedStyleSheets=document.adoptedStyleSheets.concat([sh]);}" +
         "catch(e){document.addEventListener('DOMContentLoaded',function(){var s=document.createElement('style');s.textContent=css;document.head.appendChild(s);});}" +
         "document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[download]');" +

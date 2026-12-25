@@ -97,7 +97,7 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
-          target: google_apis
+          target: google_apis_playstore
           arch: x86_64
           disable-animations: true
           script: bash mobile/scripts/testar-no-emulador.sh dist
