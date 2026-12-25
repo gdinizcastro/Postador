@@ -18,6 +18,22 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Volta do navegador do celular: login com Google e conexão das redes (AppLinks.java). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="postador" android:host="entrar" />
+                <data android:scheme="postador" android:host="abrir" />
+            </intent-filter>
+            <!-- "Compartilhar" foto ou vídeo da galeria para o Postador: abre uma nova publicação. -->
+            <intent-filter android:label="Nova publicação">
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="video/*" />
+            </intent-filter>
         </activity>
 
         <provider

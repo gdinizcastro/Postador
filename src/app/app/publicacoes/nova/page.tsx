@@ -34,7 +34,10 @@ export default async function NovaPublicacaoPage({ searchParams }: PageProps<"/a
   const media = mediaId
     ? await db.media.findFirst({ where: { id: mediaId, workspaceId: workspace.id, expiredAt: null }, select: { fileName: true, mime: true } })
     : null;
+  // Compartilhada da galeria do celular para o app (?origem=compartilhado; ver mobile/).
+  const shared = sp.origem === "compartilhado";
   const mediaName = canvaDraft ? (canvaDraft.resultMediaId ? "editado-no-canva.jpg" : `foto${media?.mime === "image/png" ? ".png" : ".jpg"}`)
+    : shared ? `compartilhado.${media?.mime.split("/")[1]?.replace("quicktime", "mov").replace("jpeg", "jpg") ?? "jpg"}`
     : `criado-com-ia${media?.mime === "video/mp4" ? ".mp4" : ".jpg"}`;
   const companies = await db.company.findMany({
     where: companyWhere(ctx),

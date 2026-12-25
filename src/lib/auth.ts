@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
-import { admin, jwt, twoFactor } from "better-auth/plugins";
+import { admin, jwt, oneTimeToken, twoFactor } from "better-auth/plugins";
 import { mcp } from "@better-auth/mcp";
 import { cimd } from "@better-auth/cimd";
 import { fetchClientMetadataResource } from "@better-auth/cimd/node";
@@ -18,7 +18,8 @@ export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
   database: prismaAdapter(db, { provider: "postgresql" }),
   // O /token do plugin jwt devolveria um JWT da sessão do navegador; o servidor MCP não precisa dele.
-  disabledPaths: ["/token"],
+  // As rotas do token de uso único (app de celular) só são usadas pelo servidor, em src/app/api/app/.
+  disabledPaths: ["/token", "/one-time-token/generate", "/one-time-token/verify"],
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
@@ -80,6 +81,9 @@ export const auth = betterAuth({
       accessTokenExpiresIn: 60 * 60, // 1 hora; o conector renova com o refresh token
       refreshTokenExpiresIn: 60 * 60 * 24 * 60, // 60 dias sem uso = conectar de novo
     }),
+    // App de celular (mobile/): passa a sessão entre o app e o navegador do celular (login com Google,
+    // conexão das redes), com um token que vale uma vez só e por poucos minutos. Ver src/lib/native-app.ts.
+    oneTimeToken({ expiresIn: 3, storeToken: "hashed", disableClientRequest: true }),
     cimd({ fetchClientMetadataResource, metadataProfile: "mcp-2026-07-28" }),
     nextCookies(),
   ],

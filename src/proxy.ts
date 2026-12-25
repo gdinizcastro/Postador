@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
 import { homeRedirect, LANG_COOKIE, parseLang } from "@/lib/locale";
+import { APP_PURCHASE_PATH, APP_RETURN_COOKIE, isNativeAppUA } from "@/lib/native-app-shared";
 
 const YEAR = 365 * 24 * 3600;
 
@@ -40,7 +41,24 @@ export function proxy(request: NextRequest) {
     if (oferta) return NextResponse.redirect(new URL(`/cadastrar?oferta=${oferta[1]}`, request.url));
     return NextResponse.redirect(new URL("/entrar", request.url));
   }
-  return NextResponse.next();
+  return nativeApp(request) ?? NextResponse.next();
+}
+
+// App de celular (mobile/): sem páginas de compra dentro do app; e, no navegador do celular,
+// a volta para o app depois de conectar uma rede (ver src/lib/native-app.ts).
+function nativeApp(request: NextRequest) {
+  if (request.method !== "GET") return null;
+  const { pathname, search } = request.nextUrl;
+  if (isNativeAppUA(request.headers.get("user-agent"))) {
+    if (APP_PURCHASE_PATH.test(pathname)) return NextResponse.rewrite(new URL("/app/plano-no-app", request.url));
+    return null;
+  }
+  if (request.cookies.get(APP_RETURN_COOKIE)) {
+    const url = new URL("/api/app/voltar", request.url);
+    url.searchParams.set("path", pathname + search);
+    return NextResponse.redirect(url);
+  }
+  return null;
 }
 
 export const config = { matcher: ["/", "/app/:path*"] };
