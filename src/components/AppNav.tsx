@@ -26,7 +26,7 @@ export function AppNav({ hide = [] }: { hide?: string[] }) {
   const path = usePathname();
   const isActive = (href: string) => (href === "/app" ? path === "/app" : path === href || path.startsWith(href + "/"));
   return (
-    <nav className="flex flex-wrap gap-0.5 md:flex-col">
+    <nav className="flex flex-col gap-0.5">
       {ITEMS.filter((i) => !hide.includes(i.href)).map(({ href, label, Icon }) => (
         <Link
           key={href}
