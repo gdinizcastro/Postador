@@ -272,6 +272,10 @@ export default function Documentacao() {
             {LEGAL.product} (curtidas, comentários, compartilhamentos e, quando a rede libera, visualizações e alcance). Os números são coletados das APIs oficiais a cada 6 horas. Algumas métricas dependem de
             permissões que as redes ainda estão analisando e aparecem quando forem liberadas.
           </p>
+          <p>
+            O <strong>mapa de calor da semana</strong> mostra em quais dias e horários você mais publica e quais têm a maior
+            média de interações por post, e compara os dias com e sem publicação.
+          </p>
         </Section>
 
         <Section id="mcp" title="Servidor MCP">

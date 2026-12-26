@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { graphMetrics, insightsCoverage, insightsReader, NeedsReconnect } from "@/lib/insights/networks";
-import { bestTime, followersSeries, summarize, type PostRow } from "@/lib/insights/report";
+import { bestTime, followerGains, followersSeries, summarize, weekMap, type PostRow } from "@/lib/insights/report";
 import { metaScopes } from "@/lib/social/meta";
 import { threadsScopes } from "@/lib/social/threads";
 import { tiktokScopes } from "@/lib/social/tiktok";
@@ -167,4 +167,59 @@ test("melhor horário: precisa de 5 posts e usa o fuso de Brasília", () => {
     post("3", "2026-12-09T12:00:00Z", { likes: 5 }), post("4", "2026-12-10T12:00:00Z", { likes: 3 }), post("5", "2026-12-11T12:00:00Z", { likes: 2 }),
   ];
   assert.deepEqual(bestTime(many), { weekday: "terça", from: 18, to: 21, avg: 60, posts: 2 });
+});
+
+// ---------- mapa de calor da semana ----------
+
+const NOW = new Date("2026-12-20T15:00:00Z"); // domingo
+const daysBetween = (from: string, n: number) => Array.from({ length: n }, (_, i) => new Date(day(from).getTime() + i * 86_400_000).toISOString().slice(0, 10));
+
+test("semana: conta posts por dia no fuso de Brasília e só tira média de quem tem número", () => {
+  const w = weekMap([
+    post("1", "2026-12-08T01:30:00Z", { likes: 10 }), // segunda 22h30 em Brasília
+    post("2", "2026-12-07T15:00:00Z", { likes: 20, views: 200 }),
+    post("3", "2026-12-07T15:00:00Z", null, "THREADS"),
+    post("4", "2026-12-07T15:00:00Z", {}, "TIKTOK"), // linha de métricas sem nenhum número
+  ], [], daysBetween("2026-12-07", 14), NOW);
+  assert.deepEqual(w.weekdays.map((d) => d.name), ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]);
+  assert.deepEqual(w.weekdays[0], { wd: 1, name: "segunda", posts: 4, measured: 2, avg: 15, rate: 0.1, followersPerDay: null });
+  assert.deepEqual(w.weekdays[1], { wd: 2, name: "terça", posts: 0, measured: 0, avg: null, rate: null, followersPerDay: null });
+  assert.equal(w.unmeasured, 2);
+  assert.deepEqual(w.slots.find((s) => s.from === 21)!.cells[0], { posts: 1, measured: 1, avg: 10 });
+  assert.deepEqual(w.slots.find((s) => s.from === 12)!.cells[0], { posts: 3, measured: 1, avg: 20 });
+  assert.deepEqual(w.parallels, { days: null, followers: null, volume: null });
+});
+
+test("semana: dia que mais publica x dia de melhor média, sem se levar por um post isolado", () => {
+  const w = weekMap([
+    post("1", "2026-12-07T15:00:00Z", { likes: 5 }), post("2", "2026-12-07T18:00:00Z", { likes: 5 }), post("3", "2026-12-14T15:00:00Z", { likes: 5 }),
+    post("4", "2026-12-10T15:00:00Z", { likes: 30 }), post("5", "2026-12-17T15:00:00Z", { likes: 50 }),
+    post("6", "2026-12-11T15:00:00Z", { likes: 900 }), // sexta: um post só
+  ], [], daysBetween("2026-12-07", 14), NOW);
+  assert.deepEqual(w.parallels.days!.busiest.map((d) => d.name), ["segunda"]);
+  assert.equal(w.parallels.days!.best.name, "quinta");
+  assert.equal(w.parallels.days!.best.avg, 40);
+});
+
+test("seguidores ganhos: precisa da véspera, ignora hoje e conta recém-conectada", () => {
+  const snap = (id: string, d: string, followers: number) => ({ socialAccountId: id, platform: "INSTAGRAM" as const, date: day(d), followers });
+  const g = followerGains([
+    snap("a", "2026-12-17", 100), snap("a", "2026-12-18", 104), snap("a", "2026-12-20", 120),
+    snap("b", "2026-12-18", 5000), snap("b", "2026-12-19", 4998),
+  ], daysBetween("2026-12-17", 4), NOW);
+  assert.deepEqual([...g], [["2026-12-18", 4], ["2026-12-19", -2]]);
+});
+
+test("paralelos: dias com e sem publicação, e um post x vários no mesmo dia", () => {
+  const days = daysBetween("2026-12-07", 14);
+  const withPost = new Set(["2026-12-08", "2026-12-10", "2026-12-12", "2026-12-14", "2026-12-15", "2026-12-16"]);
+  let total = 1000;
+  const snaps = ["2026-12-06", ...days].map((d) => ({ socialAccountId: "a", platform: "INSTAGRAM" as const, date: day(d), followers: (total += withPost.has(d) ? 6 : 1) }));
+  const posts = [...withPost].flatMap((d, i) => i < 3
+    // O mesmo post em duas redes conta como uma publicação no dia.
+    ? [{ ...post(`${d}-ig`, `${d}T15:00:00Z`, { likes: 40 }), postId: d }, { ...post(`${d}-fb`, `${d}T15:00:00Z`, { likes: 20 }, "FACEBOOK"), postId: d }]
+    : [post(`${d}-1`, `${d}T15:00:00Z`, { likes: 10 }), post(`${d}-2`, `${d}T18:00:00Z`, { likes: 10 })]);
+  const { followers, volume } = weekMap(posts, snaps, days, NOW).parallels;
+  assert.deepEqual(followers, { withPosts: 6, withoutPosts: 1, daysWith: 6, daysWithout: 7 });
+  assert.deepEqual(volume, { single: 30, several: 10, daysSingle: 3, daysSeveral: 3 });
 });
