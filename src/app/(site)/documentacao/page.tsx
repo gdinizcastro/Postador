@@ -175,7 +175,7 @@ function WordPressSection() {
         Baixe o <a href={WORDPRESS_PLUGIN.href} download>plugin do Postador</a> (versão {WORDPRESS_PLUGIN.version}, para WordPress 6.2 ou mais novo).
       </p>
       <h3>Instalar</h3>
-      <ol>
+      <ol className="list-decimal pl-6">
         <li>No WordPress, abra Plugins › Adicionar novo › Enviar plugin, escolha o arquivo .zip e ative.</li>
         <li>No Postador, crie uma chave em <Link href="/app/api">API do Postador</Link>, sem marcar “Só leitura”.</li>
         <li>No WordPress, abra Configurações › Postador, cole a chave e escolha a empresa e as contas.</li>
