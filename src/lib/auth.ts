@@ -1,4 +1,6 @@
 import { betterAuth } from "better-auth";
+import { createAuthMiddleware } from "better-auth/api";
+import { expireCookie } from "better-auth/cookies";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { admin, jwt, oneTimeToken, twoFactor } from "better-auth/plugins";
@@ -12,6 +14,7 @@ import { resetPasswordEmail } from "./email/templates";
 import { onSignup } from "./notify";
 import { trialEnd } from "./plans";
 import { MCP_RESOURCE, MCP_SCOPES } from "./mcp/config";
+import { SESSION_MAX_AGE, SESSION_SHORT_AGE, SESSION_UPDATE_AGE } from "./session-age";
 
 export const auth = betterAuth({
   baseURL: BASE_URL,
@@ -20,8 +23,23 @@ export const auth = betterAuth({
   // O /token do plugin jwt devolveria um JWT da sessão do navegador; o servidor MCP não precisa dele.
   // As rotas do token de uso único (app de celular) só são usadas pelo servidor, em src/app/api/app/.
   disabledPaths: ["/token", "/one-time-token/generate", "/one-time-token/verify"],
+  // "Manter-me conectado": a sessão dura o máximo que os navegadores aceitam e é renovada a cada uso.
+  // deferSessionRefresh: páginas do servidor não conseguem gravar cookie; se renovassem só o banco, o cookie
+  // venceria mesmo com uso diário. Quem renova os dois é o KeepSession (POST /get-session), no painel.
+  session: { expiresIn: SESSION_MAX_AGE, updateAge: SESSION_UPDATE_AGE, deferSessionRefresh: true },
+  hooks: {
+    // Login com Google: guarda a escolha da caixa no mesmo cookie que o login com senha usa.
+    after: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/sign-in/social") return;
+      const { name, attributes } = ctx.context.authCookies.dontRememberToken;
+      if (ctx.body?.additionalData?.remember === false) await ctx.setSignedCookie(name, "true", ctx.context.secret, attributes);
+      else expireCookie(ctx, ctx.context.authCookies.dontRememberToken);
+    }),
+  },
   emailAndPassword: {
     enabled: true,
+    // Com sessões longas, trocar a senha precisa desconectar os outros aparelhos.
+    revokeSessionsOnPasswordReset: true,
     minPasswordLength: 8,
     resetPasswordTokenExpiresIn: 3600,
     sendResetPassword: async ({ user, url }) => {
@@ -37,6 +55,17 @@ export const auth = betterAuth({
       ? { google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET } }
       : {},
   databaseHooks: {
+    session: {
+      create: {
+        // Volta do Google com a caixa desmarcada: sessão curta também no banco (no login com senha o Better Auth já faz).
+        before: async (_session, ctx) => {
+          if (!ctx?.path?.startsWith("/callback/")) return;
+          const { name } = ctx.context.authCookies.dontRememberToken;
+          if (!(await ctx.getSignedCookie(name, ctx.context.secret))) return;
+          return { data: { expiresAt: new Date(Date.now() + SESSION_SHORT_AGE * 1000) } };
+        },
+      },
+    },
     user: {
       create: {
         // Todo usuário novo ganha um workspace próprio em teste grátis do Pro (sem cartão).

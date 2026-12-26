@@ -124,7 +124,7 @@ export default function Documentacao() {
         <Section id="conta" title="Conta e acesso">
           <ul>
             <li><strong>Cadastro</strong> em <Link href="/cadastrar">/cadastrar</Link> com nome, e-mail e senha. O teste grátis começa na hora, sem cartão.</li>
-            <li><strong>Entrar</strong> em <Link href="/entrar">/entrar</Link> com e-mail e senha. A senha é guardada só como hash (nunca em texto).</li>
+            <li><strong>Entrar</strong> em <Link href="/entrar">/entrar</Link> com e-mail e senha. A senha é guardada só como hash (nunca em texto). Com <strong>Manter-me conectado</strong> marcado, o login fica ativo por até 400 dias desde o último uso; desmarcado, termina ao fechar o navegador ou em 24 horas.</li>
             <li><strong>Esqueci a senha</strong>: um link de redefinição chega por e-mail e vale por 1 hora.</li>
             <li><strong>Minha conta</strong>: dados da conta e de cobrança e conexão com o Canva.</li>
             <li><strong>Suporte</strong>: mande sua dúvida ou problema pelo painel. Você recebe um protocolo e a resposta chega por e-mail.</li>
