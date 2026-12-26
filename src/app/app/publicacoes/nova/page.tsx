@@ -4,6 +4,7 @@ import { NewPostForm } from "@/components/posts/NewPostForm";
 import { canvaConfigured, isCanvaConnected } from "@/lib/canva";
 import { canvaBlockReason } from "@/lib/canva-access";
 import { suggestedTimeForDay } from "@/lib/calendar";
+import { commentPlatforms } from "@/lib/comments/config";
 import { db } from "@/lib/db";
 import { aiConfigured, aiUsageThisMonth } from "@/lib/ai-captions";
 import { ACTIVE_PLATFORMS } from "@/lib/features";
@@ -69,6 +70,7 @@ export default async function NovaPublicacaoPage({ searchParams }: PageProps<"/a
             reopen: !!canvaDraft?.resultMediaId,
           } : undefined}
           initialScheduledAt={initialScheduledAt}
+          commentPlatforms={commentPlatforms(user.email)}
           xCreditsAvailable={hasX ? (await xCreditBalance(workspace.id)).available : 0}
           maxUploadMB={limitsOf(workspace).maxUploadMB}
           ai={{ enabled: aiConfigured(), used: aiUsage.used, limit: aiUsage.limit, plan: aiUsage.plan }}

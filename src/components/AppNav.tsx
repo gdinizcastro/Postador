@@ -8,6 +8,7 @@ const ITEMS = [
   { href: "/app", label: "Painel", Icon: IconHome },
   { href: "/app/publicacoes", label: "Publicações", Icon: IconList },
   { href: "/app/calendario", label: "Calendário", Icon: IconCalendar },
+  { href: "/app/comentarios", label: "Comentários", Icon: IconChat },
   { href: "/app/insights", label: "Insights", Icon: IconChart },
   { href: "/app/ideias", label: "Mural de ideias", Icon: IconNote },
   { href: "/app/ia", label: "Estúdio de IA", Icon: IconSparkle },

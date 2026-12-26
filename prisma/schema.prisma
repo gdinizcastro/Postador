@@ -564,9 +564,17 @@ model PostTarget {
   metrics         PostMetric?
   error           String?
   publishedAt     DateTime?
+  // Primeiro comentário automático (src/lib/comments). O status só existe depois que o post sai:
+  // PENDING = na vez de comentar ou esperando nova tentativa (firstCommentNextAt).
+  firstComment         String?
+  firstCommentStatus   TargetStatus?
+  firstCommentError    String?
+  firstCommentAttempts Int           @default(0)
+  firstCommentNextAt   DateTime?
 
   @@unique([postId, socialAccountId])
   @@index([socialAccountId, status])
+  @@index([firstCommentStatus, firstCommentNextAt])
 }
 
 // ---------- Legendas com IA ----------

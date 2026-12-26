@@ -3,6 +3,7 @@ import { db } from "../lib/db";
 import { releaseMedia } from "../lib/media";
 import { dropLocalCopy, localCopy } from "../lib/storage";
 import { enqueuePost, publishQueue } from "../lib/queue";
+import { sendFirstComments } from "../lib/comments";
 import { loadAccount, mediaFile, publishTo } from "../lib/social";
 import { isAuthError, markNeedsReconnect, reconnectMessage } from "../lib/social/reconnect";
 import { prepareInstagramImage } from "../lib/social/instagram-image";
@@ -82,7 +83,8 @@ export async function processPost(postId: string, opts: { lastAttempt: boolean }
       }
       await db.postTarget.update({ where: { id: t.id }, data: {
         status: "PUBLISHED", result: r.message, url: r.url ?? null, externalPostId: r.externalId ?? null, error: null,
-        publishedAt: new Date(), attempts: { increment: 1 } } });
+        publishedAt: new Date(), attempts: { increment: 1 },
+        ...(t.firstComment ? { firstCommentStatus: "PENDING", firstCommentNextAt: new Date() } : {}) } });
     } catch (e) {
       const message = (e as Error).message ?? "";
       if (isX) await undoXPost(t.id);
@@ -110,6 +112,8 @@ export async function processPost(postId: string, opts: { lastAttempt: boolean }
     : stillPending > 0 ? "SCHEDULED" // aguardando nova tentativa automática
     : published > 0 ? "PARTIAL" : "FAILED";
   await db.post.update({ where: { id: postId }, data: { status } });
+  // Primeiro comentário: o post já saiu, então uma falha aqui só gera nova tentativa do comentário.
+  await sendFirstComments({ postId }).catch((e) => console.error(`[worker] primeiro comentário do post ${postId}:`, e));
 
   if (status === "DONE") await releaseMedia(post.mediaId);
   if (stillPending > 0) throw new RetryableError(`${stillPending} de ${targets.length} destino(s) falharam; nova tentativa em breve`);

@@ -7,6 +7,7 @@ import { resyncXRecharges } from "../lib/x-credits";
 import { db } from "../lib/db";
 import { cleanupCanvaDesigns } from "../lib/canva";
 import { cleanupMedia } from "../lib/media";
+import { sendFirstComments } from "../lib/comments";
 import { collectAllInsights } from "../lib/insights/collect";
 import { env } from "../lib/env";
 import { AI_QUEUE, JOB_ATTEMPTS, PUBLISH_QUEUE, redis, type AiJob, type PublishJob } from "../lib/queue";
@@ -67,6 +68,8 @@ const expire = async () => {
 // Lembretes de aprovação ao cliente (24 h e 2 h antes): a cada 5 minutos.
 const approvals = () => run("lembretes de aprovação enviados", () => sendApprovalReminders());
 const approvalsTimer = setInterval(approvals, 5 * 60_000);
+// Primeiro comentário automático: novas tentativas dos que falharam, a cada minuto.
+const firstCommentsTimer = setInterval(() => run("comentários automáticos enviados", () => sendFirstComments()), 60_000);
 expire();
 const expireTimer = setInterval(expire, 60 * 60_000);
 
@@ -76,4 +79,4 @@ const insightsFirst = setTimeout(insights, 2 * 60_000);
 const insightsTimer = setInterval(insights, 6 * 60 * 60_000);
 
 for (const sig of ["SIGINT", "SIGTERM"] as const)
-  process.on(sig, async () => { clearInterval(expireTimer); clearInterval(approvalsTimer); clearTimeout(insightsFirst); clearInterval(insightsTimer); mediaServer.close(); await worker.close(); await aiWorker.close(); await db.$disconnect(); process.exit(0); });
+  process.on(sig, async () => { clearInterval(expireTimer); clearInterval(approvalsTimer); clearInterval(firstCommentsTimer); clearTimeout(insightsFirst); clearInterval(insightsTimer); mediaServer.close(); await worker.close(); await aiWorker.close(); await db.$disconnect(); process.exit(0); });

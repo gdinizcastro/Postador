@@ -5,10 +5,12 @@ import { redirect } from "next/navigation";
 import { LimitError } from "@/lib/limits";
 import { ApprovalError, resendApproval } from "@/lib/approvals";
 import { cancelPost, createPost, PostError, reschedulePost, retryPost, updatePostCaption } from "@/lib/posts";
-import { canSeePost, findVisibleCompany, permissionError, requireWorkspace } from "@/lib/session";
+import { CommentError, retryFirstComment } from "@/lib/comments";
+import { commentPlatforms } from "@/lib/comments/config";
+import { canSeePost, companyWhere, findVisibleCompany, permissionError, requireWorkspace, type WorkspaceCtx } from "@/lib/session";
 import type { MetaFormat, TikTokOptions } from "@/lib/social/types";
 
-const friendly = (e: unknown) => (e instanceof PostError || e instanceof LimitError || e instanceof ApprovalError ? e.message : null);
+const friendly = (e: unknown) => (e instanceof PostError || e instanceof LimitError || e instanceof ApprovalError || e instanceof CommentError ? e.message : null);
 
 export type CreateState = { error?: string } | undefined;
 
@@ -23,6 +25,7 @@ export async function createPostAction(input: {
   tiktokPrivacy?: string;
   tiktok?: TikTokOptions;
   formats?: Partial<Record<"FACEBOOK" | "INSTAGRAM", MetaFormat>>;
+  firstComment?: string;
 }): Promise<CreateState> {
   const ctx = await requireWorkspace();
   const { user, workspace } = ctx;
@@ -40,6 +43,7 @@ export async function createPostAction(input: {
       captionOverrides: input.captionOverrides,
       options: { tiktokPrivacy: input.tiktokPrivacy, tiktok: input.tiktok },
       formats: input.formats,
+      firstComment: input.firstComment ? { text: input.firstComment, platforms: commentPlatforms(user.email) } : undefined,
     });
   } catch (e) {
     const msg = friendly(e);
@@ -53,14 +57,14 @@ export async function createPostAction(input: {
 }
 
 // Ações dos botões do painel. Voltam para a mesma tela, com a mensagem de erro se houver.
-async function run(form: FormData, fn: (workspaceId: string) => Promise<void>) {
+async function run(form: FormData, fn: (workspaceId: string, ctx: WorkspaceCtx) => Promise<void>) {
   const back = String(form.get("back") || "/app/publicacoes");
   const safeBack = /^\/app\/(publicacoes|calendario)(\?|\/|$)/.test(back) ? back : "/app/publicacoes";
   const ctx = await requireWorkspace();
   let error: string | null = permissionError(ctx, "publish");
   try {
     if (!error && !(await canSeePost(ctx, String(form.get("postId"))))) error = "Publicação não encontrada.";
-    if (!error) await fn(ctx.workspace.id);
+    if (!error) await fn(ctx.workspace.id, ctx);
   } catch (e) {
     error = friendly(e) ?? (e as Error).message;
   }
@@ -83,7 +87,13 @@ export async function resendApprovalAction(form: FormData) {
 }
 
 export async function updateCaptionAction(form: FormData) {
-  await run(form, (ws) => updatePostCaption(ws, String(form.get("postId")), String(form.get("caption") ?? "")));
+  const firstComment = form.get("firstComment"); // o campo só aparece quando a função está ligada
+  await run(form, (ws, ctx) => updatePostCaption(ws, String(form.get("postId")), String(form.get("caption") ?? ""),
+    typeof firstComment === "string" ? { text: firstComment, platforms: commentPlatforms(ctx.user.email) } : undefined));
+}
+
+export async function retryFirstCommentAction(form: FormData) {
+  await run(form, (_ws, ctx) => retryFirstComment(companyWhere(ctx), String(form.get("targetId"))));
 }
 
 export async function cancelAction(form: FormData) {

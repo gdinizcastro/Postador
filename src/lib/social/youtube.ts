@@ -16,14 +16,18 @@ export const YOUTUBE_SCOPES = [
   "https://www.googleapis.com/auth/youtube.readonly", // nome e id do canal
 ];
 
+// Comentários: só para quem tem a função ligada (ver src/lib/comments/config.ts).
+export const YOUTUBE_COMMENTS_SCOPE = "https://www.googleapis.com/auth/youtube.force-ssl";
+
 // Pode usar um cliente OAuth próprio ou o mesmo do login com Google.
 export const youtubeClientId = () => env.YOUTUBE_CLIENT_ID || env.GOOGLE_CLIENT_ID;
 const clientSecret = () => env.YOUTUBE_CLIENT_SECRET || env.GOOGLE_CLIENT_SECRET;
 export const youtubeConfigured = () => Boolean(youtubeClientId() && clientSecret());
 
-export function youtubeAuthUrl(state: string) {
+export function youtubeAuthUrl(state: string, comments = false) {
   return `https://accounts.google.com/o/oauth2/v2/auth?${form({
-    client_id: youtubeClientId()!, redirect_uri: redirectUri(), response_type: "code", scope: YOUTUBE_SCOPES.join(" "),
+    client_id: youtubeClientId()!, redirect_uri: redirectUri(), response_type: "code",
+    scope: [...YOUTUBE_SCOPES, ...(comments ? [YOUTUBE_COMMENTS_SCOPE] : [])].join(" "),
     // offline + consent: garante o refresh_token para publicar agendado sem a pessoa por perto.
     access_type: "offline", prompt: "consent", include_granted_scopes: "true", state })}`;
 }

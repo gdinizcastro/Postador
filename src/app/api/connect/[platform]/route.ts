@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
 import { withQuery } from "@/lib/action-result";
+import { commentsEnabledFor } from "@/lib/comments/config";
 import { limitsOf } from "@/lib/plans";
 import { X_CONNECT_MESSAGE } from "@/lib/x-credits";
 import { createOAuthState } from "@/lib/oauth-state";
@@ -31,5 +32,6 @@ export async function GET(req: NextRequest, route: RouteContext<"/api/connect/[p
 
   const verifier = provider.needsVerifier ? newPkceVerifier() : undefined;
   const state = await createOAuthState(company.id, verifier);
-  redirect(provider.start(state, verifier));
+  const comments = provider.platforms.some((p) => commentsEnabledFor(p, ctx.user.email));
+  redirect(provider.start(state, { verifier, comments }));
 }

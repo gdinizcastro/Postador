@@ -5,13 +5,16 @@ import { db } from "@/lib/db";
 import { formatDateTime, PLATFORM_LABEL } from "@/lib/format";
 import { PlatformIcon } from "@/components/PlatformIcon";
 import { CompanyFilter, PlatformFilter } from "@/components/Filters";
-import { IconAlert, IconCalendar, IconCheck, IconClock, IconExternal, IconImage, IconPlane, IconRetry, IconTrash, IconVideo } from "@/components/site/icons";
+import { IconAlert, IconCalendar, IconChat, IconCheck, IconClock, IconExternal, IconImage, IconPlane, IconRetry, IconTrash, IconVideo } from "@/components/site/icons";
 import { Flash } from "@/components/Flash";
 import { companyWhere, getActiveCompany, requireWorkspace } from "@/lib/session";
 import { can } from "@/lib/team-shared";
-import { cancelAction, rescheduleAction, resendApprovalAction, retryAction, updateCaptionAction } from "./actions";
+import { cancelAction, rescheduleAction, resendApprovalAction, retryAction, retryFirstCommentAction, updateCaptionAction } from "./actions";
 import { APPROVAL_HELD_MESSAGE } from "@/lib/approvals";
+import { commentPlatforms } from "@/lib/comments/config";
+import { acceptsFirstComment } from "@/lib/comments/shared";
 import { ACTIVE_PLATFORMS } from "@/lib/features";
+import type { PublishOptions } from "@/lib/social/types";
 import { reconnectHref } from "@/lib/social/reconnect";
 import { PostMediaThumb } from "@/components/posts/PostMediaThumb";
 
@@ -121,8 +124,8 @@ export default async function PublicacoesPage({ searchParams }: PageProps<"/app/
       </div>
 
       <div className="mt-4">
-        {tab === "agendadas" && <Scheduled targetWhere={targetWhere} back={back} canEdit={canEdit} />}
-        {tab === "publicadas" && <Published targetWhere={targetWhere} />}
+        {tab === "agendadas" && <Scheduled targetWhere={targetWhere} back={back} canEdit={canEdit} comments={commentPlatforms(ctx.user.email)} />}
+        {tab === "publicadas" && <Published targetWhere={targetWhere} back={back} canEdit={canEdit} />}
         {tab === "erros" && <Failed targetWhere={targetWhere} back={back} canEdit={canEdit} />}
       </div>
     </div>
@@ -133,7 +136,7 @@ function Empty({ children }: { children: React.ReactNode }) {
   return <p className="rounded-2xl border border-dashed border-black/15 bg-white p-8 text-center text-sm text-black/60">{children}</p>;
 }
 
-async function Scheduled({ targetWhere, back, canEdit }: { targetWhere: Prisma.PostTargetWhereInput; back: string; canEdit: boolean }) {
+async function Scheduled({ targetWhere, back, canEdit, comments }: { targetWhere: Prisma.PostTargetWhereInput; back: string; canEdit: boolean; comments: Platform[] }) {
   // Nos destinos do próprio post, só o filtro de rede importa.
   const accountFilter: Prisma.PostTargetWhereInput = targetWhere.socialAccount ? { socialAccount: targetWhere.socialAccount } : {};
   const posts = await db.post.findMany({
@@ -147,6 +150,8 @@ async function Scheduled({ targetWhere, back, canEdit }: { targetWhere: Prisma.P
     <ul className="space-y-3">
       {posts.map((p) => {
         const retrying = p.targets.filter((t) => t.error);
+        const firstComment = p.targets.find((t) => t.firstComment)?.firstComment;
+        const canComment = p.targets.some((t) => acceptsFirstComment(t.socialAccount.platform, comments, (t.options as PublishOptions | null)?.format));
         return (
           <li key={p.id} className="rounded-2xl border border-black/10 bg-white p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -158,6 +163,7 @@ async function Scheduled({ targetWhere, back, canEdit }: { targetWhere: Prisma.P
                   <span className="ml-2 inline-flex items-center gap-1 font-normal text-black/50">{p.company.name} · {p.media.kind === "VIDEO" ? <><IconVideo className="size-3.5" /> Vídeo</> : <><IconImage className="size-3.5" /> Foto</>}</span>
                 </p>
                 <p className="mt-1 whitespace-pre-line text-sm text-black/80">{snippet(p.caption)}</p>
+                {firstComment && <p className="mt-1.5 flex items-start gap-1.5 text-xs text-black/60"><IconChat className="mt-px size-3.5 flex-none" /> <span><strong>Primeiro comentário:</strong> {snippet(firstComment)}</span></p>}
                 <ApprovalBadge p={p} />
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {p.targets.map((t) => <Chip key={t.id} platform={t.socialAccount.platform} name={t.socialAccount.name} />)}
@@ -193,12 +199,17 @@ async function Scheduled({ targetWhere, back, canEdit }: { targetWhere: Prisma.P
             </div>
             {canEdit && p.status === "SCHEDULED" && (
               <details className="mt-3 text-sm">
-                <summary className="cursor-pointer text-xs font-semibold text-black/60 hover:text-brand">Editar legenda{p.approvalStatus !== "NONE" ? " (o cliente recebe o pedido de aprovação de novo)" : ""}</summary>
+                <summary className="cursor-pointer text-xs font-semibold text-black/60 hover:text-brand">Editar legenda{canComment ? " e primeiro comentário" : ""}{p.approvalStatus !== "NONE" ? " (o cliente recebe o pedido de aprovação de novo)" : ""}</summary>
                 <form action={updateCaptionAction} className="mt-2 flex flex-col gap-2">
                   <input type="hidden" name="postId" value={p.id} />
                   <input type="hidden" name="back" value={back} />
                   <textarea name="caption" required rows={4} defaultValue={p.caption} className="w-full rounded-lg border border-black/15 px-3 py-2 outline-none focus:border-brand" />
-                  <button className={`${btn} self-start`}>Salvar legenda</button>
+                  {canComment && (
+                    <label className="text-xs font-semibold text-black/60">Primeiro comentário (vazio = não comenta)
+                      <textarea name="firstComment" rows={2} defaultValue={firstComment ?? ""} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm font-normal text-ink outline-none focus:border-brand" />
+                    </label>
+                  )}
+                  <button className={`${btn} self-start`}>{canComment ? "Salvar" : "Salvar legenda"}</button>
                 </form>
               </details>
             )}
@@ -209,7 +220,7 @@ async function Scheduled({ targetWhere, back, canEdit }: { targetWhere: Prisma.P
   );
 }
 
-async function Published({ targetWhere }: { targetWhere: Prisma.PostTargetWhereInput }) {
+async function Published({ targetWhere, back, canEdit }: { targetWhere: Prisma.PostTargetWhereInput; back: string; canEdit: boolean }) {
   const targets = await db.postTarget.findMany({
     where: { ...targetWhere, status: "PUBLISHED" },
     include: { socialAccount: true, post: { include: { company: true, media: true } } },
@@ -229,6 +240,17 @@ async function Published({ targetWhere }: { targetWhere: Prisma.PostTargetWhereI
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium">{snippet(t.captionOverride ?? t.post.caption)}</p>
             <p className="text-xs text-black/50">{t.socialAccount.name} · {t.post.company.name} · {t.publishedAt ? formatDateTime(t.publishedAt) : ""}{t.result ? ` · ${t.result}` : ""}</p>
+            {t.firstCommentStatus === "PUBLISHED" && <p className="mt-0.5 flex items-center gap-1 text-xs text-[#14915A]"><IconChat className="size-3.5" /> Primeiro comentário publicado</p>}
+            {t.firstCommentStatus === "PENDING" && <p className="mt-0.5 flex items-center gap-1 text-xs text-black/55"><IconClock className="size-3.5 flex-none" /> Primeiro comentário a caminho{t.firstCommentError ? `. Última tentativa: ${t.firstCommentError}` : ""}</p>}
+            {t.firstCommentStatus === "FAILED" && (
+              <form action={retryFirstCommentAction} className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-[#B42318]">
+                <input type="hidden" name="postId" value={t.postId} />
+                <input type="hidden" name="targetId" value={t.id} />
+                <input type="hidden" name="back" value={back} />
+                <span>O post saiu, mas o primeiro comentário não: {t.firstCommentError}</span>
+                {canEdit && <button className="inline-flex items-center gap-1 font-semibold underline"><IconRetry className="size-3.5" /> Tentar comentar de novo</button>}
+              </form>
+            )}
           </div>
           {t.url
             ? <a href={t.url} target="_blank" rel="noreferrer" className={btn}><IconExternal className="size-3.5" /> Ver na rede</a>
