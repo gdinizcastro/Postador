@@ -16,9 +16,9 @@ const fmt = (d: Date) => d.toLocaleString("pt-BR", { timeZone: "America/Sao_Paul
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-3xl border border-black/10 bg-white p-6 md:p-8">
-      <h2 className="text-lg font-bold">{title}</h2>
-      <div className="mt-4 space-y-3 text-sm text-black/75">{children}</div>
+    <section className="border-t border-black/10 p-4 md:p-6">
+      <h2 className="font-bold">{title}</h2>
+      <div className="mt-3 space-y-3 text-sm text-black/75">{children}</div>
     </section>
   );
 }
@@ -35,10 +35,8 @@ export default async function McpPage({ searchParams }: PageProps<"/app/mcp">) {
     <div className="max-w-3xl">
       <h1 className="text-2xl font-semibold">IA e API</h1>
       <p className="mt-2 text-black/60">
-        Use o ChatGPT, o Claude, o Cursor ou o n8n para criar e agendar posts no Postador conversando:
-        &ldquo;agende esta foto no Instagram e no Facebook da Padaria amanhã às 18h&rdquo;.
+        Publique sem abrir o painel: converse com o seu assistente de IA ou ligue o seu próprio sistema.
       </p>
-      <p className="mt-2 text-sm text-black/60">{YOUTUBE_AI_NOTE}</p>
       <Flash ok={q.ok} erro={q.erro} />
 
       {!roleOk && <div className="mt-6 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">{permissionMessage("companies")}</div>}
@@ -56,7 +54,17 @@ export default async function McpPage({ searchParams }: PageProps<"/app/mcp">) {
         </Link>
       )}
 
-      <div className="mt-6 space-y-6">
+      {/* Volta aberto depois de apagar um token ou desconectar um aplicativo (?ok= / ?erro=). */}
+      <details open={!!(q.ok || q.erro)} className="group mt-3 rounded-2xl border border-black/10 bg-white">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl p-4 text-sm hover:text-brand [&::-webkit-details-marker]:hidden">
+          <span><strong>Assistentes de IA (MCP)</strong><span className="block text-black/55">Para agendar posts conversando com o ChatGPT, o Claude, o Cursor ou o n8n.</span></span>
+          <span className="font-semibold text-brand group-open:hidden">Abrir</span>
+          <span className="hidden font-semibold text-brand group-open:inline">Fechar</span>
+        </summary>
+        <div className="space-y-2 px-4 pb-4 text-sm text-black/60 md:px-6">
+          <p>Exemplo: &ldquo;agende esta foto no Instagram e no Facebook da Padaria amanhã às 18h&rdquo;.</p>
+          <p>{YOUTUBE_AI_NOTE}</p>
+        </div>
         <Section title="Endereço do servidor MCP">
           <code className="block break-all rounded-lg bg-black/5 px-3 py-2 font-mono">{MCP_RESOURCE}</code>
           <p><strong>Claude</strong> (site ou app): Configurações → Conectores → Adicionar conector personalizado → cole o endereço → Conectar. Entre com sua conta do Postador e clique em Permitir.</p>
@@ -112,7 +120,7 @@ export default async function McpPage({ searchParams }: PageProps<"/app/mcp">) {
           </ul>
           <p className="text-black/50">Valem os mesmos limites do seu plano. Tudo que a IA agenda aparece no painel e no calendário.</p>
         </Section>
-      </div>
+      </details>
     </div>
   );
 }
