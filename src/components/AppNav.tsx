@@ -27,15 +27,15 @@ export function AppNav({ hide = [] }: { hide?: string[] }) {
   const path = usePathname();
   const isActive = (href: string) => (href === "/app" ? path === "/app" : path === href || path.startsWith(href + "/"));
   return (
-    <nav className="flex flex-col gap-0.5">
+    <nav className="flex flex-col">
       {ITEMS.filter((i) => !hide.includes(i.href)).map(({ href, label, Icon }) => (
         <Link
           key={href}
           href={href}
           aria-current={isActive(href) ? "page" : undefined}
-          className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] transition-colors ${isActive(href) ? "bg-white/10 font-semibold text-white" : "text-white/65 hover:bg-white/5 hover:text-white"}`}
+          className={`flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] leading-5 md:py-1.5 md:text-sm transition-colors ${isActive(href) ? "bg-white/10 font-semibold text-white" : "text-white/65 hover:bg-white/5 hover:text-white"}`}
         >
-          <Icon className={`size-5 ${isActive(href) ? "text-brand-light" : ""}`} />
+          <Icon className={`size-[18px] ${isActive(href) ? "text-brand-light" : ""}`} />
           {label}
         </Link>
       ))}

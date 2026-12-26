@@ -36,19 +36,19 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <KeepSession />
       {/* Menu lateral (no celular: barra no topo e menu em tela cheia) */}
       <MobileMenu logo={<Logo onDark href="/app" />} canPublish={can(role, "publish")}>
-          <div className="px-1">
+          <div className="px-1 empty:hidden">
             <WorkspaceSwitcher workspaces={workspaces.map((w) => ({ ...w, role: ROLE_LABEL[w.role] }))} activeId={workspace.id} />
           </div>
           <div className="px-1">
             <CompanySwitcher companies={companies.map((c) => ({ id: c.id, name: c.name }))} activeId={active?.id ?? null} />
           </div>
           {can(role, "publish") && (
-            <Link href="/app/publicacoes/nova" className="cta mx-1 flex items-center justify-center gap-2 rounded-xl bg-brand py-3 font-bold text-white hover:bg-brand-dark">
+            <Link href="/app/publicacoes/nova" className="cta mx-1 flex items-center justify-center gap-2 rounded-xl bg-brand py-2.5 font-bold text-white hover:bg-brand-dark">
               <IconPlane /> Nova publicação
             </Link>
           )}
           <AppNav hide={hide} />
-          <div className="mt-auto flex flex-col gap-3">
+          <div className="mt-auto flex flex-col gap-2">
             {open !== null && (
               <Link href="/app/plano" className="rounded-xl bg-night-2 p-3.5 text-[13px] text-white/70 hover:bg-white/10">
                 <span className="flex justify-between"><span>Plano {plan.label}</span><strong className="text-white">{open} / {plan.maxScheduledAtOnce}</strong></span>
