@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AppNav } from "@/components/AppNav";
 import { CompanySwitcher } from "@/components/CompanySwitcher";
+import { KeepSession } from "@/components/KeepSession";
 import { Logo } from "@/components/Logo";
 import { MobileMenu } from "@/components/MobileMenu";
 import { SignOutButton } from "@/components/SignOutButton";
@@ -29,6 +30,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const usedPct = open === null ? 0 : Math.min(100, Math.round((open / plan.maxScheduledAtOnce) * 100));
   return (
     <div className="flex min-h-full flex-1 flex-col md:flex-row">
+      <KeepSession />
       {/* Menu lateral (no celular: barra no topo e menu em tela cheia) */}
       <MobileMenu logo={<Logo onDark href="/app" />} canPublish={can(role, "publish")}>
           <div className="px-1">

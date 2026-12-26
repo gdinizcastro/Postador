@@ -15,3 +15,6 @@ process.env.MERCADOPAGO_ACCESS_TOKEN = "TEST-token-falso";
 process.env.ANTHROPIC_API_KEY = "";
 // O X fica escondido no site (X_ENABLED desligado), mas a integração continua testada.
 process.env.X_ENABLED ??= "true";
+// Login com Google: credenciais falsas; o endereço do Google é sempre mockado.
+process.env.GOOGLE_CLIENT_ID = "google-teste";
+process.env.GOOGLE_CLIENT_SECRET = "segredo-teste";

@@ -31,6 +31,7 @@ export function AuthForm({ mode, next = "/app", defaultEmail, google = false }: 
   const [loading, setLoading] = useState(false);
   // Conta com verificação em duas etapas: depois da senha, pede o código do app autenticador.
   const [needsCode, setNeedsCode] = useState(false);
+  const [remember, setRemember] = useState(true);
   const [oq, setOq] = useState("");
   // eslint-disable-next-line react-hooks/set-state-in-effect -- lê a URL só no navegador (evita diferença na hidratação)
   useEffect(() => setOq(oauthQuery()), []);
@@ -54,7 +55,7 @@ export function AuthForm({ mode, next = "/app", defaultEmail, google = false }: 
   async function onGoogle() {
     setError(null);
     setLoading(true);
-    const res = await authClient.signIn.social({ provider: "google", callbackURL: next });
+    const res = await authClient.signIn.social({ provider: "google", callbackURL: next, additionalData: { remember } });
     if (res.error) {
       setLoading(false);
       setError("Não foi possível entrar com o Google agora. Use e-mail e senha ou tente mais tarde.");
@@ -85,7 +86,7 @@ export function AuthForm({ mode, next = "/app", defaultEmail, google = false }: 
     const password = String(f.get("password"));
     const res = mode === "cadastrar"
       ? await authClient.signUp.email({ name: String(f.get("name")), email, password })
-      : await authClient.signIn.email({ email, password });
+      : await authClient.signIn.email({ email, password, rememberMe: remember });
     setLoading(false);
     if (res.error) return setError(res.error.message ?? "Não foi possível continuar.");
     if (res.data && "twoFactorRedirect" in res.data && res.data.twoFactorRedirect) return setNeedsCode(true);
@@ -103,7 +104,13 @@ export function AuthForm({ mode, next = "/app", defaultEmail, google = false }: 
       <label className="text-sm">E-mail<input name="email" type="email" required defaultValue={defaultEmail} className={input} /></label>
       <label className="text-sm">Senha<PasswordInput name="password" minLength={8} required className={input} /></label>
       {mode === "entrar" && (
-        <Link href="/esqueci-senha" className="-mt-2 self-end text-xs text-black/60 hover:text-brand">Esqueci minha senha</Link>
+        <div className="-mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <label className="flex cursor-pointer items-center gap-2 text-sm">
+            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="size-4 accent-brand" />
+            Manter-me conectado
+          </label>
+          <Link href="/esqueci-senha" className="text-xs text-black/60 hover:text-brand">Esqueci minha senha</Link>
+        </div>
       )}
       {error && <p className="text-sm text-red-600">{error}</p>}
       <button disabled={loading} className="rounded-xl bg-brand font-semibold py-2.5 font-medium text-white hover:bg-brand-dark disabled:opacity-60">
