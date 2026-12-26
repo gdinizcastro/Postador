@@ -4,10 +4,10 @@ import { Flash } from "@/components/Flash";
 import { KeyCreator } from "@/components/api/KeyCreator";
 import { apiLimitsFor, apiVisibleTo } from "@/lib/api/config";
 import { apiPostsThisMonth, listApiKeys } from "@/lib/api/keys";
-import { API_PLATFORMS } from "@/lib/api/shared";
+import { API_PENDING_REVIEW, API_PLATFORMS } from "@/lib/api/shared";
 import { db } from "@/lib/db";
 import { BASE_URL } from "@/lib/env";
-import { networksText } from "@/lib/features";
+import { isPlatformActive, networksText } from "@/lib/features";
 import { formatDateTime } from "@/lib/format";
 import { AUTOMATION_SUSPENDED_MESSAGE } from "@/lib/mcp/access";
 import { requireWorkspace } from "@/lib/session";
@@ -52,6 +52,7 @@ export default async function ApiPage({ searchParams }: PageProps<"/app/api">) {
     listApiKeys(workspace.id), apiPostsThisMonth(workspace.id),
     db.company.findMany({ where: { workspaceId: workspace.id }, orderBy: { createdAt: "asc" }, select: { id: true, name: true } }),
   ]) : [[], 0, []];
+  const pending = API_PENDING_REVIEW.filter(isPlatformActive);
   const n = (v: number) => v.toLocaleString("pt-BR");
 
   return (
@@ -133,6 +134,12 @@ export default async function ApiPage({ searchParams }: PageProps<"/app/api">) {
               {ROUTES.map(([r, d]) => <li key={r} className="flex flex-wrap justify-between gap-x-4 gap-y-0.5 py-2"><code className="font-mono text-xs text-ink">{r}</code><span className="text-black/60">{d}</span></li>)}
             </ul>
             <p>Redes: {networksText(API_PLATFORMS)}. X e YouTube ficam de fora da API: publique neles pelo painel. No TikTok, você confirma cada post em <Link href="/app/confirmar" className="font-semibold text-brand">Confirmar posts</Link> antes de ele sair.</p>
+            {pending.length > 0 && (
+              <p className="rounded-xl bg-amber-50 p-3 text-amber-900">
+                {networksText(pending)} ainda precisam aprovar o nosso app. Até a aprovação, pode não ser possível conectar ou publicar nessas redes.
+              </p>
+            )}
+            <p><Link href="/documentacao#api" className="font-semibold text-brand">Ver a documentação completa</Link> · <Link href="/termos" className="font-semibold text-brand">Regras de uso</Link></p>
           </Section>
         </div>
       )}
