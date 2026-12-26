@@ -4,6 +4,7 @@ import { Flash } from "@/components/Flash";
 import { PlatformFilter } from "@/components/Filters";
 import { PlatformIcon } from "@/components/PlatformIcon";
 import { BarChart, fmtNum, LineChart } from "@/components/insights/Charts";
+import { WeekHeatmap } from "@/components/insights/WeekHeatmap";
 import { IconAlert, IconChart, IconClock, IconExternal, IconRetry } from "@/components/site/icons";
 import { db } from "@/lib/db";
 import { ACTIVE_PLATFORMS } from "@/lib/features";
@@ -115,6 +116,8 @@ export default async function InsightsPage({ searchParams }: PageProps<"/app/ins
               <BarChart points={r.interactionsSeries} unit="interações" label="Interações por dia de publicação" />
             </section>
           </div>
+
+          <WeekHeatmap week={r.week} mixed={!platform && r.networks.filter((n) => n.posts > 0).length > 1} />
 
           <div className="flex flex-wrap gap-5">
             {/* Melhores posts */}
