@@ -77,16 +77,19 @@ export function KeysVisual() {
   );
 }
 
-// Redes previstas para a API e as que continuam só no painel.
-export function ApiNetworksVisual({ inApi, panelOnly }: { inApi: Platform[]; panelOnly: Platform[] }) {
+// Redes da API (as que ainda esperam a aprovação da rede vêm marcadas) e as que continuam só no painel.
+export function ApiNetworksVisual({ inApi, pending, panelOnly }: { inApi: Platform[]; pending: Platform[]; panelOnly: Platform[] }) {
   const row = (p: Platform, tag: React.ReactNode) => (
     <li key={p} className="flex items-center gap-3 py-2.5 text-sm font-semibold"><PlatformIcon platform={p} size="xs" /><span className="flex-1">{PLATFORM_LABEL[p]}</span>{tag}</li>
   );
+  const ready = inApi.filter((p) => !pending.includes(p));
+  const names = (list: Platform[]) => list.map((p) => PLATFORM_LABEL[p]).join(", ");
   return (
-    <Visual label={`Pela API: ${inApi.map((p) => PLATFORM_LABEL[p]).join(", ")}. Só pelo painel: ${panelOnly.map((p) => PLATFORM_LABEL[p]).join(", ")}`}>
+    <Visual label={`Pela API: ${names(ready)}. ${pending.length ? `Falta a rede aprovar: ${names(pending)}. ` : ""}Só pelo painel: ${names(panelOnly)}`}>
       <Frame title="Redes">
         <ul className="divide-y divide-black/6">
-          {inApi.map((p) => row(p, <Tag>{p === "TIKTOK" ? "Com a sua confirmação" : "Pela API"}</Tag>))}
+          {ready.map((p) => row(p, <Tag>{p === "TIKTOK" ? "Com a sua confirmação" : "Pela API"}</Tag>))}
+          {pending.map((p) => row(p, <Tag tone="wait">Falta a rede aprovar</Tag>))}
           {panelOnly.map((p) => row(p, <Tag tone="wait">Só pelo painel</Tag>))}
         </ul>
       </Frame>

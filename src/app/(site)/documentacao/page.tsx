@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AppIcon } from "@/components/Logo";
 import { WINDOWS_APP } from "@/lib/desktop";
 import { LEGAL, YOUTUBE_AI_NOTE } from "@/lib/legal";
+import { API_LAUNCHED, API_PENDING_REVIEW, API_PLATFORMS } from "@/lib/api/shared";
 import { networksText, X_ENABLED } from "@/lib/features";
 import { X_PACK } from "@/lib/x-credits-pack";
 import { formatCredits, X_LINK_POST_CREDITS, X_POST_CREDITS } from "@/lib/x-credits-shared";
@@ -35,6 +36,7 @@ const SECTIONS = [
   ["canva", "Canva"],
   ["insights", "Insights"],
   ["mcp", "Servidor MCP"],
+  ...(API_LAUNCHED ? [["api", "API"] as const] : []),
   ["equipe", "Equipe e aprovação"],
   ["windows", "App para Windows"],
   ["planos", "Planos, teste e pagamento"],
@@ -55,6 +57,115 @@ function Section({ id, title, children }: { id: string; title: string; children:
   );
 }
 
+const API_CALLS = [
+  ["GET /me", "Plano, limites e quantos posts do mês já foram usados."],
+  ["GET /companies", "Suas empresas, com o id de cada uma."],
+  ["GET /companies/{id}/accounts", "Contas de redes conectadas na empresa. needs_reconnect = a conta precisa ser reconectada no painel."],
+  ["POST /media", "Envia uma foto ou um vídeo e devolve o id. Mande {\"url\": \"https://…\"} em JSON ou o arquivo no corpo, com o Content-Type dele (image/jpeg, image/png, video/mp4, video/quicktime ou video/webm)."],
+  ["POST /posts", "Agenda ou publica agora."],
+  ["GET /posts", "Lista as publicações. Filtros: company_id, status, from, to, limit (até 100) e cursor (o next_cursor da página anterior)."],
+  ["GET /posts/{id}", "Mostra o andamento e o link do post em cada rede."],
+  ["PATCH /posts/{id}", "Troca caption e/ou scheduled_at de um post que ainda não saiu."],
+  ["DELETE /posts/{id}", "Cancela um post que ainda não saiu em nenhuma rede."],
+  ["POST /posts/{id}/retry", "Tenta de novo só as redes que deram erro."],
+];
+
+const API_FIELDS = [
+  ["company_id", "Obrigatório. A empresa."],
+  ["media_id", "Obrigatório. O id devolvido por POST /media. Arquivo que não vira post é apagado depois de 24 horas."],
+  ["account_ids", "Obrigatório. Lista de contas da empresa."],
+  ["caption", "Obrigatório. A legenda."],
+  ["scheduled_at", "Data e hora em ISO 8601, ex.: 2027-01-20T18:30. Sem fuso, vale o horário de Brasília. Sem este campo, publica agora."],
+  ["captions", "Legenda diferente por conta: {\"id_da_conta\": \"texto\"}."],
+  ["facebook_format, instagram_format", "feed, reels ou story."],
+];
+
+const API_ERRORS = [
+  ["400", "invalid_request: campo faltando, com nome errado ou data no passado."],
+  ["401", "unauthorized: chave ausente, inválida ou apagada."],
+  ["403", "plan_required, forbidden, read_only ou suspended: o plano, a pessoa que criou a chave ou a própria chave não permite."],
+  ["404", "not_found: não existe ou a chave não tem acesso."],
+  ["409", "idempotency_conflict, in_progress ou post_canceled: a Idempotency-Key já foi usada em outro pedido, ainda está sendo processada ou o post foi cancelado."],
+  ["413 e 415", "too_large ou unsupported_media: arquivo grande demais ou de um tipo que não aceitamos."],
+  ["422", "post_rejected, limit_reached, network_unavailable ou download_failed: o pedido está certo, mas uma regra do post, do plano ou da rede impede."],
+  ["429", "rate_limited, monthly_limit ou media_limit: limite atingido. Nos limites por minuto e de arquivos, o cabeçalho Retry-After diz quantos segundos esperar."],
+];
+
+function ApiSection() {
+  const pre = "mb-4 overflow-x-auto rounded-xl bg-night p-4 text-xs leading-relaxed text-white/90 [&_code]:bg-transparent [&_code]:p-0";
+  const n = (v: number) => v.toLocaleString("pt-BR");
+  const table = (head: [string, string], rows: string[][]) => (
+    <table>
+      <thead><tr><th>{head[0]}</th><th>{head[1]}</th></tr></thead>
+      <tbody>{rows.map(([a, b]) => <tr key={a}><td><code>{a}</code></td><td>{b}</td></tr>)}</tbody>
+    </table>
+  );
+  return (
+    <Section id="api" title="API">
+      <p>
+        Com a API, a sua loja, site ou sistema publica nas suas contas sem ninguém abrir o painel. Ela faz parte do {TIERS.PRO_AI.label}
+        {AGENCY_ENABLED && <> e do {TIERS.AGENCY.label}</>}, inclusive no teste grátis. Endereço: <code>{LEGAL.site}/api/v1</code>.
+      </p>
+      <h3>Chave</h3>
+      <p>
+        Crie a chave em <Link href="/app/api">API do Postador</Link>, no painel, e envie em todas as chamadas no cabeçalho{" "}
+        <code>Authorization: Bearer pak_…</code>. Ela aparece uma vez só. Você pode limitar a chave a uma empresa ou só à leitura, e apagar quando quiser.
+        Use a chave só no seu servidor, nunca em uma página ou aplicativo que outras pessoas abrem.
+      </p>
+      <h3>Publicar em dois passos</h3>
+      <pre className={pre}><code>{`curl ${LEGAL.site}/api/v1/media \\
+  -H "Authorization: Bearer pak_SUA_CHAVE" \\
+  -H "Content-Type: application/json" \\
+  -d '{"url": "https://seusite.com.br/foto.jpg"}'
+
+curl ${LEGAL.site}/api/v1/posts \\
+  -H "Authorization: Bearer pak_SUA_CHAVE" \\
+  -H "Content-Type: application/json" \\
+  -H "Idempotency-Key: pedido-123" \\
+  -d '{
+    "company_id": "ID_DA_EMPRESA",
+    "media_id": "ID_DO_PRIMEIRO_PASSO",
+    "account_ids": ["ID_DA_CONTA"],
+    "caption": "Promoção de hoje!",
+    "scheduled_at": "2027-01-20T18:30"
+  }'`}</code></pre>
+      <p>
+        Mande uma <code>Idempotency-Key</code> diferente para cada post. Se a conexão cair e o seu sistema repetir o mesmo pedido com a mesma chave,
+        ele recebe o post que já existe, em vez de publicar duas vezes.
+      </p>
+      <h3>Chamadas</h3>
+      {table(["Chamada", "O que faz"], API_CALLS)}
+      <h3>Campos de POST /posts</h3>
+      {table(["Campo", "Uso"], API_FIELDS)}
+      <h3>Status do post</h3>
+      <p>
+        <code>scheduled</code> (agendado), <code>publishing</code> (saindo), <code>published</code> (saiu em todas as redes), <code>partial</code> (saiu em
+        parte delas), <code>failed</code> (erro) e <code>awaiting_confirmation</code> (só falta confirmar o TikTok). Cada rede tem o próprio status, link e motivo do erro em <code>targets</code>.
+      </p>
+      <h3>TikTok</h3>
+      <p>
+        O TikTok exige que você veja o post antes de cada envio. A resposta traz <code>confirm_url</code>: abra o link, veja a prévia, escolha quem pode ver e confirme.
+        As outras redes do mesmo post saem na hora marcada.
+      </p>
+      <h3>Erros</h3>
+      <p>Todo erro vem como <code>{`{"error": {"code": "…", "message": "…"}}`}</code>, com a mensagem em português.</p>
+      {table(["HTTP", "Códigos"], API_ERRORS)}
+      <h3>Limites</h3>
+      <ul>
+        <li>{TIERS.PRO_AI.label}: {n(TIERS.PRO_AI.apiPostsPerMonth)} posts por mês e {TIERS.PRO_AI.automationRequestsPerMinute} chamadas por minuto.{AGENCY_ENABLED && <> {TIERS.AGENCY.label}: {n(TIERS.AGENCY.apiPostsPerMonth)} posts e {TIERS.AGENCY.automationRequestsPerMinute} chamadas.</>} No teste grátis: {TRIALS.PRO_AI.apiPostsPerMonth} posts e {TRIALS.PRO_AI.automationRequestsPerMinute} chamadas.</li>
+        <li>Um post em várias redes conta uma vez. Cancelar não devolve o uso do mês.</li>
+        <li>Valem também os limites do seu plano, como o tamanho do arquivo, e os de cada rede.</li>
+      </ul>
+      <h3>Redes</h3>
+      <p>
+        {networksText(API_PLATFORMS)}. YouTube{X_ENABLED ? " e X ficam" : " fica"} de fora por regra da própria rede: publique pelo painel.
+        {API_PENDING_REVIEW.length > 0 && <> <strong>{networksText(API_PENDING_REVIEW)} ainda precisam aprovar o nosso app</strong>: até a aprovação, pode não ser possível conectar ou publicar nessas redes.</>}
+      </p>
+      <p>A API é para as contas das suas empresas ou das que você administra. As regras estão nos <Link href="/termos">Termos de Serviço</Link>.</p>
+    </Section>
+  );
+}
+
 export default function Documentacao() {
   const tiers = AGENCY_ENABLED ? (["PRO", "PRO_AI", "AGENCY"] as const) : (["PRO", "PRO_AI"] as const);
   const rows: [string, (t: (typeof tiers)[number]) => string][] = [
@@ -69,6 +180,7 @@ export default function Documentacao() {
     ["Vídeos com IA (8 s) / mês", (t) => lim(TIERS[t].aiVideosPerMonth)],
     ["Análises da concorrência / mês", (t) => lim(TIERS[t].aiAnalysesPerMonth)],
     ["Servidor MCP", (t) => (TIERS[t].mcp ? "sim" : "—")],
+    ...(API_LAUNCHED ? [["Posts pela API / mês", (t) => (TIERS[t].apiPostsPerMonth ? TIERS[t].apiPostsPerMonth.toLocaleString("pt-BR") : "—")] as [string, (t: (typeof tiers)[number]) => string]] : []),
     ["Canva", (t) => (TIERS[t].canva ? "sim" : "—")],
     ["Pessoas na equipe", (t) => lim(TIERS[t].maxTeamMembers)],
     ["Aprovação pelo cliente", (t) => (TIERS[t].approvals ? "sim" : "—")],
@@ -93,7 +205,7 @@ export default function Documentacao() {
           <span className="text-xl font-semibold text-ink">{LEGAL.product}</span>
         </div>
         <h1 className="text-4xl font-bold text-ink">Documentação</h1>
-        <p className="mt-2 text-sm text-black/50">Como o {LEGAL.product} funciona, função por função. Atualizada em 19 de dezembro de 2026.</p>
+        <p className="mt-2 text-sm text-black/50">Como o {LEGAL.product} funciona, função por função. Atualizada em 26 de dezembro de 2026.</p>
 
         <details className="mt-6 rounded-xl border border-black/10 p-4 text-sm lg:hidden">
           <summary className="cursor-pointer font-semibold text-ink">Nesta página</summary>
@@ -315,6 +427,8 @@ export default function Documentacao() {
           </p>
         </Section>
 
+        {API_LAUNCHED && <ApiSection />}
+
         <Section id="equipe" title="Equipe e aprovação">
           <p>No plano Agência, até {TIERS.AGENCY.maxTeamMembers} pessoas trabalham na mesma conta, por convite enviado por e-mail. Papéis:</p>
           <table>
@@ -381,7 +495,7 @@ export default function Documentacao() {
           <ul>
             <li>Todo o tráfego usa HTTPS.</li>
             <li>Tokens das redes sociais e do Canva são guardados criptografados com AES-256-GCM.</li>
-            <li>Senhas das contas são guardadas só como hash; tokens pessoais do MCP, também só como hash.</li>
+            <li>Senhas das contas são guardadas só como hash; tokens pessoais do MCP e chaves da API, também só como hash.</li>
             <li>A área de administração do site exige verificação em duas etapas.</li>
             <li>Pagamentos com cartão são processados pelo Mercado Pago; o número do cartão não passa pelos nossos servidores (o formulário gera um token direto no Mercado Pago).</li>
             <li>Avisos do Mercado Pago (webhooks) são aceitos só com assinatura válida.</li>
