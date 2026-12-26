@@ -6,7 +6,8 @@ import { API_LAUNCHED, API_PENDING_REVIEW, API_PLATFORMS } from "@/lib/api/share
 import { networksText, X_ENABLED } from "@/lib/features";
 import { X_PACK } from "@/lib/x-credits-pack";
 import { formatCredits, X_LINK_POST_CREDITS, X_POST_CREDITS } from "@/lib/x-credits-shared";
-import { AGENCY_ENABLED, TIERS, TRIAL_DAYS, TRIALS, YEARLY_MONTHS_CHARGED, formatBRL } from "@/lib/plans";
+import type { PlanTier } from "@/generated/prisma/enums";
+import { AGENCY_ENABLED, FREE_LIMITS, FREE_SUMMARY, type PlanLimits, TIER_ORDER, TIERS, TRIAL_DAYS, TRIALS, YEARLY_MONTHS_CHARGED, formatBRL } from "@/lib/plans";
 import { ROLE_HELP, ROLE_LABEL } from "@/lib/team-shared";
 import { pageMetadata } from "@/lib/seo";
 
@@ -58,7 +59,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
 }
 
 const API_CALLS = [
-  ["GET /me", "Plano, limites e quantos posts do mês já foram usados."],
+  ["GET /me", "Plano, limites, posts do mês já usados e quantos agendamentos estão na fila."],
   ["GET /companies", "Suas empresas, com o id de cada uma."],
   ["GET /companies/{id}/accounts", "Contas de redes conectadas na empresa. needs_reconnect = a conta precisa ser reconectada no painel."],
   ["POST /media", "Envia uma foto ou um vídeo e devolve o id. Mande {\"url\": \"https://…\"} em JSON ou o arquivo no corpo, com o Content-Type dele (image/jpeg, image/png, video/mp4, video/quicktime ou video/webm)."],
@@ -94,6 +95,7 @@ const API_ERRORS = [
 function ApiSection() {
   const pre = "mb-4 overflow-x-auto rounded-xl bg-night p-4 text-xs leading-relaxed text-white/90 [&_code]:bg-transparent [&_code]:p-0";
   const n = (v: number) => v.toLocaleString("pt-BR");
+  const apiPlans = [FREE_LIMITS, { ...TRIALS.PRO, label: "Teste grátis" }, TIERS.PRO, TIERS.PRO_AI, ...(AGENCY_ENABLED ? [TIERS.AGENCY] : [])];
   const table = (head: [string, string], rows: string[][]) => (
     <table>
       <thead><tr><th>{head[0]}</th><th>{head[1]}</th></tr></thead>
@@ -152,7 +154,7 @@ curl ${LEGAL.site}/api/v1/posts \\
       {table(["HTTP", "Códigos"], API_ERRORS)}
       <h3>Limites</h3>
       <ul>
-        <li>{TIERS.PRO_AI.label}: {n(TIERS.PRO_AI.apiPostsPerMonth)} posts por mês e {TIERS.PRO_AI.automationRequestsPerMinute} chamadas por minuto.{AGENCY_ENABLED && <> {TIERS.AGENCY.label}: {n(TIERS.AGENCY.apiPostsPerMonth)} posts e {TIERS.AGENCY.automationRequestsPerMinute} chamadas.</>} No teste grátis: {TRIALS.PRO_AI.apiPostsPerMonth} posts e {TRIALS.PRO_AI.automationRequestsPerMinute} chamadas.</li>
+        {apiPlans.map((p) => <li key={p.label}>{p.label}: {n(p.apiPostsPerMonth)} posts por mês e {p.automationRequestsPerMinute} chamadas por minuto.</li>)}
         <li>Um post em várias redes conta uma vez. Cancelar não devolve o uso do mês.</li>
         <li>Valem também os limites do seu plano, como o tamanho do arquivo, e os de cada rede.</li>
       </ul>
@@ -166,24 +168,27 @@ curl ${LEGAL.site}/api/v1/posts \\
   );
 }
 
+type Column = { plan: PlanLimits; tier?: PlanTier };
+
 export default function Documentacao() {
-  const tiers = AGENCY_ENABLED ? (["PRO", "PRO_AI", "AGENCY"] as const) : (["PRO", "PRO_AI"] as const);
-  const rows: [string, (t: (typeof tiers)[number]) => string][] = [
-    ["Preço mensal", (t) => brl(TIERS[t].priceBRL)],
-    [`Preço anual (${YEARLY_MONTHS_CHARGED} mensalidades)`, (t) => brl(Math.round(TIERS[t].priceBRL * YEARLY_MONTHS_CHARGED * 100) / 100)],
-    ["Teste grátis", (t) => `${TRIAL_DAYS[t]} dias`],
-    ["Empresas (marcas)", (t) => lim(TIERS[t].maxCompanies)],
-    ["Contas de redes", (t) => lim(TIERS[t].maxSocialAccounts)],
-    ["Tamanho máximo de arquivo", (t) => `${TIERS[t].maxUploadMB} MB`],
-    ["Legendas e hashtags com IA / mês", (t) => lim(TIERS[t].aiCaptionsPerMonth)],
-    ["Imagens com IA / mês", (t) => lim(TIERS[t].aiImagesPerMonth)],
-    ["Vídeos com IA (8 s) / mês", (t) => lim(TIERS[t].aiVideosPerMonth)],
-    ["Análises da concorrência / mês", (t) => lim(TIERS[t].aiAnalysesPerMonth)],
-    ["Servidor MCP", (t) => (TIERS[t].mcp ? "sim" : "—")],
-    ...(API_LAUNCHED ? [["Posts pela API / mês", (t) => (TIERS[t].apiPostsPerMonth ? TIERS[t].apiPostsPerMonth.toLocaleString("pt-BR") : "—")] as [string, (t: (typeof tiers)[number]) => string]] : []),
-    ["Canva", (t) => (TIERS[t].canva ? "sim" : "—")],
-    ["Pessoas na equipe", (t) => lim(TIERS[t].maxTeamMembers)],
-    ["Aprovação pelo cliente", (t) => (TIERS[t].approvals ? "sim" : "—")],
+  const plans: Column[] = [{ plan: FREE_LIMITS }, ...TIER_ORDER.map((tier) => ({ plan: TIERS[tier], tier }))];
+  const rows: [string, (c: Column) => string][] = [
+    ["Preço mensal", ({ plan }) => brl(plan.priceBRL)],
+    [`Preço anual (${YEARLY_MONTHS_CHARGED} mensalidades)`, ({ plan }) => brl(Math.round(plan.priceBRL * YEARLY_MONTHS_CHARGED * 100) / 100)],
+    ["Teste grátis", ({ tier }) => (tier ? `${TRIAL_DAYS[tier]} dias` : "sem prazo")],
+    ["Empresas (marcas)", ({ plan }) => lim(plan.maxCompanies)],
+    ["Contas de redes", ({ plan }) => lim(plan.maxSocialAccounts)],
+    ["Agendamentos ao mesmo tempo", ({ plan }) => lim(plan.maxScheduledAtOnce)],
+    ["Tamanho máximo de arquivo", ({ plan }) => `${plan.maxUploadMB} MB`],
+    ["Legendas e hashtags com IA / mês", ({ plan }) => lim(plan.aiCaptionsPerMonth)],
+    ["Imagens com IA / mês", ({ plan }) => lim(plan.aiImagesPerMonth)],
+    ["Vídeos com IA (8 s) / mês", ({ plan }) => lim(plan.aiVideosPerMonth)],
+    ["Análises da concorrência / mês", ({ plan }) => lim(plan.aiAnalysesPerMonth)],
+    ["Servidor MCP", ({ plan }) => (plan.mcp ? "sim" : "—")],
+    ...(API_LAUNCHED ? [["Posts pela API / mês", ({ plan }) => (plan.apiPostsPerMonth ? plan.apiPostsPerMonth.toLocaleString("pt-BR") : "—")] as [string, (c: Column) => string]] : []),
+    ["Canva", ({ plan }) => (plan.canva ? "sim" : "—")],
+    ["Pessoas na equipe", ({ plan }) => lim(plan.maxTeamMembers)],
+    ["Aprovação pelo cliente", ({ plan }) => (plan.approvals ? "sim" : "—")],
   ];
 
   return (
@@ -468,20 +473,26 @@ export default function Documentacao() {
         </Section>
 
         <Section id="planos" title="Planos, teste e pagamento">
-          <table>
-            <thead><tr><th></th>{tiers.map((t) => <th key={t}>{TIERS[t].label}</th>)}</tr></thead>
-            <tbody>
-              {rows.map(([label, f]) => (
-                <tr key={label}><td>{label}</td>{tiers.map((t) => <td key={t}>{f(t)}</td>)}</tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="overflow-x-auto">
+            <table>
+              <thead><tr><th></th>{plans.map((c) => <th key={c.plan.label}>{c.plan.label}</th>)}</tr></thead>
+              <tbody>
+                {rows.map(([label, f]) => (
+                  <tr key={label}><td>{label}</td>{plans.map((c) => <td key={c.plan.label}>{f(c)}</td>)}</tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <ul>
             <li>
               <strong>Teste grátis sem cartão.</strong> Durante o teste, a IA tem limites menores (no {TIERS.PRO_AI.label}:{" "}
               {TRIALS.PRO_AI.aiImagesPerMonth} imagens, {TRIALS.PRO_AI.aiVideosPerMonth} vídeos e{" "}
-              {TRIALS.PRO_AI.aiAnalysesPerMonth} análises). Quando o teste acaba, os posts agendados ficam retidos e nada é
-              apagado; os dados ficam guardados por 90 dias para você assinar e continuar.
+              {TRIALS.PRO_AI.aiAnalysesPerMonth} análises). Quando o teste acaba, a conta passa sozinha para o plano {FREE_LIMITS.label}.
+            </li>
+            <li>
+              <strong>Plano {FREE_LIMITS.label}</strong>, sem prazo e sem cartão: {FREE_SUMMARY}. Cada agendamento ocupa uma vaga, que libera quando o post é publicado.
+              Se a conta tiver mais do que isso (por exemplo, no fim do teste), nada é apagado: publicam as {FREE_LIMITS.maxSocialAccounts} primeiras contas de redes conectadas da empresa
+              mais antiga e os {FREE_LIMITS.maxScheduledAtOnce} próximos agendamentos; o resto fica retido até você assinar. Para trocar as contas, desconecte uma das que estão valendo.
             </li>
             <li><strong>Pagamento</strong> pelo Mercado Pago: cartão de crédito (assinatura recorrente, sem precisar de conta no Mercado Pago) ou Pix (pagamento avulso por período, com aviso 3 dias antes de vencer). Na fatura aparece “{LEGAL.billingName}”.</li>
             <li><strong>Plano anual</strong> = 12 meses pelo preço de {YEARLY_MONTHS_CHARGED}.</li>

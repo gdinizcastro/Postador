@@ -1,19 +1,20 @@
 import Link from "next/link";
 import { daysLeft } from "@/lib/billing";
-import { TIERS, TRIAL_DAYS, formatBRL, tierOf } from "@/lib/plans";
+import { FREE_LIMITS, TIERS, TRIAL_DAYS, formatBRL, tierOf } from "@/lib/plans";
 import type { Plan } from "@/generated/prisma/enums";
 
 const fmt = (d: Date) => d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 const faltam = (n: number) => (n === 1 ? "falta 1 dia" : `faltam ${n} dias`);
 
-// Faixa no topo do painel: dias que faltam do teste grátis, ou aviso de conta sem plano.
+// Faixa no topo do painel: dias que faltam do teste grátis, plano Grátis, ou aviso de conta sem plano.
 // (Banner próprio do Postador, sem anúncios de terceiros.)
 type Props = { plan: Plan; trialEndsAt: Date | null; aiTrialEndsAt?: Date | null; agencyTrialEndsAt?: Date | null };
 export function UpgradeBanner({ plan, trialEndsAt, aiTrialEndsAt, agencyTrialEndsAt }: Props) {
   const pro = TIERS.PRO;
   if (plan === "PRO") return null;
   const inactive = plan === "INACTIVE";
-  const tier = inactive ? null : tierOf({ plan, aiTrialEndsAt, agencyTrialEndsAt });
+  const free = plan === "FREE";
+  const tier = inactive || free ? null : tierOf({ plan, aiTrialEndsAt, agencyTrialEndsAt });
   const inAiTrial = tier === "PRO_AI";
   const until = tier === "AGENCY" ? agencyTrialEndsAt : inAiTrial ? aiTrialEndsAt : trialEndsAt;
   const left = daysLeft(until);
@@ -25,6 +26,11 @@ export function UpgradeBanner({ plan, trialEndsAt, aiTrialEndsAt, agencyTrialEnd
           <p className="text-black/80">
             <strong className="text-red-800">Sua conta está sem plano.</strong> Nada foi apagado, mas as publicações agendadas
             ficam retidas e não dá para criar novas. Assine a partir de {formatBRL(pro.priceBRL)}/mês para voltar a publicar.
+          </p>
+        ) : free ? (
+          <p className="text-black/80">
+            <strong>Você está no plano {FREE_LIMITS.label}</strong>: até {FREE_LIMITS.maxSocialAccounts} contas de redes e {FREE_LIMITS.maxScheduledAtOnce} agendamentos ao mesmo tempo.
+            {" "}Sem limite no {pro.label}: {formatBRL(pro.priceBRL)}/mês.
           </p>
         ) : (
           <p className="text-black/80">

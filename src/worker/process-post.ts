@@ -8,12 +8,13 @@ import { loadAccount, mediaFile, publishTo } from "../lib/social";
 import { isAuthError, markNeedsReconnect, reconnectMessage } from "../lib/social/reconnect";
 import { prepareInstagramImage } from "../lib/social/instagram-image";
 import type { PublishOptions } from "../lib/social/types";
-import { isActivePlan } from "../lib/plans";
+import { ACCOUNT_OUT_MESSAGE, usableAccounts } from "../lib/limits";
+import { isActivePlan, PLAN_SELECT } from "../lib/plans";
 import { chargeXPost, undoXPost, XCreditError } from "../lib/x-credits";
 import { APPROVAL_HELD_MESSAGE, isWaitingApproval, notifyHeld } from "../lib/approvals";
 import { onConfirmationHeld } from "../lib/notify";
 
-export const HELD_MESSAGE = "Não publicado: o teste grátis ou a assinatura terminou. Assine o Pro e clique em Tentar de novo.";
+export const HELD_MESSAGE = "Não publicado: a conta está sem plano. Assine o Pro e clique em Tentar de novo.";
 export const DISABLED_MESSAGE = "Não publicado: a conta está suspensa. Fale com contato@postador.site.";
 
 export const CONFIRM_HELD_MESSAGE = "Não publicado: falta você confirmar este post do TikTok. Confirme para ele sair.";
@@ -39,12 +40,12 @@ export async function processPost(postId: string, opts: { lastAttempt: boolean }
   let pending = post.targets.filter((t) => t.status === "PENDING");
   if (pending.length === 0) return;
 
-  // Sem plano ativo (teste ou assinatura acabou): o post fica retido, nada é publicado nem apagado.
+  // Sem plano (tirado pelo administrador): o post fica retido, nada é publicado nem apagado.
   // Aparece como "não publicado" com o motivo; depois de assinar, a pessoa usa "Tentar de novo".
   // Conta desativada no painel de administração (todos os donos bloqueados): também fica retido.
   const ws = await db.workspace.findFirst({
     where: { companies: { some: { id: post.companyId } } },
-    select: { id: true, plan: true, memberships: { where: { role: "OWNER" }, select: { user: { select: { banned: true } } } } },
+    select: { id: true, ...PLAN_SELECT, memberships: { where: { role: "OWNER" }, select: { user: { select: { banned: true } } } } },
   });
   const disabled = !!ws && ws.memberships.length > 0 && ws.memberships.every((m) => m.user.banned);
   if (ws && (disabled || !isActivePlan(ws.plan))) {
@@ -72,6 +73,17 @@ export async function processPost(postId: string, opts: { lastAttempt: boolean }
     if (pending.length === 0) {
       // Confirmado bem neste instante: continua agendado (a confirmação já o pôs de volta na fila).
       if (count) await db.post.update({ where: { id: postId }, data: { status: post.targets.some((t) => t.status === "PUBLISHED") ? "PARTIAL" : "FAILED" } });
+      return;
+    }
+  }
+  // Plano Grátis: as contas de rede além do limite (agendadas ainda no teste ou no plano pago) ficam de fora.
+  const usable = ws && (await usableAccounts(ws.id, ws));
+  const out = usable ? pending.filter((t) => !usable.has(t.socialAccountId)) : [];
+  if (out.length) {
+    await db.postTarget.updateMany({ where: { id: { in: out.map((t) => t.id) }, status: "PENDING" }, data: { status: "FAILED", error: ACCOUNT_OUT_MESSAGE } });
+    pending = pending.filter((t) => !out.includes(t));
+    if (pending.length === 0) {
+      await db.post.update({ where: { id: postId }, data: { status: post.targets.some((t) => t.status === "PUBLISHED") ? "PARTIAL" : "FAILED" } });
       return;
     }
   }

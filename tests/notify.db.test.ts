@@ -83,7 +83,7 @@ test("assinou o Pro: vai para Clientes pagantes e recebe confirmação; renovaç
   assert.equal(sent.length, 0);
 });
 
-test("cancelou: avisa a data; ao expirar volta para Clientes grátis e fica sem plano", async () => {
+test("cancelou: avisa a data; ao expirar volta para Clientes grátis e vai para o plano Grátis", async () => {
   const { workspace } = await seedWorkspace({ plan: "INACTIVE" });
   mockBrevo();
   await applyPreapproval(pre(workspace.id));

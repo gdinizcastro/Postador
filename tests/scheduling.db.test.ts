@@ -179,7 +179,7 @@ test("sem plano: não agenda; post já agendado fica retido (nada publicado nem 
   assert.equal((await db.post.findUniqueOrThrow({ where: { id: post.id } })).status, "FAILED");
   const [t] = await targetsOf(post.id);
   assert.equal(t.status, "FAILED");
-  assert.match(t.error ?? "", /teste grátis ou a assinatura terminou/);
+  assert.match(t.error ?? "", /a conta está sem plano/);
   assert.ok(await db.media.findUnique({ where: { id: media.id } }), "mídia guardada");
   await assert.rejects(retryPost(workspace.id, post.id), LimitError);
 

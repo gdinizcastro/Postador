@@ -3,15 +3,19 @@ import { CANVA_SOON_PT } from "@/lib/canva-shared";
 import Link from "next/link";
 import { LEGAL, YOUTUBE_AI_NOTE } from "@/lib/legal";
 import { X_ENABLED } from "@/lib/features";
-import { AGENCY_ENABLED, formatBRL, TIERS, TRIAL_DAYS } from "@/lib/plans";
+import { AGENCY_ENABLED, formatBRL, FREE_LIMITS, FREE_SUMMARY, TIERS, TRIAL_DAYS } from "@/lib/plans";
 import { X_PACK } from "@/lib/x-credits-pack";
 import { formatCredits, X_LINK_POST_CREDITS, X_POST_CREDITS } from "@/lib/x-credits-shared";
 
 const ITEMS = [
   {
     q: "Como funciona o teste grátis?",
-    a: `Você usa tudo do ${TIERS.PRO.label} por ${TRIAL_DAYS.PRO} dias (ou do ${TIERS.PRO_AI.label} por ${TRIAL_DAYS.PRO_AI} dias${AGENCY_ENABLED ? `, ou do ${TIERS.AGENCY.label} por ${TRIAL_DAYS.AGENCY} dias` : ""}, com menos usos de IA no teste), sem cadastrar cartão de crédito. Nada é cobrado automaticamente: no fim do teste, você escolhe se assina. Se não assinar, nada é apagado, mas as publicações param até você assinar.`,
+    a: `Você usa tudo do ${TIERS.PRO.label} por ${TRIAL_DAYS.PRO} dias (ou do ${TIERS.PRO_AI.label} por ${TRIAL_DAYS.PRO_AI} dias${AGENCY_ENABLED ? `, ou do ${TIERS.AGENCY.label} por ${TRIAL_DAYS.AGENCY} dias` : ""}, com menos usos de IA no teste), sem cadastrar cartão de crédito. Nada é cobrado automaticamente: no fim do teste, você escolhe se assina. Se não assinar, a conta passa para o plano ${FREE_LIMITS.label}, sem apagar nada.`,
     open: true,
+  },
+  {
+    q: "O que tem no plano Grátis?",
+    a: `${FREE_SUMMARY}. Não tem prazo e não pede cartão. Também inclui a API, com até ${FREE_LIMITS.apiPostsPerMonth} posts por mês. Cada agendamento ocupa uma vaga, que libera quando o post é publicado.`,
   },
   {
     q: "Como aparece a cobrança no cartão?",
@@ -44,7 +48,7 @@ const ITEMS = [
         a: `Porque o X é a única rede que cobra do Postador por cada post enviado. O pacote de ${formatCredits(X_PACK.credits)} custa ${formatBRL(X_PACK.priceBRL)}: cada post comum usa ${X_POST_CREDITS} créditos e cada post com link usa ${X_LINK_POST_CREDITS}. Os créditos não vencem, e você só compra se quiser publicar no X.`,
       }]
     : []),
-  { q: "Posso cancelar quando quiser?", a: "Sim, sem multa. Cancele em Meus dados. Você continua no plano até o fim do período pago. Depois, nada é apagado, mas as publicações param até você assinar de novo." },
+  { q: "Posso cancelar quando quiser?", a: "Sim, sem multa. Cancele em Meus dados. Você continua no plano até o fim do período pago. Depois, a conta passa para o plano Grátis: nada é apagado, mas as redes e os agendamentos que passarem dos limites dele não são publicados." },
   { q: "Facebook e Instagram saem juntos?", a: "Saem na mesma hora, mas cada um é publicado direto na sua rede, sem o recurso de compartilhar do Facebook." },
   { q: "O Instagram precisa ser conta profissional?", a: "Sim. A Meta só permite publicar por aplicativos em contas profissionais (Criador ou Empresa) ligadas a uma Página do Facebook." },
   {

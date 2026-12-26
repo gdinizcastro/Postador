@@ -2,7 +2,7 @@ import type { BillingCycle, Platform, Plan, PlanTier } from "@/generated/prisma/
 import { isPlatformActive } from "./features";
 
 // Limites por plano (grade de 14/12/2026, revista em 17/12/2026). Ajuste aqui: tudo no app lê desta tabela.
-// Workspace.plan diz o ESTADO da conta (teste grátis, pago ou sem plano) e Workspace.tier diz QUAL
+// Workspace.plan diz o ESTADO da conta (teste grátis, pago, Grátis ou sem plano) e Workspace.tier diz QUAL
 // plano pago (Pro ou Pro + IA). Use sempre limitsOf(workspace) para saber os limites de uma conta.
 export type PlanLimits = {
   label: string;
@@ -25,7 +25,7 @@ export type PlanLimits = {
   maxTeamMembers: number; // pessoas com acesso à conta, contando o dono (equipe só no Agência)
   approvals: boolean; // aprovação de posts pelo cliente (e-mail + WhatsApp), só no Agência
   platforms: Platform[];
-  upgradeBanner: boolean; // mostra a faixa "Assine" no painel (teste e sem plano)
+  upgradeBanner: boolean; // mostra a faixa "Assine" no painel (teste, Grátis e sem plano)
 };
 
 const ALL_PLATFORMS: Platform[] = ["FACEBOOK", "INSTAGRAM", "TIKTOK", "YOUTUBE", "THREADS", "BLUESKY", "PINTEREST", "X"];
@@ -42,8 +42,8 @@ const PRO: PlanLimits = {
   aiVideosPerMonth: 0,
   aiAnalysesPerMonth: 0,
   mcp: false,
-  apiPostsPerMonth: 0,
-  automationRequestsPerMinute: 60, // só é usado por administrador testando o MCP
+  apiPostsPerMonth: 300,
+  automationRequestsPerMinute: 40,
   canva: false,
   maxTeamMembers: 1,
   approvals: false,
@@ -63,6 +63,7 @@ const PRO_AI: PlanLimits = {
   aiAnalysesPerMonth: 20,
   mcp: true,
   apiPostsPerMonth: 1000,
+  automationRequestsPerMinute: 60,
   canva: true,
 };
 
@@ -96,14 +97,33 @@ export const isTierForSale = (t: PlanTier) => TIER_ORDER.includes(t);
 const trialOf = (p: PlanLimits, ai: Partial<PlanLimits>): PlanLimits => ({
   ...p, ...ai, label: `Teste grátis do ${p.label}`, upgradeBanner: true,
 });
-const API_TRIAL = { apiPostsPerMonth: 30, automationRequestsPerMinute: 20 };
+const API_TRIAL = { apiPostsPerMonth: 30, automationRequestsPerMinute: 30 };
 export const TRIALS: Record<PlanTier, PlanLimits> = {
-  PRO: trialOf(PRO, { aiImagesPerMonth: 3 }),
+  PRO: trialOf(PRO, { ...API_TRIAL, aiImagesPerMonth: 3 }),
   PRO_AI: trialOf(PRO_AI, { ...API_TRIAL, aiImagesPerMonth: 10, aiVideosPerMonth: 2, aiAnalysesPerMonth: 3 }),
   AGENCY: trialOf(AGENCY, { ...API_TRIAL, aiImagesPerMonth: 10, aiVideosPerMonth: 2, aiAnalysesPerMonth: 3 }),
 };
 
-// Sem plano (teste ou assinatura acabou): vê tudo, mas não cria nem publica nada até assinar.
+// Plano Grátis (26/12/2026): sem prazo e sem cartão, para onde a conta vai quando o teste ou a assinatura acaba.
+// Se a conta tiver mais redes ou agendamentos que isto, valem as primeiras: ver usableAccounts e holdExcessPosts em limits.ts.
+export const FREE_LIMITS: PlanLimits = {
+  ...PRO,
+  label: "Grátis",
+  priceBRL: 0,
+  maxCompanies: 1,
+  maxSocialAccounts: 2,
+  maxScheduledAtOnce: 10,
+  maxUploadMB: 50,
+  aiCaptionsPerMonth: 0,
+  aiImagesPerMonth: 0,
+  apiPostsPerMonth: 20,
+  automationRequestsPerMinute: 20,
+  // O X cobra por post e usa créditos comprados: só nos planos pagos e no teste.
+  platforms: PRO.platforms.filter((p) => p !== "X"),
+  upgradeBanner: true,
+};
+
+// Sem plano (o administrador tirou o plano): vê tudo, mas não cria nem publica nada até assinar.
 export const INACTIVE_LIMITS: PlanLimits = {
   label: "Sem plano",
   priceBRL: 0,
@@ -132,9 +152,9 @@ export const trialEnd = (from = new Date(), days: number = TRIAL_DAYS.PRO) => ne
 
 export type PlanState = { plan: Plan; tier?: PlanTier | null; aiTrialEndsAt?: Date | null; agencyTrialEndsAt?: Date | null };
 
-// Qual plano vale agora: o pago (tier) ou, no teste, o Agência / Pro + IA enquanto o teste deles durar.
+// Qual plano pago vale agora (null = Grátis ou sem plano): o contratado (tier) ou, no teste, o Agência / Pro + IA enquanto o teste deles durar.
 export function tierOf(ws: PlanState, now = new Date()): PlanTier | null {
-  if (ws.plan === "INACTIVE") return null;
+  if (ws.plan === "INACTIVE" || ws.plan === "FREE") return null;
   if (ws.plan === "TRIAL") {
     if (ws.agencyTrialEndsAt && ws.agencyTrialEndsAt > now) return "AGENCY";
     return ws.aiTrialEndsAt && ws.aiTrialEndsAt > now ? "PRO_AI" : "PRO";
@@ -144,7 +164,7 @@ export function tierOf(ws: PlanState, now = new Date()): PlanTier | null {
 
 export function limitsOf(ws: PlanState, now = new Date()): PlanLimits {
   const tier = tierOf(ws, now);
-  if (!tier) return INACTIVE_LIMITS;
+  if (!tier) return ws.plan === "FREE" ? FREE_LIMITS : INACTIVE_LIMITS;
   return ws.plan === "TRIAL" ? TRIALS[tier] : TIERS[tier];
 }
 
@@ -162,6 +182,8 @@ export const yearlySavings = (tier: PlanTier) => round2(TIERS[tier].priceBRL * 1
 
 // Plano que dá direito a usar o sistema (criar, agendar, publicar).
 export const isActivePlan = (plan: Plan) => plan !== "INACTIVE";
+// Pode comprar e usar créditos do X (o plano Grátis não publica no X).
+export const canUseXCredits = (plan: Plan) => plan === "PRO" || plan === "TRIAL";
 
 // Escolha de plano vinda de formulário/URL ("pro", "pro-ia", "agencia", "mensal", "anual").
 // O Agência só é aceito quando está à venda.
@@ -177,6 +199,10 @@ export const cycleSlug = (c: BillingCycle) => (c === "YEARLY" ? "anual" : "mensa
 
 export const formatBRL = (v: number) =>
   v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+// Resumo do plano Grátis em uma linha, para o site, o painel e os e-mails.
+export const FREE_SUMMARY =
+  `${FREE_LIMITS.maxCompanies} empresa, até ${FREE_LIMITS.maxSocialAccounts} contas de redes, ${FREE_LIMITS.maxScheduledAtOnce} agendamentos ao mesmo tempo e arquivos de até ${FREE_LIMITS.maxUploadMB} MB, sem IA`;
 
 // Campos do workspace que limitsOf precisa (para usar em `select` do Prisma).
 export const PLAN_SELECT = { plan: true, tier: true, aiTrialEndsAt: true, agencyTrialEndsAt: true } as const;

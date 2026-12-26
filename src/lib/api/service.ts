@@ -6,7 +6,7 @@ import type { Platform, PostStatus } from "@/generated/prisma/enums";
 import { db } from "../db";
 import { ACTIVE_PLATFORMS } from "../features";
 import { PLATFORM_LABEL } from "../format";
-import { LimitError } from "../limits";
+import { countOpenPosts, LimitError } from "../limits";
 import { MEDIA_TYPES, saveUpload } from "../media";
 import { downloadToMedia } from "../mcp/remote-media";
 import { limitsOf, PLAN_SELECT } from "../plans";
@@ -28,15 +28,19 @@ const networkName = (p: Platform) => p.toLowerCase();
 // ---------- conta ----------
 
 export async function accountInfo(ctx: ApiContext) {
-  const [ws, used] = await Promise.all([
+  const [ws, used, scheduled] = await Promise.all([
     db.workspace.findUniqueOrThrow({ where: { id: ctx.workspaceId }, select: PLAN_SELECT }),
     apiPostsThisMonth(ctx.workspaceId),
+    countOpenPosts(ctx.workspaceId),
   ]);
+  const { maxScheduledAtOnce } = limitsOf(ws);
   return {
     plan: limitsOf(ws).label,
     read_only: ctx.readOnly,
     company_id: ctx.companyId,
     posts_this_month: { used, limit: ctx.limits.postsPerMonth },
+    // Agendados agora, pelo painel e pela API (limit null = sem limite).
+    scheduled_now: { used: scheduled, limit: Number.isFinite(maxScheduledAtOnce) ? maxScheduledAtOnce : null },
     requests_per_minute: ctx.limits.requestsPerMinute,
     max_upload_mb: limitsOf(ws).maxUploadMB,
     networks: visible.map(networkName),
@@ -251,7 +255,7 @@ async function reserve(ctx: ApiContext, idempotencyKey: string | null, requestHa
   }
   if ((await apiPostsThisMonth(ctx.workspaceId)) > ctx.limits.postsPerMonth) {
     await db.apiPost.delete({ where: { id: use.id } });
-    throw new ApiError(429, "monthly_limit", `Você usou os ${ctx.limits.postsPerMonth} posts do mês pela API. O painel continua funcionando normalmente.`);
+    throw new ApiError(429, "monthly_limit", `Você usou os ${ctx.limits.postsPerMonth} posts do mês pela API. O limite renova no dia 1º, e o painel continua funcionando normalmente.`);
   }
   return use;
 }

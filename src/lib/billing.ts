@@ -15,18 +15,18 @@ export const STATUS: Record<Preapproval["status"], SubscriptionStatus> = {
 
 // Pro enquanto a assinatura está autorizada. Cancelada (ou pausada, ou trocando de cartão):
 // continua Pro até o fim do período já pago (currentPeriodEnd). Depois disso, se ainda está no
-// teste grátis volta ao teste; senão fica sem plano (INACTIVE).
+// teste grátis volta ao teste; senão vai para o plano Grátis (FREE).
 // pixPaidUntil: Pro pago por Pix (avulso), que vale junto com o cartão.
 export function planFor(status: SubscriptionStatus, paidUntil: Date | null, now = new Date(), trialEndsAt?: Date | null, pixPaidUntil?: Date | null): Plan {
   if (status === "AUTHORIZED") return "PRO";
   if (paidUntil && paidUntil > now) return "PRO";
   if (pixPaidUntil && pixPaidUntil > now) return "PRO";
-  return trialEndsAt && trialEndsAt > now ? "TRIAL" : "INACTIVE";
+  return trialEndsAt && trialEndsAt > now ? "TRIAL" : "FREE";
 }
 
 // Data da 1ª cobrança ao assinar: adia para o fim do período já pago (cancelou mas tem dias
 // pagos) ou para o fim do teste grátis (assinou durante o teste: os dias de teste continuam
-// grátis). Sem plano ativo, cobra na hora: senão o Mercado Pago mostra os dias como "grátis".
+// grátis). No Grátis ou sem plano, cobra na hora: senão o Mercado Pago mostra os dias como "grátis".
 // Trocando de plano com dias pagos, os dias que sobram são convertidos pelo preço (ver carryOver).
 // O Pro + IA assinado durante um teste é cobrado na hora (a IA tem custo por uso).
 export function deferredStartDate(plan: Plan, paidUntil: Date | null | undefined, now = new Date(), trialEndsAt?: Date | null,
@@ -254,7 +254,7 @@ export async function resyncSubscriptions() {
 }
 
 // Tira o Pro de quem cancelou e já passou do período pago (volta ao teste, se ainda estiver nele,
-// ou fica sem plano). O worker roda isso de hora em hora.
+// ou vai para o Grátis). O worker roda isso de hora em hora.
 export async function expireEndedSubscriptions(now = new Date()) {
   const ended = await db.subscription.findMany({
     // Quem ainda tem dias pagos por Pix continua Pro (o Pix vence pelo próprio prazo).
@@ -270,16 +270,16 @@ export async function expireEndedSubscriptions(now = new Date()) {
   return ended.length;
 }
 
-// Fim do teste grátis: quem não assinou fica sem plano. Nada é apagado; os posts agendados ficam
-// retidos (o worker não publica) até a pessoa assinar e mandar de novo.
+// Fim do teste grátis: quem não assinou vai para o plano Grátis. Nada é apagado; o que passa dos limites
+// dele (redes e agendamentos) fica retido até a pessoa assinar (ver limits.ts).
 export async function expireTrials(now = new Date()) {
   const ended = await db.workspace.findMany({
     where: { plan: "TRIAL", OR: [{ trialEndsAt: null }, { trialEndsAt: { lte: now } }] },
     select: { id: true },
   });
   for (const w of ended) {
-    await db.workspace.update({ where: { id: w.id }, data: { plan: "INACTIVE" } });
-    await onPlanChanged(w.id, "TRIAL", "INACTIVE");
+    await db.workspace.update({ where: { id: w.id }, data: { plan: "FREE" } });
+    await onPlanChanged(w.id, "TRIAL", "FREE");
   }
   return ended.length;
 }

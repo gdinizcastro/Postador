@@ -154,8 +154,8 @@ test("recarga mensal: credita a cada cobrança aprovada, uma vez, sem tocar na a
   assert.equal(await credits(workspace.id), 1000);
   assert.equal(await db.subscription.count({ where: { workspaceId: workspace.id } }), 0);
 
-  // Ficou sem plano: a recarga é cancelada, os créditos ficam.
-  await db.workspace.update({ where: { id: workspace.id }, data: { plan: "INACTIVE" } });
+  // Foi para o Grátis (que não usa o X): a recarga é cancelada, os créditos ficam.
+  await db.workspace.update({ where: { id: workspace.id }, data: { plan: "FREE" } });
   await resyncXRecharges();
   assert.equal((await db.xCreditSubscription.findUniqueOrThrow({ where: { workspaceId: workspace.id } })).status, "CANCELLED");
   assert.equal(await credits(workspace.id), 1000);

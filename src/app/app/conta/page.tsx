@@ -5,7 +5,7 @@ import { Flash } from "@/components/Flash";
 import { daysLeft, refreshPendingSubscription } from "@/lib/billing";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
-import { CYCLE_LABEL, formatBRL, limitsOf, priceOf, tierSlug, TIERS } from "@/lib/plans";
+import { CYCLE_LABEL, formatBRL, FREE_SUMMARY, limitsOf, priceOf, tierSlug, TIERS } from "@/lib/plans";
 import { requireWorkspace } from "@/lib/session";
 import { cancelPro, changeCardAction } from "../plano/actions";
 import { disconnectCanvaAction, requestAccountDeletionAction } from "./actions";
@@ -116,13 +116,15 @@ export default async function ContaPage({ searchParams }: PageProps<"/app/conta"
             <p className="mt-4 text-sm text-black/60">
               {plan === "TRIAL"
                 ? <>Você está no {limitsOf(workspace).label}{workspace.trialEndsAt ? ` (teste até ${fmt(workspace.trialEndsAt)})` : ""}, sem cartão. </>
-                : <>Sua conta está sem plano. Nada foi apagado. </>}
+                : plan === "FREE"
+                  ? <>Você está no plano Grátis: {FREE_SUMMARY}. </>
+                  : <>Sua conta está sem plano. Nada foi apagado. </>}
               <Link href="/app/plano" className="text-brand underline">Ver os planos</Link>
             </p>
           )}
           {isPro && !active && !paused && !byPix && (
             <p className="mt-4 text-sm text-black/60">
-              Nenhuma nova cobrança será feita. Depois de {paidUntil ? fmt(paidUntil) : "o fim do período"} a conta fica sem plano (as publicações param), sem apagar nada.{" "}
+              Nenhuma nova cobrança será feita. Depois de {paidUntil ? fmt(paidUntil) : "o fim do período"} a conta passa para o plano Grátis, com limites menores, sem apagar nada.{" "}
               <Link href="/app/plano" className="text-brand underline">Assinar de novo</Link>
             </p>
           )}
@@ -150,7 +152,7 @@ export default async function ContaPage({ searchParams }: PageProps<"/app/conta"
                 <form action={cancelPro} className="border-t border-black/5 pt-5">
                   <p className="mb-3 text-sm text-black/60">
                     Ao cancelar, você continua no {TIERS[workspace.tier].label} até {paidUntil ? fmt(paidUntil) : "o fim do período pago"} e não é cobrado de novo.
-                    Depois, nada é apagado, mas as publicações param até você assinar de novo.
+                    Depois, a conta passa para o plano Grátis: nada é apagado, mas o que passar dos limites dele não é publicado.
                   </p>
                   <button className="rounded-full border border-red-300 px-4 py-2 text-sm text-red-700 hover:bg-red-50">Cancelar assinatura</button>
                 </form>

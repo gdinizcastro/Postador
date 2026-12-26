@@ -53,7 +53,7 @@ export default function InsightsFeaturePage() {
       faq={[
         { q: "Quais redes mostram métricas?", a: "Hoje: Facebook, Instagram, YouTube, Pinterest e Bluesky. Threads e TikTok chegam em breve, e as suas publicações nessas redes continuam saindo normalmente." },
         { q: "Os Insights mostram posts feitos fora do Postador?", a: "Os números da conta, como seguidores, valem para a conta toda. Já as métricas de cada post aparecem para o que foi publicado pelo Postador." },
-        { q: "Os Insights estão em quais planos?", a: "Em todos os planos, inclusive no teste grátis." },
+        { q: "Os Insights estão em quais planos?", a: "Em todos os planos, inclusive no Grátis." },
         { q: "Preciso fazer alguma configuração?", a: "Não. Basta conectar as redes na tela Contas. O Postador coleta os números sozinho." },
       ]}
       closing="Descubra o que seu público mais gosta."

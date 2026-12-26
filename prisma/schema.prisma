@@ -128,11 +128,12 @@ model AdminLog {
 // ---------- Tenancy e planos ----------
 
 // TRIAL = teste grátis do Pro (sem cartão), até trialEndsAt.
-// INACTIVE = sem plano ativo (teste ou assinatura acabou): vê tudo, mas não cria nem publica nada.
-// (O antigo plano Grátis acabou em 17/12/2026.)
+// FREE = plano Grátis, com limites (FREE_LIMITS em src/lib/plans.ts): é para onde a conta vai quando o teste ou a assinatura acaba.
+// INACTIVE = sem plano (só o administrador coloca): vê tudo, mas não cria nem publica nada.
 enum Plan {
   TRIAL
   PRO
+  FREE
   INACTIVE
 }
 

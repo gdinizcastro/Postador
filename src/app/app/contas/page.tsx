@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Flash } from "@/components/Flash";
 import { listAccounts, pinterestBoards } from "@/lib/companies";
 import { db } from "@/lib/db";
+import { ACCOUNT_OUT_MESSAGE, usableAccounts } from "@/lib/limits";
 import { limitsOf } from "@/lib/plans";
 import { canConnect, enabledProviders } from "@/lib/social/providers";
 import { requireActiveCompany } from "@/lib/session";
@@ -33,9 +34,10 @@ export default async function ContasPage({ searchParams }: PageProps<"/app/conta
   const manage = can(role, "companies");
   const sp = await searchParams;
   const plan = limitsOf(workspace);
-  const [accounts, total] = await Promise.all([
+  const [accounts, total, usable] = await Promise.all([
     listAccounts(workspace.id, company.id),
     db.socialAccount.count({ where: { company: { workspaceId: workspace.id } } }),
+    usableAccounts(workspace.id, workspace),
   ]);
 
   // Pinterest: pastas de cada conta, buscadas na hora (se a rede falhar, mostra só a pasta salva).
@@ -170,6 +172,7 @@ export default async function ContasPage({ searchParams }: PageProps<"/app/conta
                   <span className={`size-2 rounded-full ${a.needsReconnect ? "bg-amber-500" : "bg-[#1E9E5A]"}`} aria-hidden />
                   {PLATFORM_LABEL[a.platform]}{a.subtitle ? ` · ${a.subtitle}` : ""}
                 </p>
+                {usable && !usable.has(a.id) && <p className="mt-1 text-sm text-amber-800">{ACCOUNT_OUT_MESSAGE}</p>}
                 {a.needsReconnect && (
                   <p className="mt-1 text-sm text-amber-800">
                     A conexão expirou. {a.platform === "BLUESKY" ? "Conecte o Bluesky de novo no formulário acima com uma senha de app." : "Clique em Reconectar para voltar a publicar."}

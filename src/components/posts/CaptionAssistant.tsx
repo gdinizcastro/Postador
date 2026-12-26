@@ -66,6 +66,8 @@ export function CaptionAssistant({ ai, caption, platforms, onResult, onAddHashta
 
   const usageLine = !ai.enabled
     ? "O assistente de legendas ainda não está disponível."
+    : usage.limit === 0
+      ? <>As legendas com IA fazem parte dos planos pagos. <a href="/app/plano" className="text-brand">Ver planos</a></>
     : left === 0
       ? ai.plan !== "PRO"
         ? <>Você usou as {usage.limit} legendas com IA do mês. <a href="/app/plano" className="text-brand">Assine o Pro</a> para ter mais.</>

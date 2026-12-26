@@ -7,6 +7,7 @@ import { resyncXRecharges } from "../lib/x-credits";
 import { db } from "../lib/db";
 import { cleanupCanvaDesigns } from "../lib/canva";
 import { cleanupMedia } from "../lib/media";
+import { holdExcessPosts } from "../lib/limits";
 import { sendFirstComments } from "../lib/comments";
 import { collectAllInsights } from "../lib/insights/collect";
 import { env } from "../lib/env";
@@ -62,6 +63,7 @@ const expire = async () => {
   await run("períodos Pix encerrados", () => expirePixPeriods());
   await run("avisos de fim do teste enviados", () => sendTrialReminders());
   await run("testes grátis encerrados", () => expireTrials());
+  await run("agendamentos acima do plano Grátis retidos", () => holdExcessPosts());
   await run("mídias antigas apagadas", () => cleanupMedia());
   await run("rascunhos antigos do Canva apagados", () => cleanupCanvaDesigns());
   await run("tickets filtrados antigos apagados", () => cleanupFilteredTickets());

@@ -60,11 +60,15 @@ async function newPost(s: Seed, extra: Record<string, unknown> = {}, headers: Re
   return { body, res: await call(createPostRoute, key, { method: "POST", body, headers }) };
 }
 
-test("desligada responde 404; em modo admin só entra administrador; aberta depende do plano", async () => {
+test("desligada responde 404; em modo admin só entra administrador; aberta vale para todos os planos", async () => {
   const s = await seed();
   const pro = await seed({ tier: "PRO" });
   assert.equal((await call(me, s.key)).status, 200);
-  assert.equal((await call(me, pro.key)).body.error.code, "plan_required");
+  assert.equal((await call(me, pro.key)).body.posts_this_month.limit, 300);
+  // Só a conta sem plano fica de fora.
+  const none = await seed();
+  await db.workspace.update({ where: { id: none.workspace.id }, data: { plan: "INACTIVE" } });
+  assert.equal((await call(me, none.key)).body.error.code, "plan_required");
   assert.equal((await call(me, null)).status, 401);
   assert.equal((await call(me, "pak_errada")).status, 401);
   const old = env.ADMIN_EMAILS;
@@ -74,7 +78,7 @@ test("desligada responde 404; em modo admin só entra administrador; aberta depe
     env.API_ENABLED = "admin";
     assert.equal((await call(me, s.key)).status, 403);
     env.ADMIN_EMAILS = pro.user.email;
-    assert.equal((await call(me, pro.key)).body.posts_this_month.limit, 1000);
+    assert.equal((await call(me, pro.key)).body.posts_this_month.limit, 300);
   } finally {
     env.API_ENABLED = "true";
     env.ADMIN_EMAILS = old;

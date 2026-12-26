@@ -93,6 +93,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                   <option value="PRO">Pro (liberado à mão)</option>
                   <option value="PRO_AI">Pro + IA (liberado à mão)</option>
                   <option value="AGENCY">Agência (liberado à mão)</option>
+                  <option value="FREE">Grátis</option>
                   <option value="INACTIVE">Sem plano</option>
                 </select>
               </label>
