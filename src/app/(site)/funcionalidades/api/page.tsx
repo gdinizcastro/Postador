@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { FeaturePage } from "@/components/site/features/FeaturePage";
 import { ApiHero, ApiNetworksVisual, KeysVisual, UseCasesVisual } from "@/components/site/features/visuals/api";
-import { API_LAUNCHED, API_PLATFORMS } from "@/lib/api/shared";
+import { API_LAUNCHED, API_PENDING_REVIEW, API_PLATFORMS } from "@/lib/api/shared";
 import { ACTIVE_PLATFORMS, networksText } from "@/lib/features";
 import { AGENCY_ENABLED, TIERS } from "@/lib/plans";
 
 const SOON = API_LAUNCHED ? "" : " (em breve)";
 const inApi = ACTIVE_PLATFORMS.filter((p) => API_PLATFORMS.includes(p));
+const pending = inApi.filter((p) => API_PENDING_REVIEW.includes(p));
+const PENDING_NOTE = pending.length ? ` ${networksText(pending)} ainda precisam aprovar o nosso app: até a aprovação, pode não ser possível conectar ou publicar nessas redes.` : "";
 const panelOnly = ACTIVE_PLATFORMS.filter((p) => !API_PLATFORMS.includes(p));
 const plans = AGENCY_ENABLED ? `${TIERS.PRO_AI.label} e no ${TIERS.AGENCY.label}` : TIERS.PRO_AI.label;
 const n = (v: number) => v.toLocaleString("pt-BR");
@@ -43,9 +45,9 @@ export default function ApiFeaturePage() {
         },
         {
           kicker: "Por rede",
-          title: "Em quais redes vai funcionar",
-          text: "Cada rede tem as próprias regras para automação. No TikTok, você vê o post e confirma no painel antes de ele sair. Onde a rede não permite publicar por uma API como a nossa, você continua publicando pelo painel.",
-          visual: <ApiNetworksVisual inApi={inApi} panelOnly={panelOnly} />,
+          title: "Em quais redes funciona",
+          text: `Cada rede tem as próprias regras para automação. No TikTok, você vê o post e confirma no painel antes de ele sair. Onde a rede não permite publicar por uma API como a nossa, você continua publicando pelo painel.${PENDING_NOTE}`,
+          visual: <ApiNetworksVisual inApi={inApi} pending={pending} panelOnly={panelOnly} />,
         },
       ]}
       steps={[
@@ -56,8 +58,8 @@ export default function ApiFeaturePage() {
       faq={[
         ...(API_LAUNCHED ? [] : [{ q: "Quando vai estar disponível?", a: "Ainda não temos uma data. A API está em desenvolvimento e será aberta depois das aprovações que faltam nas redes." }]),
         { q: "Quanto custa?", a: `A API faz parte do ${plans}, sem custo extra. São até ${n(TIERS.PRO_AI.apiPostsPerMonth)} posts por mês pela API no ${TIERS.PRO_AI.label}${AGENCY_ENABLED ? ` e ${n(TIERS.AGENCY.apiPostsPerMonth)} no ${TIERS.AGENCY.label}` : ""}. Um post enviado para várias redes conta uma vez.` },
-        { q: "Em quais redes funciona?", a: `${networksText(inApi)}. ${networksText(panelOnly)} continuam disponíveis só pelo painel. No TikTok, cada post precisa da sua confirmação no painel, como a rede exige.` },
-        { q: "Preciso saber programar?", a: "Para ligar um sistema próprio, sim, ou conte com quem cuida do seu site. Com ferramentas como o n8n, dá para montar o fluxo sem escrever um programa." },
+        { q: "Em quais redes funciona?", a: `${networksText(inApi)}. ${networksText(panelOnly)} continuam disponíveis só pelo painel. No TikTok, cada post precisa da sua confirmação no painel, como a rede exige.${PENDING_NOTE}` },
+        { q: "Preciso saber programar?", a: "Para ligar um sistema próprio, sim, ou conte com quem cuida do seu site: a documentação com todas as chamadas está em postador.site/documentacao. Com ferramentas como o n8n, dá para montar o fluxo sem escrever um programa." },
         { q: "Qual é a diferença para o MCP?", a: "No MCP, você conversa com o ChatGPT ou o Claude e a IA agenda para você. Na API, é o seu sistema que envia os posts sozinho, sem conversa." },
         { q: "Posso usar para publicar nas contas dos clientes do meu sistema?", a: "Não. A API é para automatizar as contas das suas próprias empresas no Postador, ou as que você administra. A revenda do acesso não é permitida." },
       ]}

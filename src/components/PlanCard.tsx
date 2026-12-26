@@ -1,3 +1,4 @@
+import { API_LAUNCHED } from "@/lib/api/shared";
 import type { PlanLimits } from "@/lib/plans";
 import { formatBRL, YEARLY_MONTHS_CHARGED } from "@/lib/plans";
 import { PLATFORM_LABEL } from "@/lib/format";
@@ -17,6 +18,7 @@ export function planFeatures(plan: PlanLimits) {
     ...(plan.aiVideosPerMonth ? [`${plan.aiVideosPerMonth} vídeos curtos (8 s) criados com IA por mês`] : []),
     ...(plan.aiAnalysesPerMonth ? [`${plan.aiAnalysesPerMonth} análises da concorrência por mês`] : []),
     ...(plan.mcp ? ["Conexão com ChatGPT, Claude e n8n (MCP)"] : []),
+    ...(API_LAUNCHED && plan.apiPostsPerMonth > 0 ? [`API para o seu site ou sistema (${plan.apiPostsPerMonth.toLocaleString("pt-BR")} posts por mês)`] : []),
     ...(plan.canva ? [`Editar no Canva, com a arte voltando pronta para o post${CANVA_SOON_PT}`] : []),
     ...(plan.maxTeamMembers > 1 ? [`Equipe de até ${plan.maxTeamMembers} pessoas (Administrador, Editor e Leitor)`] : []),
     ...(plan.approvals ? [`Aprovação dos posts pelo cliente ${APPROVAL_CHANNELS}`] : []),

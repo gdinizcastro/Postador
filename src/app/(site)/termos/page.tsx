@@ -64,30 +64,39 @@ export default function Termos() {
         <li>“Ilimitado” significa uso razoável de uma pessoa ou empresa; podemos limitar usos abusivos que prejudiquem o serviço.</li>
       </ul>
 
-      <h2>6. Disponibilidade</h2>
+      <h2>6. API e assistentes de IA</h2>
+      <ul>
+        <li>A API, o servidor MCP e as chaves servem para automatizar as contas das suas empresas ou das que você administra. É proibido revender o acesso, oferecê-lo a terceiros ou usá-lo como parte de outro serviço de publicação.</li>
+        <li>Você é responsável por guardar as chaves e por tudo o que for publicado com elas. Se uma chave vazar, apague-a no painel.</li>
+        <li>É proibido usar a automação para spam, posts repetidos em massa ou para contornar os limites do plano ou as regras das redes.</li>
+        <li>Algumas redes exigem a sua confirmação antes do envio ou não permitem publicar por essas ferramentas. A lista de redes pode mudar conforme as regras delas.</li>
+        <li>Podemos limitar ou suspender a API e o MCP de uma conta que descumpra estas regras ou coloque o serviço em risco. O painel pode continuar disponível.</li>
+      </ul>
+
+      <h2>7. Disponibilidade</h2>
       <p>
         Trabalhamos para que as publicações saiam no horário marcado, mas não garantimos funcionamento sem
         interrupções ou que toda publicação será aceita pelas redes. Quando uma publicação falhar, você verá o motivo
         no painel e poderá tentar de novo.
       </p>
 
-      <h2>7. Suspensão e encerramento</h2>
+      <h2>8. Suspensão e encerramento</h2>
       <p>
         Você pode excluir sua conta a qualquer momento (veja <Link href="/exclusao-de-dados">exclusão de dados</Link>).
         Podemos suspender contas que violem estes termos ou a lei, avisando sempre que possível.
       </p>
 
-      <h2>8. Responsabilidade</h2>
+      <h2>9. Responsabilidade</h2>
       <p>
         Na medida permitida pela lei, não respondemos por danos indiretos, perda de seguidores, de vendas ou de
         oportunidades decorrentes de falhas das redes sociais ou de publicações não realizadas. Nada nestes termos
         afasta direitos garantidos ao consumidor pela legislação brasileira.
       </p>
 
-      <h2>9. Mudanças nos termos</h2>
+      <h2>10. Mudanças nos termos</h2>
       <p>Podemos atualizar estes termos. Mudanças importantes serão avisadas por e-mail ou no painel.</p>
 
-      <h2>10. Lei e foro</h2>
+      <h2>11. Lei e foro</h2>
       <p>Aplicam-se as leis do Brasil. Fica eleito o foro do domicílio do consumidor.</p>
 
       <p>Contato: {mail}.</p>
