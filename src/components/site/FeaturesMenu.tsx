@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FEATURES, featureHref } from "@/components/site/features/catalog";
+import { SoonPill } from "@/components/site/features/SoonPill";
 import { IconArrowRight, IconChevronDown } from "@/components/site/icons";
 
 // Menu "Funcionalidades" do topo do site. Abre ao passar o mouse, ao tocar (foco) ou com o teclado (Tab),
@@ -18,7 +19,7 @@ export function FeaturesMenu() {
                 <Link href={featureHref(f.slug)} className="group flex items-start gap-3 rounded-2xl p-3 transition-colors hover:bg-[#F2F5FA] focus-visible:bg-[#F2F5FA]">
                   <span className="flex size-10 flex-none items-center justify-center rounded-xl text-white transition-transform group-hover:scale-110" style={{ background: f.color }}><f.Icon className="size-5" /></span>
                   <span>
-                    <span className="block font-extrabold">{f.label}</span>
+                    <span className="block font-extrabold">{f.label}{f.soon && <SoonPill className="ml-2" />}</span>
                     <span className="block text-sm leading-snug text-black/60">{f.short}</span>
                   </span>
                 </Link>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FEATURES, featureHref } from "@/components/site/features/catalog";
 import { Reveal } from "@/components/site/features/Reveal";
+import { SoonPill } from "@/components/site/features/SoonPill";
 import { IconArrowRight } from "@/components/site/icons";
 import { networksText } from "@/lib/features";
 import { TRIAL_DAYS } from "@/lib/plans";
@@ -29,7 +30,7 @@ export default function FuncionalidadesPage() {
             <Reveal key={f.slug} delay={(i % 3) * 100} className={i === FEATURES.length - 1 && FEATURES.length % 3 === 1 ? "lg:col-start-2" : ""}>
               <Link href={featureHref(f.slug)} className="lift group flex h-full flex-col rounded-3xl p-8" style={{ background: f.bg }}>
                 <span className="flex size-14 items-center justify-center rounded-2xl text-white transition-transform group-hover:-rotate-6 group-hover:scale-110" style={{ background: f.color }}><f.Icon className="size-7" /></span>
-                <h2 className="mt-5 text-2xl font-extrabold">{f.label}</h2>
+                <h2 className="mt-5 text-2xl font-extrabold">{f.label}{f.soon && <SoonPill className="ml-2.5 align-middle" />}</h2>
                 <p className="mt-2 flex-1 leading-relaxed text-black/70">{f.short}</p>
                 <span className="mt-5 font-bold text-brand">Saiba mais <IconArrowRight className="inline size-4 transition-transform group-hover:translate-x-1" /></span>
               </Link>

@@ -15,3 +15,7 @@ export const commentLength = (platform: Platform, text: string) =>
 // Story não recebe comentário.
 export const acceptsFirstComment = (platform: Platform, platforms: Platform[], format?: MetaFormat) =>
   platforms.includes(platform) && format !== "STORY";
+
+// Os comentários só atendem o público depois que as redes liberarem (COMMENTS_* no .env do servidor). Até lá o
+// site anuncia "em breve". Ao ligar para todos os clientes, mude para true: menu, lista e página perdem o "em breve".
+export const COMMENTS_LAUNCHED = false;
