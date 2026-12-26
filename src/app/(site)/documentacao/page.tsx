@@ -4,6 +4,7 @@ import { WINDOWS_APP } from "@/lib/desktop";
 import { LEGAL, YOUTUBE_AI_NOTE } from "@/lib/legal";
 import { API_LAUNCHED, API_PENDING_REVIEW, API_PLATFORMS } from "@/lib/api/shared";
 import { networksText, X_ENABLED } from "@/lib/features";
+import { WORDPRESS_PLUGIN } from "@/lib/wordpress";
 import { X_PACK } from "@/lib/x-credits-pack";
 import { formatCredits, X_LINK_POST_CREDITS, X_POST_CREDITS } from "@/lib/x-credits-shared";
 import type { PlanTier } from "@/generated/prisma/enums";
@@ -37,7 +38,7 @@ const SECTIONS = [
   ["canva", "Canva"],
   ["insights", "Insights"],
   ["mcp", "Servidor MCP"],
-  ...(API_LAUNCHED ? [["api", "API"] as const] : []),
+  ...(API_LAUNCHED ? [["api", "API"] as const, ["wordpress", "Plugin para WordPress"] as const] : []),
   ["equipe", "Equipe e aprovação"],
   ["windows", "App para Windows"],
   ["planos", "Planos, teste e pagamento"],
@@ -91,6 +92,32 @@ const API_ERRORS = [
   ["422", "post_rejected, limit_reached, network_unavailable ou download_failed: o pedido está certo, mas uma regra do post, do plano ou da rede impede."],
   ["429", "rate_limited, monthly_limit ou media_limit: limite atingido. Nos limites por minuto e de arquivos, o cabeçalho Retry-After diz quantos segundos esperar."],
 ];
+
+function WordPressSection() {
+  return (
+    <Section id="wordpress" title="Plugin para WordPress">
+      <p>
+        Publique no seu site em WordPress e o post vai para as suas redes, com a imagem, a legenda e o link.
+        Baixe o <a href={WORDPRESS_PLUGIN.href} download>plugin do Postador</a> (versão {WORDPRESS_PLUGIN.version}, para WordPress 6.2 ou mais novo).
+      </p>
+      <h3>Instalar</h3>
+      <ol className="passos">
+        <li>No WordPress, abra Plugins › Adicionar novo › Enviar plugin, escolha o arquivo .zip e ative.</li>
+        <li>No Postador, crie uma chave em <Link href="/app/api">API do Postador</Link>, sem marcar “Só leitura”.</li>
+        <li>No WordPress, abra Configurações › Postador, cole a chave e escolha a empresa e as contas.</li>
+      </ol>
+      <h3>Como funciona</h3>
+      <ul>
+        <li><strong>Em cada post</strong>: marque se ele vai para as redes, escolha as contas, a legenda e a data. Também dá para ligar o envio automático de todo post novo.</li>
+        <li><strong>Legenda</strong>: um modelo com título, resumo, link e hashtags (as tags do post). Onde o texto não couber, o plugin encurta e mantém o link.</li>
+        <li><strong>Imagem</strong>: a destacada, a primeira do texto ou uma imagem padrão. Sem imagem, o post não é enviado.</li>
+        <li><strong>Andamento</strong>: o próprio post mostra o que saiu em cada rede, com o link ou o motivo do erro.</li>
+        <li><strong>Tirou o post do ar?</strong> O que ainda estava agendado nas redes é cancelado.</li>
+        <li><strong>Limites e redes</strong>: valem os mesmos da <a href="#api">API</a>. No TikTok, você confirma cada post no painel.</li>
+      </ul>
+    </Section>
+  );
+}
 
 function ApiSection() {
   const pre = "mb-4 overflow-x-auto rounded-xl bg-night p-4 text-xs leading-relaxed text-white/90 [&_code]:bg-transparent [&_code]:p-0";
@@ -432,7 +459,7 @@ export default function Documentacao() {
           </p>
         </Section>
 
-        {API_LAUNCHED && <ApiSection />}
+        {API_LAUNCHED && <><ApiSection /><WordPressSection /></>}
 
         <Section id="equipe" title="Equipe e aprovação">
           <p>No plano Agência, até {TIERS.AGENCY.maxTeamMembers} pessoas trabalham na mesma conta, por convite enviado por e-mail. Papéis:</p>

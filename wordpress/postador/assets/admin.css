@@ -1,0 +1,22 @@
+#postador-box fieldset { margin: 1em 0; }
+#postador-box legend,
+#postador-box p > label:not(:has(input)) { display: block; margin-bottom: 4px; font-weight: 600; }
+#postador-box input[type="datetime-local"] { margin-top: 6px; }
+.postador-account { display: block; margin: 5px 0; }
+.postador-warn { color: #996800; }
+.postador-note { padding: 8px 10px; border-left: 3px solid #dba617; background: #fcf9e8; overflow-wrap: anywhere; }
+.postador-bad { border-color: #d63638; background: #fcf0f1; }
+.postador-list { margin: 0 0 1em; }
+.postador-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; margin: 0; padding: 7px 0; border-bottom: 1px solid #f0f0f1; }
+.postador-list span { overflow-wrap: anywhere; }
+.postador-list em { color: #646970; font-style: normal; }
+.postador-list .postador-failed em { color: #b32d2e; }
+.postador-list small { flex-basis: 100%; color: #b32d2e; overflow-wrap: anywhere; }
+.postador-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.postador-spin { float: none; margin: 0 6px 0 0; }
+.postador-card { max-width: 760px; margin: 20px 0; padding: 4px 24px 20px; border: 1px solid #c3c4c7; background: #fff; }
+.postador-card textarea { width: 100%; max-width: 520px; }
+.postador-preview { display: block; max-width: 140px; height: auto; margin-bottom: 8px; }
+.postador-preview:not([src]) { display: none; }
+#postador-box select { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; }
+#postador-box .postador-account { padding-left: 25px; text-indent: -25px; overflow-wrap: anywhere; }

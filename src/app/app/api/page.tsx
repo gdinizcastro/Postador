@@ -12,6 +12,7 @@ import { formatDateTime } from "@/lib/format";
 import { AUTOMATION_SUSPENDED_MESSAGE } from "@/lib/mcp/access";
 import { TIERS } from "@/lib/plans";
 import { requireWorkspace } from "@/lib/session";
+import { WORDPRESS_PLUGIN } from "@/lib/wordpress";
 import { can, permissionMessage } from "@/lib/team-shared";
 import { revokeKeyAction } from "./actions";
 
@@ -103,6 +104,14 @@ export default async function ApiPage({ searchParams }: PageProps<"/app/api">) {
                 ))}
               </ul>
             )}
+          </Section>
+
+          <Section title="Seu site é em WordPress?">
+            <p>Instale o plugin do Postador, cole uma chave e envie os posts do site para as suas redes, sem programar.</p>
+            <p>
+              <a href={WORDPRESS_PLUGIN.href} download className="inline-block rounded-xl bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-dark">Baixar o plugin</a>{" "}
+              <Link href="/documentacao#wordpress" className="ml-2 font-semibold text-brand">Como instalar</Link>
+            </p>
           </Section>
 
           <Section title="Como usar">
