@@ -47,7 +47,7 @@ export default function ConexaoPage() {
         },
       ]}
       steps={[
-        { t: "Abra a tela Contas", d: "Ela fica no menu do painel, em Configurações, na empresa que você escolher." },
+        { t: "Abra a tela Contas", d: "Ela fica no menu do painel, na empresa que você escolher." },
         { t: "Clique em Conectar", d: "Entre na página oficial da rede e autorize o Postador." },
         { t: "Pronto para publicar", d: "A conta já aparece na hora de criar um post." },
       ]}

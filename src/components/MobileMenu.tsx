@@ -41,7 +41,7 @@ export function MobileMenu({ logo, canPublish, children }: { logo: React.ReactNo
       <aside
         // Toque num link do menu: fecha (mesmo se for a página atual).
         onClick={(e) => { if ((e.target as HTMLElement).closest("a")) close(); }}
-        className={`${open ? "fixed inset-0 z-50 flex" : "hidden"} flex-col gap-5 overflow-y-auto bg-night px-4 py-5 text-white md:sticky md:top-0 md:flex md:h-screen`}
+        className={`${open ? "fixed inset-0 z-50 flex" : "hidden"} flex-col gap-3 overflow-y-auto bg-night px-4 py-4 text-white md:sticky md:top-0 md:flex md:h-screen`}
       >
         <div className="flex items-center justify-between gap-3 px-1">
           {logo}

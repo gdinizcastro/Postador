@@ -110,6 +110,3 @@ export const IconWindows = ({ className = "size-6" }: P) => (
 export const IconDownload = ({ className = "size-5" }: P) => (
   <svg viewBox="0 0 24 24" strokeWidth={2.4} className={className} {...base}><path d="M12 3v12M7 10l5 5 5-5M4 21h16" /></svg>
 );
-export const IconSettings = ({ className = "size-5" }: P) => (
-  <svg viewBox="0 0 24 24" strokeWidth={2.2} className={className} {...base}><path d="M3 7h9M18 7h3M3 17h3M12 17h9M15 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM9 20a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></svg>
-);
