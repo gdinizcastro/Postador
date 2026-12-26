@@ -13,6 +13,7 @@ export type ConnectedAccount = {
   id: string;
   platform: Platform;
   externalId: string;
+  name?: string; // nome da conta na rede (Instagram: "@usuario")
   accessToken: string;
   refreshToken: string | null;
   expiresAt: Date | null;

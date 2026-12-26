@@ -45,6 +45,7 @@ export async function loadAccount(sa: SocialAccount): Promise<ConnectedAccount> 
     id: sa.id,
     platform: sa.platform,
     externalId: sa.externalId,
+    name: sa.name,
     accessToken: decrypt(sa.accessTokenEnc),
     refreshToken: sa.refreshTokenEnc ? decrypt(sa.refreshTokenEnc) : null,
     expiresAt: sa.expiresAt,

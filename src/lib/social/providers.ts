@@ -23,7 +23,8 @@ export type Provider = {
   // Ainda sem aprovação da rede: só administradores conectam (para testar e gravar a demonstração).
   pendingApproval?: () => boolean;
   // Devolve a URL de autorização; `verifier` só existe para PKCE (X).
-  start: (state: string, verifier?: string) => string;
+  // comments: pede também as permissões de comentários (só para quem tem a função ligada).
+  start: (state: string, opts?: { verifier?: string; comments?: boolean }) => string;
   needsVerifier?: boolean;
   finish: (code: string, verifier?: string) => Promise<DiscoveredAccount[]>;
 };
@@ -32,13 +33,13 @@ export const PROVIDERS: Record<ProviderSlug, Provider> = {
   meta: {
     slug: "meta", label: "Facebook e Instagram", platforms: ["FACEBOOK", "INSTAGRAM"],
     configured: () => Boolean(env.META_APP_ID && env.META_APP_SECRET),
-    start: (state) => metaAuthUrl(state),
+    start: (state, o) => metaAuthUrl(state, o?.comments),
     finish: (code) => metaCallback(code),
   },
   threads: {
     slug: "threads", label: "Threads", platforms: ["THREADS"],
     configured: () => Boolean(env.THREADS_APP_ID && env.THREADS_APP_SECRET),
-    start: (state) => threadsAuthUrl(state),
+    start: (state, o) => threadsAuthUrl(state, o?.comments),
     finish: (code) => threadsCallback(code),
   },
   tiktok: {
@@ -50,7 +51,7 @@ export const PROVIDERS: Record<ProviderSlug, Provider> = {
   youtube: {
     slug: "youtube", label: "YouTube", platforms: ["YOUTUBE"],
     configured: youtubeConfigured,
-    start: (state) => youtubeAuthUrl(state),
+    start: (state, o) => youtubeAuthUrl(state, o?.comments),
     finish: (code) => youtubeCallback(code),
   },
   pinterest: {
@@ -64,7 +65,7 @@ export const PROVIDERS: Record<ProviderSlug, Provider> = {
   x: {
     slug: "x", label: "X (Twitter)", platforms: ["X"], needsVerifier: true,
     configured: () => Boolean(env.X_CLIENT_ID),
-    start: (state, verifier) => xAuthUrl(state, verifier!),
+    start: (state, o) => xAuthUrl(state, o!.verifier!),
     finish: (code, verifier) => xCallback(code, verifier!),
   },
 };

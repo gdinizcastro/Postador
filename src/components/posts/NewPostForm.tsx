@@ -6,6 +6,7 @@ import type { MetaFormat } from "@/lib/social/types";
 
 import { useEffect, useState } from "react";
 import { createPostAction } from "@/app/app/publicacoes/actions";
+import { acceptsFirstComment, COMMENT_MAX, commentLength } from "@/lib/comments/shared";
 import { formatCredits, hasXLink, xPostCredits } from "@/lib/x-credits-shared";
 import type { Platform } from "@/generated/prisma/enums";
 import { PLATFORM_LABEL } from "@/lib/format";
@@ -23,10 +24,11 @@ type Company = { id: string; name: string; accounts: { id: string; platform: Pla
 const input = "w-full rounded-lg border border-black/15 px-3 py-2 outline-none focus:border-brand";
 const ACCEPT = "image/jpeg,image/png,video/mp4,video/quicktime,video/webm";
 
-export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, initialCaption, initialMedia, maxUploadMB, ai, canva, xCreditsAvailable }: {
+export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, initialCaption, initialMedia, maxUploadMB, ai, canva, xCreditsAvailable, commentPlatforms }: {
   companies: Company[]; initialCompanyId?: string; initialScheduledAt?: string; initialCaption?: string; maxUploadMB: number; ai: AiInfo;
   initialMedia?: { url: string; mime: string; name: string }; // criação do estúdio de IA ou imagem que voltou do Canva
   xCreditsAvailable: number; // créditos do X livres (fora os reservados para posts agendados)
+  commentPlatforms: Platform[]; // redes com o primeiro comentário liberado (vazio = o campo não aparece)
   canva?: CanvaInfo; // sem isto (Canva não configurado no servidor), o botão não aparece
 }) {
   const [companyId, setCompanyId] = useState(companies.find((c) => c.id === initialCompanyId)?.id ?? companies[0].id);
@@ -35,6 +37,7 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, i
   const [caption, setCaption] = useState(initialCaption ?? "");
   const [overrides, setOverrides] = useState<Record<string, string>>({});
   const [showOverrides, setShowOverrides] = useState(false);
+  const [firstComment, setFirstComment] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [when, setWhen] = useState<"now" | "later">("later");
   const [error, setError] = useState<string | null>(null);
@@ -79,7 +82,7 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, i
     const key = `postador:canva:${canva.draftId}`;
     try {
       const saved = JSON.parse(sessionStorage.getItem(key) || "null") as
-        { selected?: string[]; overrides?: Record<string, string>; showOverrides?: boolean; formats?: typeof formats } | null;
+        { selected?: string[]; overrides?: Record<string, string>; showOverrides?: boolean; formats?: typeof formats; firstComment?: string } | null;
       if (!saved) return;
       const ids = new Set(company.accounts.map((a) => a.id));
       /* eslint-disable react-hooks/set-state-in-effect -- dados do navegador, só existem depois de montar */
@@ -87,6 +90,7 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, i
       setOverrides(saved.overrides ?? {});
       setShowOverrides(!!saved.showOverrides);
       setFormats(saved.formats ?? {});
+      setFirstComment(saved.firstComment ?? "");
       /* eslint-enable react-hooks/set-state-in-effect */
     } catch { /* rascunho ilegível: segue sem ele */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- só ao abrir a página
@@ -112,7 +116,7 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, i
       const j = await r.json().catch(() => ({ error: "Não foi possível abrir o Canva. Tente de novo." }));
       if (!r.ok || !j.url) throw new Error(j.error || "Não foi possível abrir o Canva. Tente de novo.");
       try {
-        sessionStorage.setItem(`postador:canva:${j.draftId}`, JSON.stringify({ selected, overrides, showOverrides, formats }));
+        sessionStorage.setItem(`postador:canva:${j.draftId}`, JSON.stringify({ selected, overrides, showOverrides, formats, firstComment }));
       } catch { /* navegador sem armazenamento: só as contas não voltam marcadas */ }
       window.location.href = j.url;
     } catch (err) {
@@ -147,6 +151,11 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, i
     const f = formats[p];
     return f && allowed.includes(f) ? f : allowed[0];
   };
+
+  // Contas que recebem o primeiro comentário (Story não recebe) e as que passam do limite da rede.
+  const commentAccounts = chosen.filter((a) => acceptsFirstComment(a.platform, commentPlatforms,
+    file && (a.platform === "FACEBOOK" || a.platform === "INSTAGRAM") ? formatOf(a.platform) : undefined));
+  const commentTooLong = [...new Set(commentAccounts.map((a) => a.platform))].filter((p) => commentLength(p, firstComment.trim()) > COMMENT_MAX[p]!);
 
   // Coloca as hashtags escolhidas no fim da legenda (na mesma linha se ela já termina com hashtags).
   function addHashtags(tags: string[]) {
@@ -184,6 +193,7 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, i
     if (!file) return setError("Escolha a foto ou o vídeo.");
     if (file.size > maxUploadMB * 1024 * 1024) return setError(`O arquivo passa do limite do seu plano (${maxUploadMB} MB).`);
     if (chosen.length === 0) return setError("Escolha pelo menos uma conta.");
+    if (commentTooLong.length) return setError(`O primeiro comentário passa do limite do ${PLATFORM_LABEL[commentTooLong[0]]} (${COMMENT_MAX[commentTooLong[0]]} caracteres).`);
     if (tiktokBlock) return setError(tiktokBlock);
     if (xMissing) return setError("Créditos do X insuficientes. Compre mais ou desmarque o X.");
 
@@ -202,6 +212,7 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, i
           allowComment: tiktok.allowComment, allowDuet: isVideo && tiktok.allowDuet, allowStitch: isVideo && tiktok.allowStitch,
           brandOrganic: tiktok.commercial && tiktok.brandOrganic, brandedContent: tiktok.commercial && tiktok.brandedContent,
         } : undefined,
+        firstComment: firstComment.trim() && commentAccounts.length ? firstComment : undefined,
         formats: Object.fromEntries(metaPlatforms.map((p) => [p, formatOf(p)])),
       });
       if (res?.error) throw new Error(res.error);
@@ -300,6 +311,20 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, i
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {commentAccounts.length > 0 && (
+        <div className="text-sm">
+          <label className="font-medium">Primeiro comentário <span className="font-normal text-black/50">(opcional)</span>
+            <textarea value={firstComment} onChange={(e) => setFirstComment(e.target.value)} rows={3} placeholder="Ex.: link da loja, hashtags ou uma pergunta para puxar conversa"
+              className={`${input} mt-1 font-normal`} />
+          </label>
+          <p className={`mt-1 flex flex-wrap items-center gap-1.5 text-xs ${commentTooLong.length ? "text-red-600" : "text-black/55"}`}>
+            {commentTooLong.length > 0
+              ? `Passa do limite: ${commentTooLong.map((p) => `${PLATFORM_LABEL[p]} aceita até ${COMMENT_MAX[p]}`).join("; ")} caracteres.`
+              : <>O Postador comenta com a sua conta assim que o post sair em: {[...new Set(commentAccounts.map((a) => a.platform))].map((p) => <PlatformIcon key={p} platform={p} size="xs" />)}</>}
+          </p>
         </div>
       )}
 

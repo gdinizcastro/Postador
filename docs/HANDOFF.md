@@ -53,7 +53,8 @@ Modelo: `User → Membership (papel) → Workspace (paga o plano) → Company (e
 - **Aprovação** (Agência): `src/lib/approvals.ts`; página pública `/aprovar/[token]`; sem aprovação a tempo o post fica retido. WhatsApp em `src/lib/whatsapp.ts` (Cloud API oficial da Meta), exibido como "em breve" até `WHATSAPP_APPROVALS_LIVE=true` em `src/lib/approvals-shared.ts`.
 - **MCP:** `/mcp` (POST, stateless), OAuth 2.1 (DCR + CIMD) e tokens pessoais `pst_...` (só hash no banco). Página `/app/mcp`. Só Pro + IA e Agência.
 - **Insights:** `src/lib/insights/`, tela `/app/insights`. Métricas completas desligadas por flags até novas revisões.
-- **Feature flags no `.env`:** `X_ENABLED`, `AGENCY_ENABLED` (ligado por padrão), `INSIGHTS_META_FULL`, `INSIGHTS_THREADS`, `INSIGHTS_TIKTOK`, `PINTEREST_SANDBOX`. Atenção: páginas estáticas leem algumas flags **no build** da imagem.
+- **Comentários** (`src/lib/comments`, **desligados**): primeiro comentário automático (`PostTarget.firstComment*`, enviado pelo worker logo depois de publicar, com novas tentativas) e tela `/app/comentarios` (ler, responder, ocultar, excluir). Os comentários são lidos da rede na hora; nada fica no banco. Facebook, Instagram, Threads, YouTube e Bluesky; TikTok e Pinterest não têm API para isso e o X cobra por leitura. Chaves `COMMENTS_META`, `COMMENTS_THREADS`, `COMMENTS_YOUTUBE`, `COMMENTS_BLUESKY`: vazio = desligado e a conexão não pede nada novo; `admin` = só `ADMIN_EMAILS` (testar e gravar o vídeo da revisão); `true` = todos. **Antes de usar `true`:** permissões aprovadas pela rede, política de privacidade atualizada (hoje ela diz que não lemos comentários do YouTube) e aviso para os clientes reconectarem a conta. No YouTube, cada leitura usa 2 unidades da cota diária de 10.000 e cada resposta usa cerca de 52, somando todos os clientes.
+- **Feature flags no `.env`:** `X_ENABLED`, `AGENCY_ENABLED` (ligado por padrão), `INSIGHTS_META_FULL`, `INSIGHTS_THREADS`, `INSIGHTS_TIKTOK`, `COMMENTS_*`, `PINTEREST_SANDBOX`. Atenção: páginas estáticas leem algumas flags **no build** da imagem.
 - **Preços** vêm do `.env` (`PRO_PRICE_BRL`, `PRO_AI_PRICE_BRL`, `AGENCY_PRICE_BRL`). Sempre conferir o `.env` do VPS ao mudar preço.
 - Lista completa de variáveis: `.env.example`.
 
@@ -99,7 +100,7 @@ IDs completos no `HANDOFF-PRIVADO.md`. Callbacks seguem o padrão `https://posta
 | **X** | App "Postador Site" (pay-per-use). **Ligado** a partir do PR que virou `ARG X_ENABLED=true` (exige também `X_ENABLED=true` no `.env`). Cobrado à parte do cliente por créditos do X. Callback: `https://postador.site/api/connect/x/callback`. Não usar o app antigo "SocialLoginRevMax". |
 | **LinkedIn** | Não feito (páginas exigem Community Management API com CNPJ). |
 
-Próxima revisão Meta/Google (futura): comentários no painel e Insights completos (`instagram_manage_comments`, `pages_manage_engagement`, `read_insights`, `instagram_manage_insights`, `threads_manage_insights`, `youtube.force-ssl`).
+Próxima revisão Meta/Google (futura): comentários no painel e Insights completos (`instagram_manage_comments`, `pages_manage_engagement`, `pages_read_user_content`, `threads_read_replies`, `threads_manage_replies`, `read_insights`, `instagram_manage_insights`, `threads_manage_insights`, `youtube.force-ssl`).
 
 ## 6. Pagamentos, e-mail e IA
 

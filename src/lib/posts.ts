@@ -1,6 +1,8 @@
 // Regras das publicações agendadas: criar, cancelar, reagendar e tentar de novo.
 // Toda função recebe o workspace para garantir que um cliente nunca mexe no post de outro.
 import { APPROVAL_MIN_MINUTES, APPROVAL_WAITING_MESSAGE, companyNeedsApproval, isWaitingApproval, requestApproval } from "./approvals";
+import { checkCommentText } from "./comments";
+import { acceptsFirstComment } from "./comments/shared";
 import { db } from "./db";
 import { assertActivePlan, assertCanSchedule, LimitError } from "./limits";
 import { EXPIRED_MEDIA_MESSAGE, releaseMedia } from "./media";
@@ -8,6 +10,7 @@ import { enqueuePost, removePostJob } from "./queue";
 import type { MetaFormat, PublishOptions } from "./social/types";
 import { allowedFormats } from "./social/formats";
 import { ACTIVE_PLATFORMS } from "./features";
+import type { Platform } from "@/generated/prisma/enums";
 import { assertXCredits } from "./x-credits";
 import { BLUESKY_MAX_CHARS, graphemeLength } from "./social/bluesky";
 import { THREADS_MAX_CHARS } from "./social/threads";
@@ -31,7 +34,21 @@ export type CreatePostInput = {
   options?: PublishOptions;
   // Formato escolhido para o Facebook e o Instagram (padrão: feed; vídeo no Instagram = Reels).
   formats?: Partial<Record<"FACEBOOK" | "INSTAGRAM", MetaFormat>>;
+  firstComment?: FirstCommentInput;
 };
+
+// Primeiro comentário automático: o texto e as redes em que quem criou o post pode usar a função.
+export type FirstCommentInput = { text: string; platforms: Platform[] };
+
+// Texto do primeiro comentário para uma conta, ou null se ela não recebe (rede sem a função ou Story).
+function firstCommentFor(a: { platform: Platform; name: string }, input: FirstCommentInput, format?: MetaFormat) {
+  if (!input.text.trim() || !acceptsFirstComment(a.platform, input.platforms, format)) return null;
+  try {
+    return checkCommentText(a.platform, input.text);
+  } catch (e) {
+    throw new PostError(`Primeiro comentário (${a.name}): ${(e as Error).message}`);
+  }
+}
 
 // Limite de caracteres de cada rede (melhor avisar agora do que falhar na hora marcada).
 function assertCaptionFits(a: { platform: string; name: string }, text: string) {
@@ -92,6 +109,9 @@ export async function createPost(workspaceId: string, input: CreatePostInput) {
     ? { tiktokPrivacy: input.options.tiktokPrivacy, ...(input.options.tiktok ? { tiktok: input.options.tiktok } : {}) }
     : undefined;
 
+  const firstComments = new Map(accounts.map((a) => [a.id, input.firstComment
+    ? firstCommentFor(a, input.firstComment, input.formats?.[a.platform as "FACEBOOK" | "INSTAGRAM"]) : null]));
+
   const post = await db.post.create({
     data: {
       companyId: company.id,
@@ -103,6 +123,7 @@ export async function createPost(workspaceId: string, input: CreatePostInput) {
         create: accounts.map((a) => ({
           socialAccountId: a.id,
           captionOverride: input.captionOverrides?.[a.id]?.trim() || null,
+          firstComment: firstComments.get(a.id),
           options: a.platform === "TIKTOK" ? tiktokOptions
             : (a.platform === "FACEBOOK" || a.platform === "INSTAGRAM") && input.formats?.[a.platform]
               ? { format: input.formats[a.platform] } : undefined,
@@ -143,7 +164,8 @@ export async function reschedulePost(workspaceId: string, postId: string, schedu
 }
 
 // Troca a legenda principal de uma publicação que ainda não saiu (legendas próprias por rede ficam).
-export async function updatePostCaption(workspaceId: string, postId: string, rawCaption: string) {
+// firstComment: troca também o primeiro comentário (texto vazio tira); sem ele, fica como está.
+export async function updatePostCaption(workspaceId: string, postId: string, rawCaption: string, firstComment?: FirstCommentInput) {
   const caption = rawCaption.trim();
   if (!caption) throw new PostError("Escreva a legenda.");
   await assertActivePlan(workspaceId);
@@ -155,11 +177,16 @@ export async function updatePostCaption(workspaceId: string, postId: string, raw
   if (post.status !== "SCHEDULED") throw new PostError("Só dá para editar publicações que ainda não saíram.");
   for (const t of post.targets) if (!t.captionOverride) assertCaptionFits(t.socialAccount, caption);
   await assertXCredits(workspaceId, post.targets.filter((t) => t.socialAccount.platform === "X").map((t) => t.captionOverride ?? caption), post.id);
+  const comments = firstComment ? post.targets
+    .filter((t) => firstComment.platforms.includes(t.socialAccount.platform))
+    .map((t) => ({ id: t.id, before: t.firstComment, after: firstCommentFor(t.socialAccount, firstComment, (t.options as PublishOptions | null)?.format) }))
+    .filter((c) => c.before !== c.after) : [];
   // Só troca se continuar agendada (o worker pode ter começado a publicar neste meio-tempo).
   const { count } = await db.post.updateMany({ where: { id: post.id, status: "SCHEDULED" }, data: { caption } });
   if (!count) throw new PostError("Esta publicação começou a ser enviada; não dá mais para editar.");
-  // Legenda mudou: o cliente precisa aprovar de novo.
-  if (post.approvalStatus !== "NONE" && caption !== post.caption) await requestApproval(post.id);
+  for (const c of comments) await db.postTarget.update({ where: { id: c.id }, data: { firstComment: c.after } });
+  // Legenda ou comentário mudou: o cliente precisa aprovar de novo.
+  if (post.approvalStatus !== "NONE" && (caption !== post.caption || comments.length)) await requestApproval(post.id);
 }
 
 // Tenta publicar de novo os destinos com erro (todos, ou só um). Os já publicados não são refeitos.

@@ -34,6 +34,7 @@ export default async function AprovarPage({ params, searchParams }: PageProps<"/
   const held = post.status === "FAILED";
   const media = post.media.expiredAt ? null : `/media/${post.media.fileName}`;
   const overrides = post.targets.filter((t) => t.captionOverride);
+  const commented = post.targets.filter((t) => t.firstComment); // o texto é o mesmo em todas
 
   return shell(<>
     <p className="text-sm text-black/55">{post.company.workspace.name} pediu sua aprovação</p>
@@ -54,6 +55,12 @@ export default async function AprovarPage({ params, searchParams }: PageProps<"/
         <p className="mt-1 whitespace-pre-wrap text-sm">{t.captionOverride}</p>
       </div>
     ))}
+    {commented.length > 0 && (
+      <div className="mt-3 rounded-2xl border border-black/10 p-4">
+        <p className="text-xs font-semibold text-black/55">Primeiro comentário, feito pela sua conta: {[...new Set(commented.map((t) => PLATFORM_LABEL[t.socialAccount.platform]))].join(", ")}</p>
+        <p className="mt-1 whitespace-pre-wrap text-sm">{commented[0].firstComment}</p>
+      </div>
+    )}
     <div className="mt-4 flex flex-wrap gap-2">
       {post.targets.map((t) => (
         <span key={t.id} className="inline-flex items-center gap-1.5 rounded-full bg-black/5 px-2.5 py-1 text-xs">

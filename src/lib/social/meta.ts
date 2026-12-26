@@ -21,14 +21,17 @@ export const META_SCOPES = [
 // Insights completos (alcance, visualizações, salvos): só depois da aprovação da Meta.
 export const META_INSIGHTS_SCOPES = ["read_insights", "instagram_manage_insights"];
 export const metaInsightsFull = () => env.INSIGHTS_META_FULL === "true";
-export const metaScopes = () => (metaInsightsFull() ? [...META_SCOPES, ...META_INSIGHTS_SCOPES] : META_SCOPES);
+// Comentários: só para quem tem a função ligada (ver src/lib/comments/config.ts).
+export const META_COMMENTS_SCOPES = ["pages_read_user_content", "pages_manage_engagement", "instagram_manage_comments"];
+export const metaScopes = (comments = false) =>
+  [...META_SCOPES, ...(metaInsightsFull() ? META_INSIGHTS_SCOPES : []), ...(comments ? META_COMMENTS_SCOPES : [])];
 
-export function metaAuthUrl(state: string) {
+export function metaAuthUrl(state: string, comments = false) {
   return `https://www.facebook.com/${V}/dialog/oauth?${form({
     client_id: env.META_APP_ID!,
     redirect_uri: redirectUri(),
     state,
-    scope: metaScopes().join(","),
+    scope: metaScopes(comments).join(","),
     response_type: "code",
   })}`;
 }

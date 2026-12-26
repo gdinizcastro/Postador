@@ -12,11 +12,14 @@ const redirectUri = () => `${BASE_URL}/api/connect/threads/callback`;
 export const THREADS_SCOPES = ["threads_basic", "threads_content_publish"];
 // Insights do Threads: só depois da aprovação da Meta (threads_manage_insights).
 export const threadsInsightsEnabled = () => env.INSIGHTS_THREADS === "true";
-export const threadsScopes = () => (threadsInsightsEnabled() ? [...THREADS_SCOPES, "threads_manage_insights"] : THREADS_SCOPES);
+// Comentários: só para quem tem a função ligada (ver src/lib/comments/config.ts).
+export const THREADS_COMMENTS_SCOPES = ["threads_read_replies", "threads_manage_replies"];
+export const threadsScopes = (comments = false) =>
+  [...THREADS_SCOPES, ...(threadsInsightsEnabled() ? ["threads_manage_insights"] : []), ...(comments ? THREADS_COMMENTS_SCOPES : [])];
 
-export function threadsAuthUrl(state: string) {
+export function threadsAuthUrl(state: string, comments = false) {
   return `https://threads.com/oauth/authorize?${form({
-    client_id: env.THREADS_APP_ID!, redirect_uri: redirectUri(), scope: threadsScopes().join(","), response_type: "code", state })}`;
+    client_id: env.THREADS_APP_ID!, redirect_uri: redirectUri(), scope: threadsScopes(comments).join(","), response_type: "code", state })}`;
 }
 
 const longLived = (t: { access_token: string; expires_in?: number }) => ({

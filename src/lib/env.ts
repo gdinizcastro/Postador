@@ -58,6 +58,13 @@ const schema = z.object({
   // TikTok: video.list + user.info.stats (exige nova auditoria do app).
   INSIGHTS_TIKTOK: z.string().optional(),
 
+  // Comentários (primeiro comentário automático e tela Comentários): "true" liga para todos, "admin" só para
+  // ADMIN_EMAILS, vazio desliga. Ver src/lib/comments/config.ts.
+  COMMENTS_META: z.string().optional(),
+  COMMENTS_THREADS: z.string().optional(),
+  COMMENTS_YOUTUBE: z.string().optional(),
+  COMMENTS_BLUESKY: z.string().optional(),
+
   // Canva (botão "Editar no Canva", Pro + IA e Agência): app da Canva Connect API em canva.com/developers.
   // Sem as duas chaves, o botão não aparece.
   CANVA_CLIENT_ID: z.string().optional(),
