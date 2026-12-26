@@ -17,5 +17,11 @@
     <p>O Postador precisa de internet para funcionar.<br>Confira sua conexão e tente de novo.</p>
     <a href="https://postador.site/app">Tentar de novo</a>
   </div>
+<script>
+  // Tenta de novo sozinho quando a internet voltar.
+  function retry(){ location.href = "https://postador.site/app"; }
+  window.addEventListener("online", retry);
+  setTimeout(function(){ if (navigator.onLine) retry(); }, 10000);
+</script>
 </body>
 </html>

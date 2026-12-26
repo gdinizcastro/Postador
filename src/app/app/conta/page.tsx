@@ -8,7 +8,7 @@ import { env } from "@/lib/env";
 import { CYCLE_LABEL, formatBRL, limitsOf, priceOf, tierSlug, TIERS } from "@/lib/plans";
 import { requireWorkspace } from "@/lib/session";
 import { cancelPro, changeCardAction } from "../plano/actions";
-import { disconnectCanvaAction } from "./actions";
+import { disconnectCanvaAction, requestAccountDeletionAction } from "./actions";
 import { canvaConfigured } from "@/lib/canva";
 import { canvaBlockReason } from "@/lib/canva-access";
 
@@ -17,9 +17,10 @@ export const metadata = { title: "Meus dados" };
 const fmt = (d: Date) => d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 const BRAND: Record<string, string> = { visa: "Visa", master: "Mastercard", amex: "American Express", elo: "Elo", hipercard: "Hipercard" };
 
-function Section({ id, title, children }: { id?: string; title: string; children: React.ReactNode }) {
+// compra: escondida no app de celular (pagamento só pelo site; regra da Play Store).
+function Section({ id, title, compra, children }: { id?: string; title: string; compra?: boolean; children: React.ReactNode }) {
   return (
-    <section id={id} className="rounded-3xl border border-black/10 bg-white p-6 md:p-8">
+    <section id={id} data-compra={compra ? "" : undefined} className="rounded-3xl border border-black/10 bg-white p-6 md:p-8">
       <h2 className="text-lg font-bold">{title}</h2>
       <div className="mt-4">{children}</div>
     </section>
@@ -74,7 +75,7 @@ export default async function ContaPage({ searchParams }: PageProps<"/app/conta"
           </p>
         </Section>
 
-        <Section title="Assinatura">
+        <Section title="Assinatura" compra>
           <Row label="Plano">
             {limitsOf(workspace).label}
             {isPro && sub && active ? ` ${CYCLE_LABEL[sub.cycle]} · ${formatBRL(priceOf(sub.tier, sub.cycle))}/${sub.cycle === "YEARLY" ? "ano" : "mês"}` : ""}
@@ -184,6 +185,19 @@ export default async function ContaPage({ searchParams }: PageProps<"/app/conta"
           <p className="text-sm text-black/60">
             Conte o que aconteceu em <Link href="/app/suporte" className="text-brand underline">Suporte</Link>. Você recebe um protocolo e a resposta chega no seu e-mail.
           </p>
+        </Section>
+
+        <Section id="excluir" title="Excluir minha conta">
+          <p className="text-sm text-black/60">
+            Apagamos sua conta, as redes conectadas, os tokens, as mídias e o histórico de publicações em até 7 dias,
+            e avisamos por e-mail. Assinatura ativa é cancelada junto. Isso não tem volta.
+          </p>
+          <form action={requestAccountDeletionAction} className="mt-3 flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="confirmo" required /> Quero excluir minha conta e todos os dados
+            </label>
+            <button className="rounded-xl border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">Pedir exclusão</button>
+          </form>
         </Section>
       </div>
     </div>

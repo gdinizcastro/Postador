@@ -9,26 +9,18 @@
     "allowNavigation": [
       "postador.site",
       "www.postador.site",
-      "accounts.google.com",
-      "*.facebook.com",
-      "*.instagram.com",
-      "*.threads.net",
-      "*.threads.com",
-      "*.tiktok.com",
-      "*.pinterest.com",
-      "bsky.social",
-      "*.mercadopago.com.br",
-      "*.mercadopago.com",
-      "*.mercadolivre.com.br",
+      "canva.com",
       "*.canva.com"
     ]
   },
   "android": {
     "backgroundColor": "#ffffff",
-    "allowMixedContent": false
+    "allowMixedContent": false,
+    "appendUserAgent": "PostadorApp/1.1"
   },
   "ios": {
     "backgroundColor": "#ffffff",
-    "contentInset": "automatic"
+    "contentInset": "automatic",
+    "appendUserAgent": "PostadorApp/1.1"
   }
 }
