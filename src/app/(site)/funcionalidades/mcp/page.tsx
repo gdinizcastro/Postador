@@ -42,7 +42,7 @@ export default function McpPage() {
         },
       ]}
       steps={[
-        { t: "Abra “Conectar IA” no painel", d: "Lá está o endereço do servidor MCP do Postador e o passo a passo para cada assistente." },
+        { t: "Abra “IA e API” no painel", d: "Lá está o endereço do servidor MCP do Postador e o passo a passo para cada assistente." },
         { t: "Adicione no seu assistente", d: "No ChatGPT ou no Claude, adicione o Postador como conector e autorize o acesso." },
         { t: "Converse", d: "Peça para agendar, editar ou conferir publicações. A IA faz por você." },
       ]}

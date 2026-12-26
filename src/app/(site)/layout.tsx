@@ -18,7 +18,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
         <Link href="/cadastrar" className="font-bold underline underline-offset-2">Começar meu teste</Link>
       </div>
       <header className="bg-dots text-white">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4">
+        <div className="relative mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4">
           <Logo onDark large />
           <nav className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[15px]">
             <FeaturesMenu />
