@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { closeQueue, redis } from "@/lib/queue";
 import { closeRateLimit } from "@/lib/rate-limit";
-import { afterReceived, deleteTicket, getTicket, listTickets, newCode, openPanelTicket, openSiteTicket, receiveEmail, replyTicket, resendReply, RETRY_DELAYS_MS, sendStateOf, setCopyTo, setTicketStatus, TicketError } from "@/lib/tickets";
+import { afterReceived, blockSender, cleanupFilteredTickets, deleteTicket, getTicket, listTickets, newCode, openPanelTicket, openSiteTicket, receiveEmail, replyTicket, resendReply, RETRY_DELAYS_MS, sendStateOf, setCopyTo, setTicketStatus, TicketError, unblockSender, unfilterTicket } from "@/lib/tickets";
 import { cleanTicketHtml, htmlToText, ticketHtmlForEmail } from "@/lib/tickets/html";
 import { parseInbound, senderConfirmed } from "@/lib/tickets/parse-email";
 import { splitQuoted } from "@/lib/tickets/shared";
@@ -17,6 +17,7 @@ import { cleanup, mockFetch, restoreFetch, seedWorkspace } from "./helpers";
 async function clearAll() {
   await db.ticket.deleteMany();
   await db.ticketSetting.deleteMany();
+  await db.ticketSender.deleteMany();
   const r = redis();
   const keys = await r.keys("limite:ticket:*");
   if (keys.length) await r.del(...keys);
@@ -303,4 +304,87 @@ test("limpeza do HTML", () => {
   assert.equal(cleanTicketHtml('<p></p><p>a</p><p class="al-centro"></p><p><br></p>'), "<p>a</p><p><br /></p>");
   assert.ok(ticketHtmlForEmail("<ul><li>x</li></ul>").includes("padding-left"));
   assert.equal(htmlToText("<p>a &lt;b&gt;</p><ul><li>um</li><li>dois</li></ul>"), "a <b>\n\n- um\n- dois");
+});
+
+// ---------- Filtro de propaganda ----------
+
+const promo = { from: "Loja <ofertas@news.loja.com>", subject: "50% off", headers: ["List-Unsubscribe: <https://loja.com/sair>"] };
+
+test("propaganda vai para Filtrados, sem aviso; mensagem comum não", async () => {
+  const sent = brevo();
+  const t = ticketOf(await receive(promo));
+  assert.equal(t.status, "FILTERED");
+  await afterReceived(t, { isNew: true, confirm: true });
+  assert.equal(sent.length, 0);
+  assert.equal(ticketOf(await receive()).status, "OPEN");
+  // Aviso de e-mail devolvido não é propaganda: mostra que uma resposta nossa não chegou.
+  assert.equal(ticketOf(await receive({ from: "mailer-daemon@cliente.com", headers: ["Auto-Submitted: auto-replied"] })).status, "OPEN");
+});
+
+test("cliente cadastrado ou com conversa nunca é barrado como propaganda", async () => {
+  const { user } = await seedWorkspace();
+  assert.equal(ticketOf(await receive({ ...promo, from: user.email })).status, "OPEN");
+  brevo();
+  await replyTicket(ticketOf(await receive()).id, "<p>Oi</p>");
+  assert.equal(ticketOf(await receive({ headers: promo.headers })).status, "OPEN");
+});
+
+test("Não é propaganda devolve o ticket e libera o remetente", async () => {
+  const t = ticketOf(await receive(promo));
+  await unfilterTicket(t.id);
+  assert.equal((await getTicket(t.id))!.status, "OPEN");
+  assert.equal(ticketOf(await receive(promo)).status, "OPEN");
+});
+
+test("bloquear só o e-mail: leva os abertos dele para Filtrados e barra os próximos, até na mesma conversa", async () => {
+  const a = ticketOf(await receive());
+  const b = ticketOf(await receive({ subject: "Outra" }));
+  const colega = ticketOf(await receive({ from: "beto@cliente.com" }));
+  assert.equal(await blockSender(a.id, false), "ana@cliente.com");
+  const status = async (id: string) => (await getTicket(id))!.status;
+  assert.deepEqual([await status(a.id), await status(b.id), await status(colega.id)], ["FILTERED", "FILTERED", "OPEN"]);
+  assert.equal(ticketOf(await receive()).status, "FILTERED");
+  assert.equal(ticketOf(await receive({ subject: `Re: ${a.code}` })).status, "FILTERED");
+  await unblockSender("ana@cliente.com");
+  assert.equal(ticketOf(await receive()).status, "OPEN");
+});
+
+test("bloquear o domínio pega subdomínios, mas não domínios parecidos nem provedores comuns", async () => {
+  const t = ticketOf(await receive({ from: "a@loja.com" }));
+  assert.equal(await blockSender(t.id, true), "@loja.com");
+  assert.equal(ticketOf(await receive({ from: "x@mail.loja.com" })).status, "FILTERED");
+  assert.equal(ticketOf(await receive({ from: "x@outraloja.com" })).status, "OPEN");
+  // O e-mail liberado vale mais que o domínio bloqueado.
+  const amigo = ticketOf(await receive({ from: "amigo@loja.com" }));
+  await unfilterTicket(amigo.id);
+  assert.equal(ticketOf(await receive({ from: "amigo@loja.com" })).status, "OPEN");
+  for (const from of ["z@gmail.com", "z@yahoo.com.br", "z@uol.com.br"])
+    await assert.rejects(blockSender(ticketOf(await receive({ from })).id, true), TicketError);
+});
+
+test("filtrados são apagados depois de 30 dias; os outros ficam", async () => {
+  await receive(promo);
+  await receive();
+  assert.equal(await cleanupFilteredTickets(), 0);
+  assert.equal(await cleanupFilteredTickets(new Date(Date.now() + 31 * 86_400_000)), 1);
+  assert.equal(await db.ticket.count(), 1);
+});
+
+test("só cliente ou quem já conversou gasta e-mails do Brevo", async () => {
+  const known = async (raw?: Raw) => {
+    const r = await receive(raw);
+    assert.ok("known" in r);
+    return r.known;
+  };
+  assert.equal(await known(), false);
+  assert.equal(await known({ subject: "Segunda mensagem" }), false);
+  const { user } = await seedWorkspace();
+  assert.equal(await known({ from: user.email }), true);
+  await openSiteTicket(site, "3.3.3.3");
+  assert.equal(await known({ from: "bia@exemplo.com" }), true);
+  const t = ticketOf(await receive(promo));
+  await unfilterTicket(t.id);
+  assert.equal(await known(promo), true);
+  await blockSender(t.id, false);
+  assert.equal(await known(promo), false);
 });

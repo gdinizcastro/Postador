@@ -1,10 +1,11 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { withQuery } from "@/lib/action-result";
 import { logAdmin } from "@/lib/admin";
 import { requireAdmin } from "@/lib/admin-session";
-import { deleteTicket, replyTicket, resendReply, setCopyTo, setTicketStatus, TicketError } from "@/lib/tickets";
+import { blockSender, deleteTicket, replyTicket, resendReply, setCopyTo, setTicketStatus, TicketError, unblockSender, unfilterTicket } from "@/lib/tickets";
 import type { TicketSendState } from "@/generated/prisma/enums";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -19,6 +20,7 @@ async function run(back: string, fn: () => Promise<string>, next = back): Promis
     console.error(`[tickets] falha no painel: ${(e as Error).name}`);
     redirect(withQuery(back, { erro: "Não foi possível concluir. Tente de novo." }));
   }
+  revalidatePath("/admin", "layout"); // atualiza o número ao lado de Tickets no menu
   redirect(withQuery(next, { ok }));
 }
 
@@ -71,4 +73,31 @@ export async function setCopyToAction(form: FormData) {
     await setCopyTo(str(form, "copyTo"));
     return "E-mail da cópia salvo. O código abaixo já está atualizado.";
   });
+}
+
+export async function blockSenderAction(form: FormData) {
+  const { user } = await requireAdmin();
+  const id = str(form, "ticketId");
+  await run(`/admin/tickets/${id}`, async () => {
+    const address = await blockSender(id, str(form, "scope") === "domain");
+    await logAdmin(user.id, "bloquear remetente de ticket", id, address);
+    return `${address} bloqueado. Os e-mails dele vão direto para Filtrados, sem aviso.`;
+  }, "/admin/tickets");
+}
+
+export async function unfilterTicketAction(form: FormData) {
+  await requireAdmin();
+  const id = str(form, "ticketId");
+  await run(`/admin/tickets/${id}`, async () => {
+    await unfilterTicket(id);
+    return "Ticket em Para responder. Os próximos e-mails deste endereço não serão filtrados.";
+  });
+}
+
+export async function unblockSenderAction(form: FormData) {
+  const { user } = await requireAdmin();
+  const address = str(form, "address");
+  await unblockSender(address);
+  await logAdmin(user.id, "desbloquear remetente de ticket", null, address);
+  redirect(withQuery("/admin/tickets", { lista: "filtrados", ok: `${address} desbloqueado.` }));
 }

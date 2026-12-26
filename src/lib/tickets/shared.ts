@@ -5,6 +5,11 @@ export const MESSAGE_MIN = 10;
 export const MESSAGE_MAX = 2000;
 export const REPLY_MAX = 5000;
 
+// Provedores usados por muita gente: bloquear o domínio inteiro barraria clientes.
+const SHARED_DOMAINS = /^(gmail|googlemail|hotmail|outlook|live|msn|yahoo|ymail|icloud|me|mac|aol|proton|protonmail|gmx|zoho|uol|bol|terra|ig|globo|globomail|r7|oi)\.(com|net|me|org)(\.[a-z]{2})?$/;
+export const domainOf = (email: string) => email.split("@")[1] ?? "";
+export const canBlockDomain = (email: string) => !SHARED_DOMAINS.test(domainOf(email));
+
 export type TicketFormState = { status: "idle" } | { status: "ok"; code: string | null } | { status: "error"; message: string };
 
 const EMAIL_QUOTE = [

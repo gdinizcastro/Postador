@@ -8,9 +8,9 @@ import { env } from "@/lib/env";
 import { formatDateTime } from "@/lib/format";
 import { getTicket, sendStateOf } from "@/lib/tickets";
 import { cleanTicketHtml } from "@/lib/tickets/html";
-import { splitQuoted } from "@/lib/tickets/shared";
+import { canBlockDomain, domainOf, splitQuoted } from "@/lib/tickets/shared";
 import type { TicketSendState } from "@/generated/prisma/enums";
-import { deleteTicketAction, replyTicketAction, resendReplyAction, setTicketStatusAction } from "../actions";
+import { blockSenderAction, deleteTicketAction, replyTicketAction, resendReplyAction, setTicketStatusAction, unfilterTicketAction } from "../actions";
 
 export const metadata = { title: "Ticket" };
 export const dynamic = "force-dynamic";
@@ -28,6 +28,7 @@ export default async function Page({ params, searchParams }: PageProps<"/admin/t
   const t = await getTicket(id);
   if (!t) notFound();
   const closed = t.status === "CLOSED";
+  const filtered = t.status === "FILTERED";
   const digits = t.phone?.replace(/\D/g, "") ?? "";
   const whats = digits.length >= 10 ? (digits.length <= 11 ? `55${digits}` : digits) : null;
   return (
@@ -49,11 +50,27 @@ export default async function Page({ params, searchParams }: PageProps<"/admin/t
           {t.clientId && <Link href={`/admin/usuarios/${t.clientId}`} className="text-brand hover:underline">Ver a conta do cliente</Link>}
         </p>
         <div className="mt-4 flex flex-wrap items-start gap-3">
-          <form action={setTicketStatusAction}>
+          {filtered && (
+            <form action={unfilterTicketAction}>
+              <input type="hidden" name="ticketId" value={t.id} />
+              <button className="rounded-xl bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-dark">Não é propaganda</button>
+            </form>
+          )}
+          {!filtered && <form action={setTicketStatusAction}>
             <input type="hidden" name="ticketId" value={t.id} />
             <input type="hidden" name="status" value={closed ? "OPEN" : "CLOSED"} />
             <button className="rounded-xl border border-black/15 px-4 py-2 font-semibold hover:border-brand hover:text-brand">{closed ? "Reabrir" : "Marcar como resolvido"}</button>
-          </form>
+          </form>}
+          {t.source === "EMAIL" && (
+            <details>
+              <summary className="cursor-pointer list-none rounded-xl border border-black/15 px-4 py-2 font-semibold hover:border-red-600 hover:text-red-700">Bloquear remetente</summary>
+              <form action={blockSenderAction} className="mt-2 flex flex-col items-start gap-2">
+                <input type="hidden" name="ticketId" value={t.id} />
+                <button name="scope" value="email" className="rounded-xl border border-red-300 px-4 py-2 text-left break-all text-red-700 hover:bg-red-50">Só {t.email}</button>
+                {canBlockDomain(t.email) && <button name="scope" value="domain" className="rounded-xl border border-red-300 px-4 py-2 text-left break-all text-red-700 hover:bg-red-50">Todos de {domainOf(t.email)}</button>}
+              </form>
+            </details>
+          )}
           <details>
             <summary className="cursor-pointer list-none rounded-xl px-3 py-2 text-red-700 hover:bg-red-50">Apagar</summary>
             <form action={deleteTicketAction} className="mt-2">
