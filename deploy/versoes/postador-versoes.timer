@@ -1,0 +1,9 @@
+[Unit]
+Description=Limpeza diaria das versoes antigas do Postador
+
+[Timer]
+OnCalendar=*-*-* 07:30:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

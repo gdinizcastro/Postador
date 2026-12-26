@@ -1,0 +1,7 @@
+[Unit]
+Description=Mantem so as 2 versoes anteriores do Postador
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/postador/postador-versoes.sh
