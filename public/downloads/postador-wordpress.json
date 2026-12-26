@@ -4,6 +4,6 @@
   "package": "https://postador.site/downloads/postador-wordpress.zip",
   "requires": "6.2",
   "requires_php": "7.4",
-  "tested": "6.6",
+  "tested": "7.2",
   "changelog": "<h4>1.0.0</h4><ul><li>Primeira versão.</li></ul>"
 }

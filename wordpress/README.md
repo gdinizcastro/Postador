@@ -14,7 +14,7 @@ Código em `postador/`. Usa a API de clientes (`/api/v1`) com uma chave criada e
 2. Rode `python3 wordpress/build.py`, que grava `public/downloads/postador-wordpress.zip`, e faça commit do zip. O teste `tests/wordpress-plugin.test.ts` confere se está tudo igual.
 3. Ao publicar o site, os WordPress com o plugin recebem o aviso de atualização.
 
-Para o diretório do WordPress.org: `python3 wordpress/build.py --wporg pasta/postador.zip` tira o `updater.php` e o cabeçalho `Update URI`, que não são aceitos lá.
+Para o diretório do WordPress.org: `python3 wordpress/build.py --wporg pasta/postador.zip` tira o `updater.php` e o cabeçalho `Update URI`, que não são aceitos lá. O diretório também exige a descrição do `readme.txt` em inglês (conferido com o Plugin Check em 26/12/2026: fora esses dois pontos, nenhum erro).
 
 ## Testar
 
