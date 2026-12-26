@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AppNav } from "@/components/AppNav";
 import { CompanySwitcher } from "@/components/CompanySwitcher";
 import { Logo } from "@/components/Logo";
+import { MobileMenu } from "@/components/MobileMenu";
 import { SignOutButton } from "@/components/SignOutButton";
 import { UpgradeBanner } from "@/components/UpgradeBanner";
 import { IconPlane } from "@/components/site/icons";
@@ -28,13 +29,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const usedPct = open === null ? 0 : Math.min(100, Math.round((open / plan.maxScheduledAtOnce) * 100));
   return (
     <div className="flex min-h-full flex-1 flex-col md:flex-row">
-      {/* Menu lateral (no celular vira barra no topo) */}
-      <div className="bg-night md:w-64 md:flex-none">
-        <aside className="flex flex-col gap-5 px-4 py-5 text-white md:sticky md:top-0 md:h-screen md:overflow-y-auto">
-          <div className="flex items-center justify-between gap-3 px-1">
-            <Logo onDark href="/app" />
-            <div className="md:hidden"><SignOutButton onDark /></div>
-          </div>
+      {/* Menu lateral (no celular: barra no topo e menu em tela cheia) */}
+      <MobileMenu logo={<Logo onDark href="/app" />} canPublish={can(role, "publish")}>
           <div className="px-1">
             <WorkspaceSwitcher workspaces={workspaces.map((w) => ({ ...w, role: ROLE_LABEL[w.role] }))} activeId={workspace.id} />
           </div>
@@ -47,7 +43,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </Link>
           )}
           <AppNav hide={hide} />
-          <div className="mt-auto hidden flex-col gap-3 md:flex">
+          <div className="mt-auto flex flex-col gap-3">
             {open !== null && (
               <Link href="/app/plano" className="rounded-xl bg-night-2 p-3.5 text-[13px] text-white/70 hover:bg-white/10">
                 <span className="flex justify-between"><span>Plano {plan.label}</span><strong className="text-white">{open} / {plan.maxScheduledAtOnce}</strong></span>
@@ -63,8 +59,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <SignOutButton onDark />
             </div>
           </div>
-        </aside>
-      </div>
+      </MobileMenu>
       <div className="flex min-w-0 flex-1 flex-col">
         {impersonator && (
           <form action={stopImpersonatingAction} className="sticky top-0 z-40 flex flex-wrap items-center justify-between gap-3 bg-amber-400 px-5 py-2.5 text-sm text-amber-950 md:px-9">
