@@ -59,7 +59,7 @@ const COMPARE: [string, string | number, string | number][] = [
 ];
 
 const FAQ = [
-  { q: "Preciso de cartão para testar?", a: `Não. Você cria a conta, ativa o teste do ${PRO_AI.label} e usa por ${DAYS} dias. Nada é cobrado sozinho. Se não assinar, seus dados ficam guardados por pelo menos 90 dias, mas as publicações param.` },
+  { q: "Preciso de cartão para testar?", a: `Não. Você cria a conta, ativa o teste do ${PRO_AI.label} e usa por ${DAYS} dias. Nada é cobrado sozinho. Se não assinar, a conta passa para o plano Grátis, com limites menores e sem IA, e nada é apagado.` },
   { q: "O teste tem tudo do plano?", a: `Tem todos os recursos, com menos usos de IA: ${TRIAL.aiImagesPerMonth} imagens, ${TRIAL.aiVideosPerMonth} vídeos e ${TRIAL.aiAnalysesPerMonth} análises. Assinando, você passa para ${PRO_AI.aiImagesPerMonth}, ${PRO_AI.aiVideosPerMonth} e ${PRO_AI.aiAnalysesPerMonth} por mês.` },
   { q: "A IA usa o meu produto de verdade?", a: "Usa a foto que você enviar como referência. Ela pode mudar detalhes, como cores e textos da embalagem, então confira sempre antes de publicar. Nada sai sem você agendar." },
   { q: "Os vídeos têm som?", a: "Não. São vídeos de 8 segundos sem som, criados a partir da sua descrição ou de uma foto. Você também pode enviar e agendar os vídeos que já tem prontos." },

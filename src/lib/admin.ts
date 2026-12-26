@@ -130,6 +130,7 @@ export async function cancelSubscription(adminId: string, workspaceId: string) {
 // Muda o plano à mão:
 // - TRIAL: teste grátis até `until` (padrão 14 dias).
 // - PRO: Pro liberado até `until` (cortesia; sem e-mail de renovação).
+// - FREE: plano Grátis.
 // - INACTIVE: sem plano (posts ficam retidos, nada é apagado).
 // Com assinatura ativa no cartão, a sincronização com o Mercado Pago a deixaria no Pro: cancele antes.
 // tier: qual plano pago liberar (Pro ou Pro + IA), quando plan = PRO.
@@ -263,7 +264,7 @@ export async function systemStats(now = new Date()) {
     },
     queue,
     recentLogs,
-    planLabels: { TRIAL: "Teste grátis", PRO: "Pago", INACTIVE: "Sem plano" } as Record<Plan, string>,
+    planLabels: { TRIAL: "Teste grátis", PRO: "Pago", FREE: "Grátis", INACTIVE: "Sem plano" } as Record<Plan, string>,
   };
 }
 

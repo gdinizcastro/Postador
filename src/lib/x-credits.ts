@@ -6,7 +6,7 @@ import { BillingError, STATUS, type CardInfo } from "./billing";
 import { db } from "./db";
 import { cancelPreapproval, createXRecharge, getPreapproval, searchAuthorizedPayments, type AuthorizedPayment, type Preapproval } from "./mercadopago";
 import { onXCreditsAdded } from "./notify";
-import { isActivePlan } from "./plans";
+import { canUseXCredits } from "./plans";
 import { LimitError } from "./limits";
 import { X_PACK } from "./x-credits-pack";
 import { formatCredits, X_LINK_POST_CREDITS, xPostCredits } from "./x-credits-shared";
@@ -113,7 +113,7 @@ export const X_CONNECT_MESSAGE = "Para conectar o X, compre primeiro um pacote d
 
 export async function startXRecharge(workspaceId: string, payerEmail: string, cardToken: string, packs: number, card?: CardInfo) {
   const ws = await db.workspace.findUniqueOrThrow({ where: { id: workspaceId }, include: { xCreditSubscription: true } });
-  if (!isActivePlan(ws.plan)) throw new BillingError("Assine um plano antes de ativar a recarga de créditos do X.");
+  if (!canUseXCredits(ws.plan)) throw new BillingError("Assine um plano antes de ativar a recarga de créditos do X.");
   const current = ws.xCreditSubscription;
   if (current?.status === "AUTHORIZED") throw new BillingError("A recarga mensal já está ativa. Para mudar a quantidade, cancele e ative de novo.");
   // Pagamento recusado numa recarga anterior: ela precisa ser cancelada antes, para não cobrar em dobro.
@@ -166,7 +166,7 @@ export async function refreshXRecharge(externalId: string) {
   return added;
 }
 
-// De hora em hora: confere as recargas e cancela a de quem ficou sem plano (não dá para usar os créditos).
+// De hora em hora: confere as recargas e cancela a de quem ficou sem plano pago (não dá para usar os créditos).
 export async function resyncXRecharges() {
   const subs = await db.xCreditSubscription.findMany({
     where: { status: { in: ["PENDING", "AUTHORIZED", "PAUSED"] } },
@@ -176,7 +176,7 @@ export async function resyncXRecharges() {
   for (const s of subs) {
     try {
       await refreshXRecharge(s.externalId);
-      if (!isActivePlan(s.workspace.plan)) await cancelXRecharge(s.workspaceId);
+      if (!canUseXCredits(s.workspace.plan)) await cancelXRecharge(s.workspaceId);
       n++;
     } catch (e) {
       console.error("[x-creditos] falha ao conferir recarga", s.externalId, e);

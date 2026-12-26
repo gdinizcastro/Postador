@@ -4,7 +4,7 @@ import { APPROVAL_MIN_MINUTES, APPROVAL_WAITING_MESSAGE, companyNeedsApproval, i
 import { checkCommentText } from "./comments";
 import { acceptsFirstComment } from "./comments/shared";
 import { db } from "./db";
-import { assertActivePlan, assertCanSchedule, LimitError } from "./limits";
+import { assertAccountsInPlan, assertActivePlan, assertCanSchedule, LimitError } from "./limits";
 import { EXPIRED_MEDIA_MESSAGE, releaseMedia } from "./media";
 import { enqueuePost, removePostJob } from "./queue";
 import type { MetaFormat, PublishOptions } from "./social/types";
@@ -85,6 +85,7 @@ export async function createPost(workspaceId: string, input: CreatePostInput) {
     where: { id: { in: input.accountIds }, companyId: company.id, platform: { in: ACTIVE_PLATFORMS } },
   });
   if (accounts.length !== new Set(input.accountIds).size) throw new PostError("Conta inválida para esta empresa.");
+  await assertAccountsInPlan(workspaceId, accounts);
 
   // Validações por rede antes de agendar (melhor avisar agora do que falhar na hora marcada).
   for (const a of accounts) {
@@ -204,14 +205,17 @@ export async function updatePostCaption(workspaceId: string, postId: string, raw
 }
 
 // Tenta publicar de novo os destinos com erro (todos, ou só um). Os já publicados não são refeitos.
-// at: nova data (post retido por falta de aprovação, aprovado depois); sem data = agora.
+// at: nova data (post retido por falta de aprovação, aprovado depois); sem data = agora, ou a hora marcada se ele foi retido antes dela.
 export async function retryPost(workspaceId: string, postId: string, targetId?: string, at?: Date) {
   await assertActivePlan(workspaceId);
   const post = await findPost(workspaceId, postId);
   if (post.status === "PUBLISHING") throw new PostError("Esta publicação está sendo enviada agora.");
   if (isWaitingApproval(post.approvalStatus)) throw new PostError(APPROVAL_WAITING_MESSAGE);
   if (at && Number.isNaN(at.getTime())) throw new PostError("Data inválida.");
-  const when = at && at > new Date() ? at : new Date();
+  if (post.status !== "SCHEDULED") await assertCanSchedule(workspaceId);
+  // Retido antes da hora (acima do limite do Grátis): nada foi tentado ainda, então sai na data marcada.
+  const date = at ?? (post.targets.every((t) => t.attempts === 0) ? post.scheduledAt : new Date());
+  const when = date > new Date() ? date : new Date();
   const failed = post.targets.filter((t) => t.status === "FAILED" && (!targetId || t.id === targetId));
   if (failed.length === 0) throw new PostError("Não há nada com erro para tentar de novo.");
   if (failed.every((t) => t.needsConfirmation)) throw new PostError("O post do TikTok precisa ser confirmado no painel, em Confirmar posts.");

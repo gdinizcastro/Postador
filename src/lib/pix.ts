@@ -1,12 +1,12 @@
 // Plano pago por Pix: cobrança avulsa de 1 mês (ou 12, no anual) (Pix não renova sozinho no Mercado Pago).
 // O período pago fica em Workspace.pixPaidUntil; 3 dias antes de vencer o dono recebe um e-mail
-// convidando a renovar. Sem renovar, a conta fica sem plano (nada é apagado).
+// convidando a renovar. Sem renovar, a conta vai para o plano Grátis (nada é apagado).
 import crypto from "node:crypto";
 import { db } from "./db";
 import { BillingError, carryOver, DEFAULT_CHOICE, planFor, type PlanChoice } from "./billing";
 import { createPixPayment, getPayment, type MpPayment } from "./mercadopago";
 import { onPixPaid, onPixRenewalDue, onPlanChanged, onXCreditsAdded } from "./notify";
-import { CYCLE_MONTHS, isActivePlan, priceOf, TIERS } from "./plans";
+import { CYCLE_MONTHS, canUseXCredits, priceOf, TIERS } from "./plans";
 import { promoFor, promoPrice } from "./promo";
 import { addXCredits, packsOffer } from "./x-credits";
 import { formatCredits } from "./x-credits-shared";
@@ -75,7 +75,7 @@ async function newCharge(id: string, amount: number, description: string, payer:
 // tamanho é reaproveitada para não gerar QR Code repetido.
 export async function createXCreditsPix(workspaceId: string, payer: { email: string; name?: string | null }, packs: number, now = new Date()) {
   const ws = await db.workspace.findUniqueOrThrow({ where: { id: workspaceId }, select: { plan: true } });
-  if (!isActivePlan(ws.plan)) throw new BillingError("Assine um plano antes de comprar créditos do X.");
+  if (!canUseXCredits(ws.plan)) throw new BillingError("Assine um plano antes de comprar créditos do X.");
   const { credits, amount } = packsOffer(packs);
   const open = await db.pixPayment.findFirst({
     where: { workspaceId, status: "PENDING", xCredits: credits, amountCents: Math.round(amount * 100), expiresAt: { gt: new Date(now.getTime() + 10 * 60_000) } },

@@ -18,7 +18,7 @@ export const metadata = pageMetadata({
 // Preços e quantidades vêm da configuração.
 const QUESTIONS = [
   { q: "O que conta como link?", a: "Qualquer endereço que o X transforma em link, com ou sem https: “https://loja.com.br”, “loja.com.br” ou “wa.me/55...”. O valor aparece antes de você publicar." },
-  { q: "Os créditos vencem?", a: "Não. Eles ficam na sua conta até você usar. Para publicar, é preciso ter um plano ativo ou estar no teste grátis." },
+  { q: "Os créditos vencem?", a: "Não. Eles ficam na sua conta até você usar. Para publicar, é preciso ter um plano pago ou estar no teste grátis." },
   { q: "E se o post der erro?", a: "Se o X não publicar, os créditos voltam para o seu saldo." },
   { q: "Preciso pagar todo mês?", a: "Só se quiser. Você pode comprar pacotes avulsos no Pix, quantos precisar, ou ativar a recarga mensal no cartão e cancelar quando quiser." },
   { q: "Quando os créditos são usados?", a: "Na hora em que o post sai. Ao agendar, só separamos os créditos; se você cancelar antes, nada é gasto." },

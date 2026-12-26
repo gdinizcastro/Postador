@@ -1,6 +1,6 @@
 import { API_LAUNCHED } from "@/lib/api/shared";
 import type { PlanLimits } from "@/lib/plans";
-import { formatBRL, YEARLY_MONTHS_CHARGED } from "@/lib/plans";
+import { formatBRL, FREE_LIMITS, YEARLY_MONTHS_CHARGED } from "@/lib/plans";
 import { PLATFORM_LABEL } from "@/lib/format";
 import { IconCheck } from "@/components/site/icons";
 import { APPROVAL_CHANNELS } from "@/lib/approvals-shared";
@@ -13,7 +13,7 @@ export function planFeatures(plan: PlanLimits) {
     Number.isFinite(plan.maxScheduledAtOnce)
       ? `${plan.maxScheduledAtOnce} agendamentos ao mesmo tempo (a vaga libera quando publica)`
       : "Agendamentos ilimitados (uso justo)",
-    `${plan.aiCaptionsPerMonth} legendas com IA por mês`,
+    ...(plan.aiCaptionsPerMonth ? [`${plan.aiCaptionsPerMonth} legendas com IA por mês`] : []),
     ...(plan.aiImagesPerMonth ? [`${plan.aiImagesPerMonth} imagens criadas com IA por mês`] : []),
     ...(plan.aiVideosPerMonth ? [`${plan.aiVideosPerMonth} vídeos curtos (8 s) criados com IA por mês`] : []),
     ...(plan.aiAnalysesPerMonth ? [`${plan.aiAnalysesPerMonth} análises da concorrência por mês`] : []),
@@ -51,6 +51,28 @@ export function PlanPrice({ plan }: { plan: PlanLimits }) {
         </p>
       </div>
     </>
+  );
+}
+
+// Plano Grátis: faixa horizontal, junto dos cards dos planos pagos (site e /app/plano).
+export function FreePlanStrip({ badge, children }: { badge?: string; children?: React.ReactNode }) {
+  return (
+    <div className="relative rounded-3xl border border-black/10 bg-white p-8 text-ink">
+      {badge && <span className="absolute -top-3.5 left-8 rounded-full bg-go px-3.5 py-1.5 text-xs font-extrabold text-night">{badge}</span>}
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
+        <div>
+          <h3 className="text-xl font-extrabold">{FREE_LIMITS.label}</h3>
+          <PlanPrice plan={FREE_LIMITS} />
+          <p className="mt-1 text-sm text-black/60">Sem prazo e sem cartão de crédito.</p>
+        </div>
+        {children}
+      </div>
+      <ul className="mt-6 grid gap-x-8 gap-y-2.5 text-[15px] text-black/80 sm:grid-cols-2">
+        {planFeatures(FREE_LIMITS).map((f) => (
+          <li key={f} className="flex gap-2.5"><IconCheck className="mt-0.5 size-4 flex-none text-brand" />{f}</li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

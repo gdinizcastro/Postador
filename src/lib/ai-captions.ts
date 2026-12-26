@@ -199,6 +199,7 @@ async function reserve(workspaceId: string, userId: string | null, mode: AiCapti
     throw new LimitError(
       plan === "INACTIVE"
         ? INACTIVE_MESSAGE
+        : limit === 0 ? "As legendas com IA fazem parte dos planos pagos. Veja os planos para liberar."
         : `Você usou as ${limit} legendas com IA do mês. O limite renova no dia 1º.`,
     );
   }

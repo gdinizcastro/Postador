@@ -39,15 +39,15 @@ test("planFor: autorizada é Pro; cancelada fica Pro só até o fim do período 
   const now = new Date("2026-12-14T12:00:00Z");
   assert.equal(planFor("AUTHORIZED", null, now), "PRO");
   assert.equal(planFor("CANCELLED", new Date("2026-12-20T00:00:00Z"), now), "PRO");
-  assert.equal(planFor("CANCELLED", new Date("2026-12-01T00:00:00Z"), now), "INACTIVE");
-  assert.equal(planFor("PENDING", null, now), "INACTIVE");
-  assert.equal(planFor("PAUSED", null, now), "INACTIVE");
-  // Checkout abandonado durante o teste não tira o teste; depois do teste, fica sem plano.
+  assert.equal(planFor("CANCELLED", new Date("2026-12-01T00:00:00Z"), now), "FREE");
+  assert.equal(planFor("PENDING", null, now), "FREE");
+  assert.equal(planFor("PAUSED", null, now), "FREE");
+  // Checkout abandonado durante o teste não tira o teste; depois do teste, vai para o Grátis.
   assert.equal(planFor("PENDING", null, now, new Date("2026-12-20T00:00:00Z")), "TRIAL");
-  assert.equal(planFor("CANCELLED", null, now, new Date("2026-12-01T00:00:00Z")), "INACTIVE");
+  assert.equal(planFor("CANCELLED", null, now, new Date("2026-12-01T00:00:00Z")), "FREE");
 });
 
-test("teste grátis: aviso 3 dias antes (uma vez só) e fim do teste deixa a conta sem plano", async () => {
+test("teste grátis: aviso 3 dias antes (uma vez só) e fim do teste passa a conta para o Grátis", async () => {
   const now = new Date();
   const soon = await seedWorkspace({ plan: "TRIAL", trialEndsAt: new Date(now.getTime() + 2 * DAY) });
   const far = await seedWorkspace({ plan: "TRIAL", trialEndsAt: new Date(now.getTime() + 10 * DAY) });
@@ -61,24 +61,24 @@ test("teste grátis: aviso 3 dias antes (uma vez só) e fim do teste deixa a con
   assert.equal((await ws(soon.workspace.id)).trialReminderSentAt?.getTime(), now.getTime(), "não reenvia");
 
   assert.ok((await expireTrials(now)) >= 1);
-  assert.equal(await planOf(ended.workspace.id), "INACTIVE");
+  assert.equal(await planOf(ended.workspace.id), "FREE");
   assert.equal(await planOf(soon.workspace.id), "TRIAL");
   assert.equal(await planOf(far.workspace.id), "TRIAL");
 });
 
-test("assinou durante o teste e cancelou antes de pagar: volta ao teste, depois fica sem plano", async () => {
+test("assinou durante o teste e cancelou antes de pagar: volta ao teste, depois vai para o Grátis", async () => {
   const trialEndsAt = new Date(Date.now() + 5 * DAY);
   const { workspace } = await seedWorkspace({ plan: "TRIAL", trialEndsAt });
   await db.subscription.create({ data: { workspaceId: workspace.id, externalId: pid(workspace.id), status: "PENDING" } });
   // Autorizada com a 1ª cobrança no fim do teste: já é Pro.
   assert.equal(await applyPreapproval(pre(workspace.id, { next_payment_date: trialEndsAt.toISOString() })), "PRO");
-  // Cancelou: continua Pro até a data da 1ª cobrança (fim do teste) e depois fica sem plano.
+  // Cancelou: continua Pro até a data da 1ª cobrança (fim do teste) e depois vai para o Grátis.
   assert.equal(await applyPreapproval(pre(workspace.id, { status: "cancelled" })), "PRO");
   assert.ok((await expireEndedSubscriptions(new Date(Date.now() + 6 * DAY))) >= 1);
-  assert.equal(await planOf(workspace.id), "INACTIVE");
+  assert.equal(await planOf(workspace.id), "FREE");
 });
 
-test("pagamento aprovado libera o Pro; cancelar mantém até o fim do período e depois fica sem plano", async () => {
+test("pagamento aprovado libera o Pro; cancelar mantém até o fim do período e depois vai para o Grátis", async () => {
   const { workspace } = await seedWorkspace({ plan: "INACTIVE" });
   await db.subscription.create({ data: { workspaceId: workspace.id, externalId: pid(workspace.id), status: "PENDING" } });
 
@@ -97,13 +97,13 @@ test("pagamento aprovado libera o Pro; cancelar mantém até o fim do período e
   assert.equal(await expireEndedSubscriptions(new Date(Date.now() + 10 * DAY)), 0);
   assert.equal(await planOf(workspace.id), "PRO");
   assert.ok((await expireEndedSubscriptions(new Date(Date.now() + 31 * DAY))) >= 1);
-  assert.equal(await planOf(workspace.id), "INACTIVE");
+  assert.equal(await planOf(workspace.id), "FREE");
 });
 
 test("cancelar uma assinatura que nunca foi paga não dá Pro", async () => {
   const { workspace } = await seedWorkspace({ plan: "INACTIVE" });
   await db.subscription.create({ data: { workspaceId: workspace.id, externalId: pid(workspace.id), status: "PENDING" } });
-  assert.equal(await applyPreapproval(pre(workspace.id, { status: "cancelled" })), "INACTIVE");
+  assert.equal(await applyPreapproval(pre(workspace.id, { status: "cancelled" })), "FREE");
 });
 
 test("aviso de um checkout antigo e abandonado é ignorado", async () => {

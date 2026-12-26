@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { CycleSwitch, PlanCard } from "@/components/PlanCard";
+import { CycleSwitch, FreePlanStrip, PlanCard } from "@/components/PlanCard";
 import { PlanTabs } from "@/components/billing/PlanTabs";
 import { daysLeft, refreshPendingSubscription } from "@/lib/billing";
 import { db } from "@/lib/db";
-import { AGENCY_ENABLED, CYCLE_LABEL, TIER_ORDER, TIERS, TRIAL_DAYS, TRIALS, cycleSlug, formatBRL, tierOf, tierSlug } from "@/lib/plans";
+import { AGENCY_ENABLED, CYCLE_LABEL, FREE_LIMITS, TIER_ORDER, TIERS, TRIAL_DAYS, TRIALS, cycleSlug, formatBRL, tierOf, tierSlug } from "@/lib/plans";
 import { activePromo, promoPriceText } from "@/lib/promo";
 import { requireWorkspace } from "@/lib/session";
 import type { BillingCycle, PlanTier } from "@/generated/prisma/enums";
@@ -92,7 +92,7 @@ export default async function PlanoPage({ searchParams }: PageProps<"/app/plano"
             <p className="font-bold">Você está no teste grátis do {TIERS.PRO.label}: {faltam(daysLeft(workspace.trialEndsAt))}{workspace.trialEndsAt ? ` (até ${fmt(workspace.trialEndsAt)})` : ""}.</p>
           )}
           <p className="mt-1 text-black/65">
-            Nada é cobrado sem você assinar. Assinando o {TIERS.PRO.label} agora, os dias de teste continuam grátis e a primeira cobrança só acontece quando o teste acabar.
+            Nada é cobrado sem você assinar: se não assinar, a conta passa para o plano {FREE_LIMITS.label} no fim do teste. Assinando o {TIERS.PRO.label} agora, os dias de teste continuam grátis e a primeira cobrança só acontece quando o teste acabar.
             {AGENCY_ENABLED ? `O ${TIERS.PRO_AI.label} e o ${TIERS.AGENCY.label} são cobrados` : `O ${TIERS.PRO_AI.label} é cobrado`} no dia da assinatura.
           </p>
         </div>
@@ -129,6 +129,13 @@ export default async function PlanoPage({ searchParams }: PageProps<"/app/plano"
         </div>
       )}
 
+      {workspace.plan === "FREE" && (
+        <div className="mt-4 rounded-2xl bg-brand-soft p-4 text-sm">
+          <p className="font-bold">Você está no plano {FREE_LIMITS.label}, sem prazo e sem cobrança.</p>
+          <p className="mt-1 text-black/65">Se a sua conta tem mais redes ou agendamentos que o limite, o que passa fica guardado, mas não é publicado. Depois de assinar, reenvie os retidos em Publicações, com Tentar de novo.</p>
+        </div>
+      )}
+
       {workspace.plan === "INACTIVE" && (
         <div className="mt-4 rounded-2xl bg-red-50 p-4 text-sm">
           <p className="font-bold text-red-800">Sua conta está sem plano.</p>
@@ -157,6 +164,7 @@ export default async function PlanoPage({ searchParams }: PageProps<"/app/plano"
           ))}
         </div>
       </CycleSwitch>
+      {!isPaid && <div className="mt-8"><FreePlanStrip badge={workspace.plan === "FREE" ? "SEU PLANO" : undefined} /></div>}
     </div>
   );
 }

@@ -37,7 +37,7 @@ export async function authenticate(req: Request): Promise<ApiContext> {
     throw new ApiError(403, "forbidden", "Quem criou esta chave não tem mais permissão nesta conta. Crie outra chave.");
   if (m.workspace.automationSuspendedAt) throw new ApiError(403, "suspended", AUTOMATION_SUSPENDED_MESSAGE);
   const limits = apiLimitsFor(m.workspace, m.user.email);
-  if (!limits) throw new ApiError(403, "plan_required", "A API faz parte dos planos Pro + IA e Agência. Veja os planos em https://postador.site/app/plano.");
+  if (!limits) throw new ApiError(403, "plan_required", "Esta conta está sem plano. Veja os planos em https://postador.site/app/plano.");
   if (!(await withinLimit(`api:${key.workspaceId}`, limits.requestsPerMinute, 60)))
     throw new ApiError(429, "rate_limited", `Limite de ${limits.requestsPerMinute} chamadas por minuto. Espere um pouco e tente de novo.`, { "retry-after": "60" });
   if (key.readOnly && req.method !== "GET") throw new ApiError(403, "read_only", "Esta chave é só de leitura.");

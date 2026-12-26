@@ -9,7 +9,8 @@ import { db } from "@/lib/db";
 import { aiConfigured, aiUsageThisMonth } from "@/lib/ai-captions";
 import { ACTIVE_PLATFORMS } from "@/lib/features";
 import { xCreditBalance } from "@/lib/x-credits";
-import { limitsOf } from "@/lib/plans";
+import { usableAccounts } from "@/lib/limits";
+import { FREE_LIMITS, limitsOf } from "@/lib/plans";
 import { companyWhere, getActiveCompany, requirePermission } from "@/lib/session";
 
 export const metadata = { title: "Nova publicação" };
@@ -40,11 +41,17 @@ export default async function NovaPublicacaoPage({ searchParams }: PageProps<"/a
   const mediaName = canvaDraft ? (canvaDraft.resultMediaId ? "editado-no-canva.jpg" : `foto${media?.mime === "image/png" ? ".png" : ".jpg"}`)
     : shared ? `compartilhado.${media?.mime.split("/")[1]?.replace("quicktime", "mov").replace("jpeg", "jpg") ?? "jpg"}`
     : `criado-com-ia${media?.mime === "video/mp4" ? ".mp4" : ".jpg"}`;
-  const companies = await db.company.findMany({
+  const all = await db.company.findMany({
     where: companyWhere(ctx),
     orderBy: { name: "asc" },
     include: { accounts: { where: { platform: { in: ACTIVE_PLATFORMS } }, select: { id: true, platform: true, name: true, subtitle: true }, orderBy: { platform: "asc" } } },
   });
+  // Plano Grátis com mais redes ou empresas que o limite (sobraram do teste ou do plano pago): só aparecem as que publicam.
+  const usable = await usableAccounts(workspace.id, workspace);
+  const accountsOut = usable ? all.reduce((n, c) => n + c.accounts.filter((a) => !usable.has(a.id)).length, 0) : 0;
+  const companies = usable && accountsOut
+    ? all.map((c) => ({ ...c, accounts: c.accounts.filter((a) => usable.has(a.id)) })).filter((c) => c.accounts.length > 0)
+    : all;
   const hasX = companies.some((c) => c.accounts.some((a) => a.platform === "X"));
   const aiUsage = await aiUsageThisMonth(workspace.id);
   return (
@@ -52,6 +59,12 @@ export default async function NovaPublicacaoPage({ searchParams }: PageProps<"/a
       <Link href="/app/publicacoes" className="text-sm text-black/60 hover:text-brand">← Publicações</Link>
       <h1 className="mt-2 text-2xl font-black tracking-tight">Nova publicação</h1>
       <Flash ok={sp.ok} erro={sp.erro} />
+      {accountsOut > 0 && (
+        <p data-compra="" className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+          O plano {FREE_LIMITS.label} publica em até {FREE_LIMITS.maxSocialAccounts} contas de {FREE_LIMITS.maxCompanies} empresa, por isso {accountsOut === 1 ? "1 conta conectada não aparece" : `${accountsOut} contas conectadas não aparecem`} aqui.{" "}
+          <Link href="/app/contas" className="font-semibold underline">Trocar as contas</Link> ou <Link href="/app/plano" className="font-semibold underline">ver planos</Link>
+        </p>
+      )}
       {companies.length === 0 ? (
         <p className="mt-6 rounded-2xl border border-dashed border-black/15 bg-white p-8 text-center text-sm text-black/60">
           <Link href="/app/empresas" className="text-brand">Cadastre uma empresa</Link> e conecte as contas das redes antes de publicar.

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LegalPage } from "@/components/LegalPage";
 import { LEGAL } from "@/lib/legal";
-import { AGENCY_ENABLED, priceOf, TIERS, TRIAL_DAYS, formatBRL } from "@/lib/plans";
+import { AGENCY_ENABLED, FREE_LIMITS, FREE_SUMMARY, priceOf, TIERS, TRIAL_DAYS, formatBRL } from "@/lib/plans";
 import { X_ENABLED, networksText } from "@/lib/features";
 import { pageMetadata } from "@/lib/seo";
 
@@ -53,12 +53,12 @@ export default function Termos() {
       <h2>5. Planos e pagamento</h2>
       <ul>
         <li>Toda conta nova tem um teste grátis do <strong>{TIERS.PRO.label}</strong> por {TRIAL_DAYS.PRO} dias, sem cadastro de cartão e sem cobrança automática. Durante esse teste, é possível ativar uma vez o teste do <strong>{TIERS.PRO_AI.label}</strong> por {TRIAL_DAYS.PRO_AI} dias, com limites de IA menores que os do plano pago.{AGENCY_ENABLED && <> Da mesma forma, é possível ativar uma vez o teste do <strong>{TIERS.AGENCY.label}</strong> por {TRIAL_DAYS.AGENCY} dias, também com limites de IA menores.</>} Os limites estão na página de <Link href="/precos">preços</Link>. É um teste por conta.</li>
-        <li>Sem teste nem assinatura ativos, a conta fica sem plano: nada é apagado por pelo menos 90 dias, mas não é possível criar ou publicar, e as publicações agendadas ficam retidas até a assinatura.</li>
+        <li>Sem teste nem assinatura ativos, a conta passa para o plano <strong>{FREE_LIMITS.label}</strong>, sem prazo e sem cobrança: {FREE_SUMMARY}, com até {FREE_LIMITS.apiPostsPerMonth} posts por mês pela API. Nada é apagado por pelo menos 90 dias, mas as contas de redes e as publicações agendadas que passarem desses limites ficam retidas até a assinatura.</li>
         <li>O plano <strong>{TIERS.PRO.label}</strong> custa {formatBRL(TIERS.PRO.priceBRL)} por mês ou {formatBRL(priceOf("PRO", "YEARLY"))} por ano, e o plano <strong>{TIERS.PRO_AI.label}</strong> custa {formatBRL(TIERS.PRO_AI.priceBRL)} por mês ou {formatBRL(priceOf("PRO_AI", "YEARLY"))} por ano{AGENCY_ENABLED && <>, e o plano <strong>{TIERS.AGENCY.label}</strong> custa {formatBRL(TIERS.AGENCY.priceBRL)} por mês ou {formatBRL(priceOf("AGENCY", "YEARLY"))} por ano</>} (no anual, 12 meses pelo preço de 10). A cobrança é recorrente pelo Mercado Pago (todo mês ou a cada 12 meses) até você cancelar. Na fatura do cartão, a cobrança aparece como <strong>{LEGAL.billingName}</strong>.</li>
         <li>Os usos de IA (legendas, imagens, vídeos e análises) têm limite mensal por plano, renovado no dia 1º de cada mês e sem acúmulo. O conteúdo criado com IA pode conter erros: confira antes de publicar. Você é responsável pelo que publica.</li>
         <li>Ao trocar de plano com dias já pagos, os dias que sobram são convertidos para o novo plano proporcionalmente ao preço.</li>
-        <li>Também é possível pagar com <strong>Pix</strong>: cada Pix paga 1 mês (ou 12 meses, no anual) e não há renovação automática. Avisamos por e-mail 3 dias antes do vencimento; sem renovação, a conta fica sem plano.</li>
-        <li>Você pode cancelar quando quiser no painel. O acesso Pro continua até o fim do período já pago e depois a conta fica sem plano. Não há multa.</li>
+        <li>Também é possível pagar com <strong>Pix</strong>: cada Pix paga 1 mês (ou 12 meses, no anual) e não há renovação automática. Avisamos por e-mail 3 dias antes do vencimento; sem renovação, a conta passa para o plano {FREE_LIMITS.label}.</li>
+        <li>Você pode cancelar quando quiser no painel. O acesso Pro continua até o fim do período já pago e depois a conta passa para o plano {FREE_LIMITS.label}. Não há multa.</li>
         <li>Na primeira contratação, você pode desistir em até 7 dias e receber o valor de volta, conforme o Código de Defesa do Consumidor (art. 49).</li>
         <li>Preços e limites podem mudar; avisaremos com pelo menos 30 dias de antecedência quem já for assinante.</li>
         <li>“Ilimitado” significa uso razoável de uma pessoa ou empresa; podemos limitar usos abusivos que prejudiquem o serviço.</li>

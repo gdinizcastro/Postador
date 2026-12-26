@@ -10,6 +10,7 @@ import { BASE_URL } from "@/lib/env";
 import { isPlatformActive, networksText } from "@/lib/features";
 import { formatDateTime } from "@/lib/format";
 import { AUTOMATION_SUSPENDED_MESSAGE } from "@/lib/mcp/access";
+import { TIERS } from "@/lib/plans";
 import { requireWorkspace } from "@/lib/session";
 import { can, permissionMessage } from "@/lib/team-shared";
 import { revokeKeyAction } from "./actions";
@@ -65,7 +66,7 @@ export default async function ApiPage({ searchParams }: PageProps<"/app/api">) {
       {!roleOk && <div className="mt-6 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">{permissionMessage("companies")}</div>}
       {roleOk && !limits && (
         <div className="mt-6 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">
-          A API faz parte dos planos Pro + IA e Agência. <Link href="/app/plano" className="font-semibold underline">Ver planos</Link>
+          Sua conta está sem plano, e a API precisa de um. <Link href="/app/plano" className="font-semibold underline">Ver planos</Link>
         </div>
       )}
       {workspace.automationSuspendedAt && <div className="mt-6 rounded-2xl bg-red-50 p-4 text-sm text-red-800">{AUTOMATION_SUSPENDED_MESSAGE}</div>}
@@ -77,6 +78,7 @@ export default async function ApiPage({ searchParams }: PageProps<"/app/api">) {
               <p><strong className="text-2xl text-ink">{n(used)}</strong> de {n(limits.postsPerMonth)} posts criados pela API</p>
               <div className="h-2 overflow-hidden rounded-full bg-black/5"><div className="h-full rounded-full bg-brand" style={{ width: `${Math.min(100, (used / limits.postsPerMonth) * 100)}%` }} /></div>
               <p className="text-black/50">Um post em várias redes conta uma vez. Até {limits.requestsPerMinute} chamadas por minuto. O que você cria pelo painel não conta aqui.</p>
+              {workspace.plan !== "PRO" && <p data-compra="">Precisa de mais? O {TIERS.PRO.label} tem {n(TIERS.PRO.apiPostsPerMonth)} posts por mês pela API. <Link href="/app/plano" className="font-semibold text-brand underline">Ver planos</Link></p>}
             </Section>
           )}
 

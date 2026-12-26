@@ -86,7 +86,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/app">) {
     { label: "Agendadas", value: limited ? `${scheduled} / ${plan.maxScheduledAtOnce}` : String(scheduled), note: limited ? "vagas do plano em uso" : "sem limite no seu plano", Icon: IconCalendar, color: "#0A6CF0", bg: "#EEF5FF", noteColor: "#0857C3", href: "/app/publicacoes" },
     { label: "Publicadas no mês", value: String(publishedMonth), note: "em todas as redes", Icon: IconCheck, color: "#14915A", bg: "#ECF9F2", noteColor: "#14915A", href: "/app/publicacoes?aba=publicadas" },
     { label: "Com erro", value: String(failed), note: failed ? "Ver e tentar de novo" : "Tudo certo", Icon: IconAlert, color: failed ? "#E5484D" : "#9AA3AF", bg: failed ? "#FFF0F0" : "#F1F2F4", noteColor: failed ? "#B42318" : "#5E6673", href: "/app/publicacoes?aba=erros" },
-    { label: "Legendas com IA", value: `${ai.used} / ${ai.limit}`, note: "usadas neste mês", Icon: IconSparkle, color: "#7A5AF8", bg: "#F4F1FF", noteColor: "#6941C6", href: "/app/publicacoes/nova" },
+    { label: "Legendas com IA", value: ai.limit ? `${ai.used} / ${ai.limit}` : "—", note: ai.limit ? "usadas neste mês" : "nos planos pagos", Icon: IconSparkle, color: "#7A5AF8", bg: "#F4F1FF", noteColor: "#6941C6", href: "/app/publicacoes/nova" },
   ];
 
   return (

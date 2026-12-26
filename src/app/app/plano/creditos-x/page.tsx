@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { X_ENABLED } from "@/lib/features";
 import { formatDateTime } from "@/lib/format";
-import { formatBRL, isActivePlan } from "@/lib/plans";
+import { canUseXCredits, formatBRL } from "@/lib/plans";
 import { requireWorkspace } from "@/lib/session";
 import { can, permissionMessage } from "@/lib/team-shared";
 import { packsOffer, refreshXRecharge, xCreditBalance } from "@/lib/x-credits";
@@ -41,7 +41,7 @@ export default async function CreditosXPage({ searchParams }: PageProps<"/app/pl
     db.socialAccount.findFirst({ where: { platform: "X", company: { workspaceId: workspace.id } }, select: { id: true } }),
   ]);
   const billing = can(role, "billing");
-  const canBuy = billing && isActivePlan(workspace.plan) && X_ENABLED;
+  const canBuy = billing && canUseXCredits(workspace.plan) && X_ENABLED;
   const recharging = sub?.status === "AUTHORIZED" || sub?.status === "PAUSED";
   const packs = PACKS.includes(Number(q.recarga)) ? Number(q.recarga) : null;
 
@@ -84,7 +84,7 @@ export default async function CreditosXPage({ searchParams }: PageProps<"/app/pl
         <p className="mt-4 rounded-2xl bg-brand-soft p-4 text-sm">Você já tem créditos. <Link href="/app/contas" className="font-semibold text-brand underline">Conecte sua conta do X</Link> para começar a publicar.</p>
       )}
       {!billing && <p className="mt-4 rounded-lg bg-amber-50 p-3 text-sm">{permissionMessage("billing")}</p>}
-      {billing && !isActivePlan(workspace.plan) && <p className="mt-4 rounded-lg bg-amber-50 p-3 text-sm">Para comprar e usar créditos do X, <Link href="/app/plano" className="font-semibold underline">assine um plano</Link>.</p>}
+      {billing && !canUseXCredits(workspace.plan) && <p className="mt-4 rounded-lg bg-amber-50 p-3 text-sm">Para comprar e usar créditos do X, <Link href="/app/plano" className="font-semibold underline">assine um plano</Link>.</p>}
 
       {(canBuy || (billing && recharging)) && (
         <div className="mt-6 grid items-start gap-6 md:grid-cols-2">

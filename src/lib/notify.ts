@@ -26,7 +26,7 @@ async function ownerOf(workspaceId: string): Promise<Person | null> {
   return m?.user ?? null;
 }
 
-// Lista "FREE" do Brevo = quem ainda não paga (em teste ou sem plano); "PAID" = assinantes.
+// Lista "FREE" do Brevo = quem ainda não paga (em teste ou no plano Grátis); "PAID" = assinantes.
 export async function onSignup(user: Person, trialEndsAt: Date) {
   await safe("lista do cadastro", () => setContactList(user, "FREE"));
   await safe("e-mail de boas-vindas", () => mail(user, welcomeEmail(user.name, trialEndsAt)));
@@ -41,7 +41,8 @@ export async function onPlanChanged(workspaceId: string, from: Plan, to: Plan) {
     ? await db.workspace.findUnique({ where: { id: workspaceId }, select: { tier: true, subscription: { select: { cycle: true } } } })
     : null;
   const email = to === "PRO" ? proActivatedEmail(owner.name, ws?.tier, ws?.subscription?.cycle)
-    : to === "INACTIVE" ? (from === "TRIAL" ? trialEndedEmail(owner.name) : proEndedEmail(owner.name))
+    : to === "FREE" && from === "TRIAL" ? trialEndedEmail(owner.name)
+    : to === "FREE" && from === "PRO" ? proEndedEmail(owner.name)
     : null; // PRO → TRIAL (cancelou dentro do período de teste): sem e-mail
   if (email) await safe("e-mail de mudança de plano", () => mail(owner, email));
 }

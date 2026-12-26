@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { CycleSwitch, PlanCard } from "@/components/PlanCard";
+import { CycleSwitch, FreePlanStrip, PlanCard } from "@/components/PlanCard";
 import { LEGAL } from "@/lib/legal";
-import { AGENCY_ENABLED, TIERS, TRIAL_DAYS } from "@/lib/plans";
+import { AGENCY_ENABLED, FREE_LIMITS, TIERS, TRIAL_DAYS } from "@/lib/plans";
 
-// Grade de planos do site (página inicial e /precos). Sem plano Grátis: teste grátis sem cartão.
+// Grade de planos do site (página inicial e /precos). Toda conta começa no teste grátis e, sem assinar, passa para o plano Grátis.
 // Pro (14 dias grátis), Pro + IA (7 dias grátis) e Agência (3 dias grátis), mensal ou anual (2 meses grátis).
 // Enquanto AGENCY_ENABLED estiver desligado, o Agência aparece só como "em breve".
 export function PlansSection({ title = `Teste grátis por ${TRIAL_DAYS.PRO} dias`, as: H = "h2" }: { title?: string; as?: "h1" | "h2" }) {
@@ -15,7 +15,7 @@ export function PlansSection({ title = `Teste grátis por ${TRIAL_DAYS.PRO} dias
         <p className="mx-auto mt-4 max-w-2xl text-center text-lg text-white/70">
           Teste grátis: {TRIAL_DAYS.PRO} dias no {TIERS.PRO.label}
           {AGENCY_ENABLED ? `, ${TRIAL_DAYS.PRO_AI} dias no ${TIERS.PRO_AI.label} ou ${TRIAL_DAYS.AGENCY} dias no ${TIERS.AGENCY.label}` : ` ou ${TRIAL_DAYS.PRO_AI} dias no ${TIERS.PRO_AI.label}`}.{" "}
-          <strong className="text-white">Não pedimos cartão de crédito</strong> e nada é cobrado sem você assinar.
+          <strong className="text-white">Não pedimos cartão de crédito</strong> e nada é cobrado sem você assinar. Se não assinar, você continua no plano {FREE_LIMITS.label}.
         </p>
         <CycleSwitch dark>
           <div className={`mx-auto mt-12 grid items-stretch gap-6 ${AGENCY_ENABLED ? "max-w-6xl md:grid-cols-2 lg:grid-cols-3" : "max-w-4xl md:grid-cols-2"}`}>
@@ -43,6 +43,14 @@ export function PlansSection({ title = `Teste grátis por ${TRIAL_DAYS.PRO} dias
             )}
           </div>
         </CycleSwitch>
+        <div className={`mx-auto mt-10 ${AGENCY_ENABLED ? "max-w-6xl" : "max-w-4xl"}`}>
+          <FreePlanStrip badge="PARA COMEÇAR SEM PAGAR">
+            <div className="flex flex-col gap-2.5">
+              <Link href="/cadastrar" className={`${cta} bg-night px-8 text-white hover:bg-night-2`}>CRIAR CONTA GRÁTIS</Link>
+              <p className="text-center text-sm text-black/55">Começa com {TRIAL_DAYS.PRO} dias do {TIERS.PRO.label} e depois vira {FREE_LIMITS.label} sozinho.</p>
+            </div>
+          </FreePlanStrip>
+        </div>
         {!AGENCY_ENABLED && (
           <div className="mx-auto mt-6 flex max-w-4xl flex-wrap items-center justify-between gap-4 rounded-3xl border border-dashed border-white/25 bg-night-2 px-8 py-6">
             <div>

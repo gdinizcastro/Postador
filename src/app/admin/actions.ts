@@ -96,7 +96,7 @@ export async function setPlanAction(form: FormData) {
   // Data do formulário (dia) vale até o fim do dia em Brasília.
   const until = untilStr ? new Date(`${untilStr}T23:59:59-03:00`) : null;
   await run(`/admin/usuarios/${userId}`, "Plano alterado.", async () => {
-    if (!["TRIAL", "PRO", "INACTIVE"].includes(plan)) throw new AdminError("Plano inválido.");
+    if (!["TRIAL", "PRO", "FREE", "INACTIVE"].includes(plan)) throw new AdminError("Plano inválido.");
     await setWorkspacePlan(s.user.id, str(form, "workspaceId"), plan, until, paidTier);
   });
 }

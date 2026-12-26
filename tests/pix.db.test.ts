@@ -112,7 +112,7 @@ test("Pix recusado ou que passou da validade não libera nada", async () => {
   assert.equal((await refreshPixPayment(old.id, late))?.status, "EXPIRED");
 });
 
-test("aviso de renovação 3 dias antes (uma vez por período) e fim do Pix deixa sem plano", async () => {
+test("aviso de renovação 3 dias antes (uma vez por período) e fim do Pix leva ao Grátis", async () => {
   const now = new Date();
   const { workspace } = await seedWorkspace({ plan: "PRO" });
   await db.workspace.update({ where: { id: workspace.id }, data: { pixPaidUntil: new Date(now.getTime() + 2 * DAY) } });
@@ -123,7 +123,7 @@ test("aviso de renovação 3 dias antes (uma vez por período) e fim do Pix deix
   assert.equal((await ws(workspace.id)).pixReminderSentFor?.getTime(), first.getTime());
 
   assert.ok((await expirePixPeriods(new Date(now.getTime() + 3 * DAY))) >= 1);
-  assert.equal((await ws(workspace.id)).plan, "INACTIVE");
+  assert.equal((await ws(workspace.id)).plan, "FREE");
 });
 
 test("cartão e Pix juntos: cartão cancelado não derruba o Pro pago no Pix; cartão novo começa a cobrar depois do Pix", async () => {

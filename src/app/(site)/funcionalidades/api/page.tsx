@@ -3,15 +3,15 @@ import { FeaturePage } from "@/components/site/features/FeaturePage";
 import { ApiHero, ApiNetworksVisual, KeysVisual, UseCasesVisual } from "@/components/site/features/visuals/api";
 import { API_LAUNCHED, API_PENDING_REVIEW, API_PLATFORMS } from "@/lib/api/shared";
 import { ACTIVE_PLATFORMS, networksText } from "@/lib/features";
-import { AGENCY_ENABLED, TIERS } from "@/lib/plans";
+import { AGENCY_ENABLED, FREE_LIMITS, TIERS } from "@/lib/plans";
 
 const SOON = API_LAUNCHED ? "" : " (em breve)";
 const inApi = ACTIVE_PLATFORMS.filter((p) => API_PLATFORMS.includes(p));
 const pending = inApi.filter((p) => API_PENDING_REVIEW.includes(p));
 const PENDING_NOTE = pending.length ? ` ${networksText(pending)} ainda precisam aprovar o nosso app: até a aprovação, pode não ser possível conectar ou publicar nessas redes.` : "";
 const panelOnly = ACTIVE_PLATFORMS.filter((p) => !API_PLATFORMS.includes(p));
-const plans = AGENCY_ENABLED ? `${TIERS.PRO_AI.label} e no ${TIERS.AGENCY.label}` : TIERS.PRO_AI.label;
 const n = (v: number) => v.toLocaleString("pt-BR");
+const quotas = [FREE_LIMITS, TIERS.PRO, TIERS.PRO_AI, ...(AGENCY_ENABLED ? [TIERS.AGENCY] : [])].map((p) => `${n(p.apiPostsPerMonth)} no ${p.label}`).join(", ").replace(/, ([^,]*)$/, " e $1");
 
 export const metadata: Metadata = {
   title: `API: publique nas redes a partir do seu sistema${SOON}`,
@@ -26,7 +26,7 @@ export default function ApiFeaturePage() {
       eyebrow="API do Postador"
       title={<>Seu sistema avisa. <span className="text-brand-light">O Postador publica.</span></>}
       lead="Ligue sua loja, seu site ou sua planilha ao Postador e deixe os posts saírem sozinhos nas suas redes, sem precisar criar um aplicativo em cada uma delas."
-      badge={API_LAUNCHED ? `Incluída no ${plans}` : `Ainda não disponível: vai chegar no ${plans}, sem custo extra`}
+      badge={API_LAUNCHED ? "Incluída em todos os planos, até no Grátis" : "Ainda não disponível: vai chegar em todos os planos, sem custo extra"}
       hero={<ApiHero />}
       blocks={[
         {
@@ -57,7 +57,7 @@ export default function ApiFeaturePage() {
       ]}
       faq={[
         ...(API_LAUNCHED ? [] : [{ q: "Quando vai estar disponível?", a: "Ainda não temos uma data. A API está em desenvolvimento e será aberta depois das aprovações que faltam nas redes." }]),
-        { q: "Quanto custa?", a: `A API está incluída no ${plans}, sem custo extra. São até ${n(TIERS.PRO_AI.apiPostsPerMonth)} posts por mês pela API no ${TIERS.PRO_AI.label}${AGENCY_ENABLED ? ` e ${n(TIERS.AGENCY.apiPostsPerMonth)} no ${TIERS.AGENCY.label}` : ""}. Um post enviado para várias redes conta uma vez.` },
+        { q: "Quanto custa?", a: `A API está incluída em todos os planos, sem custo extra, com um limite de posts por mês: ${quotas}. Um post enviado para várias redes conta uma vez.` },
         { q: "Em quais redes funciona?", a: `${networksText(inApi)}. ${networksText(panelOnly)} continuam disponíveis só pelo painel. No TikTok, cada post precisa da sua confirmação no painel, como a rede exige.${PENDING_NOTE}` },
         { q: "Preciso saber programar?", a: "Para ligar um sistema próprio, sim, ou conte com quem cuida do seu site: a documentação com todas as chamadas está em postador.site/documentacao. Com ferramentas como o n8n, dá para montar o fluxo sem escrever um programa." },
         { q: "Qual é a diferença para o MCP?", a: "No MCP, você conversa com o ChatGPT ou o Claude e a IA agenda para você. Na API, é o seu sistema que envia os posts sozinho, sem conversa." },
