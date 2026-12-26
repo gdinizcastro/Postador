@@ -57,7 +57,7 @@ export default function ApiFeaturePage() {
       ]}
       faq={[
         ...(API_LAUNCHED ? [] : [{ q: "Quando vai estar disponível?", a: "Ainda não temos uma data. A API está em desenvolvimento e será aberta depois das aprovações que faltam nas redes." }]),
-        { q: "Quanto custa?", a: `A API faz parte do ${plans}, sem custo extra. São até ${n(TIERS.PRO_AI.apiPostsPerMonth)} posts por mês pela API no ${TIERS.PRO_AI.label}${AGENCY_ENABLED ? ` e ${n(TIERS.AGENCY.apiPostsPerMonth)} no ${TIERS.AGENCY.label}` : ""}. Um post enviado para várias redes conta uma vez.` },
+        { q: "Quanto custa?", a: `A API está incluída no ${plans}, sem custo extra. São até ${n(TIERS.PRO_AI.apiPostsPerMonth)} posts por mês pela API no ${TIERS.PRO_AI.label}${AGENCY_ENABLED ? ` e ${n(TIERS.AGENCY.apiPostsPerMonth)} no ${TIERS.AGENCY.label}` : ""}. Um post enviado para várias redes conta uma vez.` },
         { q: "Em quais redes funciona?", a: `${networksText(inApi)}. ${networksText(panelOnly)} continuam disponíveis só pelo painel. No TikTok, cada post precisa da sua confirmação no painel, como a rede exige.${PENDING_NOTE}` },
         { q: "Preciso saber programar?", a: "Para ligar um sistema próprio, sim, ou conte com quem cuida do seu site: a documentação com todas as chamadas está em postador.site/documentacao. Com ferramentas como o n8n, dá para montar o fluxo sem escrever um programa." },
         { q: "Qual é a diferença para o MCP?", a: "No MCP, você conversa com o ChatGPT ou o Claude e a IA agenda para você. Na API, é o seu sistema que envia os posts sozinho, sem conversa." },

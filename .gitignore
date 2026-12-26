@@ -46,3 +46,6 @@ next-env.d.ts
 /uploads
 /data
 !.env.example
+
+# Cópia local do Redis
+dump.rdb
