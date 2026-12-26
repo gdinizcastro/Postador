@@ -132,7 +132,7 @@ export default async function ApiPage({ searchParams }: PageProps<"/app/api">) {
             <ul className="divide-y divide-black/5">
               {ROUTES.map(([r, d]) => <li key={r} className="flex flex-wrap justify-between gap-x-4 gap-y-0.5 py-2"><code className="font-mono text-xs text-ink">{r}</code><span className="text-black/60">{d}</span></li>)}
             </ul>
-            <p>Redes: {networksText(API_PLATFORMS)}. TikTok, X e YouTube ficam de fora da API: publique neles pelo painel.</p>
+            <p>Redes: {networksText(API_PLATFORMS)}. X e YouTube ficam de fora da API: publique neles pelo painel. No TikTok, você confirma cada post em <Link href="/app/confirmar" className="font-semibold text-brand">Confirmar posts</Link> antes de ele sair.</p>
           </Section>
         </div>
       )}

@@ -7,5 +7,5 @@ export const API_LAUNCHED = false;
 // Redes em que a API publica. As outras ficam de fora de tudo: não aparecem e posts com elas não são alterados.
 // - YouTube: a política dele proíbe oferecer uma API que dê acesso às funções do YouTube (III.I.15).
 // - X: o contrato restringe dar acesso à API dele a terceiros.
-// - TikTok: exige prévia e confirmação da pessoa a cada envio; entra quando existir a tela de confirmação.
-export const API_PLATFORMS: Platform[] = ["FACEBOOK", "INSTAGRAM", "THREADS", "BLUESKY", "PINTEREST"];
+// O TikTok exige prévia e confirmação da pessoa a cada envio: o post espera em /app/confirmar (src/lib/confirmations.ts).
+export const API_PLATFORMS: Platform[] = ["FACEBOOK", "INSTAGRAM", "TIKTOK", "THREADS", "BLUESKY", "PINTEREST"];

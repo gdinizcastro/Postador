@@ -16,6 +16,7 @@ import { acceptsFirstComment } from "@/lib/comments/shared";
 import { ACTIVE_PLATFORMS } from "@/lib/features";
 import type { PublishOptions } from "@/lib/social/types";
 import { reconnectHref } from "@/lib/social/reconnect";
+import { ConfirmBanner } from "@/components/posts/ConfirmBanner";
 import { PostMediaThumb } from "@/components/posts/PostMediaThumb";
 
 export const metadata = { title: "Publicações" };
@@ -106,6 +107,8 @@ export default async function PublicacoesPage({ searchParams }: PageProps<"/app/
 
       <Flash ok={sp.ok} erro={sp.erro} />
 
+      <ConfirmBanner ctx={ctx} />
+
       {/* Abas */}
       <nav className="mt-6 flex flex-wrap gap-2">
         {TABS.map(({ id, label, Icon, on, badge }) => (
@@ -168,6 +171,12 @@ async function Scheduled({ targetWhere, back, canEdit, comments }: { targetWhere
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {p.targets.map((t) => <Chip key={t.id} platform={t.socialAccount.platform} name={t.socialAccount.name} />)}
                 </div>
+                {p.targets.some((t) => t.needsConfirmation) && (
+                  <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-amber-900">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 font-semibold"><IconClock className="size-3.5" /> O TikTok espera a sua confirmação</span>
+                    {canEdit && <Link href={`/app/confirmar?post=${p.id}`} className="font-semibold text-brand underline">Ver e confirmar</Link>}
+                  </p>
+                )}
                 {retrying.map((t) => (
                   <p key={t.id} className="mt-2 text-xs text-amber-800">
                     {PLATFORM_LABEL[t.socialAccount.platform]} falhou ({t.error}). Nova tentativa automática em instantes.
@@ -295,7 +304,9 @@ async function Failed({ targetWhere, back, canEdit }: { targetWhere: Prisma.Post
                   <a href={reconnectHref(t.socialAccount.platform, t.socialAccount.companyId)}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-bold text-white hover:bg-amber-600">Reconectar conta</a>
                 )}
-                {waiting ? (
+                {t.needsConfirmation ? (
+                  <Link href={`/app/confirmar?post=${t.postId}`} className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-xs font-bold text-white hover:bg-brand-dark"><IconCheck className="size-3.5" /> Ver e confirmar</Link>
+                ) : waiting ? (
                   <form action={resendApprovalAction}>
                     <input type="hidden" name="postId" value={t.postId} />
                     <input type="hidden" name="back" value={back} />

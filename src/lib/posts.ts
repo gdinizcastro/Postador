@@ -35,6 +35,8 @@ export type CreatePostInput = {
   // Formato escolhido para o Facebook e o Instagram (padrão: feed; vídeo no Instagram = Reels).
   formats?: Partial<Record<"FACEBOOK" | "INSTAGRAM", MetaFormat>>;
   firstComment?: FirstCommentInput;
+  // Pedido pela API ou pelo MCP: os destinos do TikTok esperam a confirmação da pessoa no painel.
+  confirmTikTok?: boolean;
   // Registro de uso da API (ApiPost) que pediu o post: ligado na mesma transação, para nunca publicar duas vezes.
   apiPostId?: string;
 };
@@ -126,6 +128,7 @@ export async function createPost(workspaceId: string, input: CreatePostInput) {
           socialAccountId: a.id,
           captionOverride: input.captionOverrides?.[a.id]?.trim() || null,
           firstComment: firstComments.get(a.id),
+          needsConfirmation: !!input.confirmTikTok && a.platform === "TIKTOK",
           options: a.platform === "TIKTOK" ? tiktokOptions
             : (a.platform === "FACEBOOK" || a.platform === "INSTAGRAM") && input.formats?.[a.platform]
               ? { format: input.formats[a.platform] } : undefined,
@@ -168,8 +171,9 @@ export async function reschedulePost(workspaceId: string, postId: string, schedu
 }
 
 // Troca a legenda principal de uma publicação que ainda não saiu (legendas próprias por rede ficam).
+// automated: mudança pela API ou pelo MCP; o TikTok que usa este texto precisa ser confirmado de novo.
 // firstComment: troca também o primeiro comentário (texto vazio tira); sem ele, fica como está.
-export async function updatePostCaption(workspaceId: string, postId: string, rawCaption: string, firstComment?: FirstCommentInput) {
+export async function updatePostCaption(workspaceId: string, postId: string, rawCaption: string, firstComment?: FirstCommentInput, automated = false) {
   const caption = rawCaption.trim();
   if (!caption) throw new PostError("Escreva a legenda.");
   await assertActivePlan(workspaceId);
@@ -186,8 +190,14 @@ export async function updatePostCaption(workspaceId: string, postId: string, raw
     .map((t) => ({ id: t.id, before: t.firstComment, after: firstCommentFor(t.socialAccount, firstComment, (t.options as PublishOptions | null)?.format) }))
     .filter((c) => c.before !== c.after) : [];
   // Só troca se continuar agendada (o worker pode ter começado a publicar neste meio-tempo).
-  const { count } = await db.post.updateMany({ where: { id: post.id, status: "SCHEDULED" }, data: { caption } });
-  if (!count) throw new PostError("Esta publicação começou a ser enviada; não dá mais para editar.");
+  await db.$transaction(async (tx) => {
+    const { count } = await tx.post.updateMany({ where: { id: post.id, status: "SCHEDULED" }, data: { caption } });
+    if (!count) throw new PostError("Esta publicação começou a ser enviada; não dá mais para editar.");
+    if (automated && caption !== post.caption)
+      await tx.postTarget.updateMany({
+        where: { postId: post.id, status: { not: "PUBLISHED" }, captionOverride: null, socialAccount: { platform: "TIKTOK" } }, data: { needsConfirmation: true },
+      });
+  });
   for (const c of comments) await db.postTarget.update({ where: { id: c.id }, data: { firstComment: c.after } });
   // Legenda ou comentário mudou: o cliente precisa aprovar de novo.
   if (post.approvalStatus !== "NONE" && (caption !== post.caption || comments.length)) await requestApproval(post.id);
@@ -204,6 +214,7 @@ export async function retryPost(workspaceId: string, postId: string, targetId?: 
   const when = at && at > new Date() ? at : new Date();
   const failed = post.targets.filter((t) => t.status === "FAILED" && (!targetId || t.id === targetId));
   if (failed.length === 0) throw new PostError("Não há nada com erro para tentar de novo.");
+  if (failed.every((t) => t.needsConfirmation)) throw new PostError("O post do TikTok precisa ser confirmado no painel, em Confirmar posts.");
   if (post.media.expiredAt) throw new PostError(EXPIRED_MEDIA_MESSAGE);
   try {
     await removePostJob(post.id);
@@ -212,7 +223,7 @@ export async function retryPost(workspaceId: string, postId: string, targetId?: 
   }
   // Destinos que não serão refeitos agora continuam como estão (publicado ou com erro).
   await db.$transaction([
-    db.postTarget.updateMany({ where: { id: { in: failed.map((t) => t.id) } }, data: { status: "PENDING", error: null } }),
+    db.postTarget.updateMany({ where: { id: { in: failed.map((t) => t.id) }, needsConfirmation: false }, data: { status: "PENDING", error: null } }),
     db.post.update({ where: { id: post.id }, data: { status: "SCHEDULED", scheduledAt: when } }),
   ]);
   await enqueuePost(post.id, when);

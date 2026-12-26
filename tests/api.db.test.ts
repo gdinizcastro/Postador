@@ -192,10 +192,10 @@ test("chave só de leitura não altera nada", async () => {
   assert.equal((await call(media, ro, { method: "POST", body: { url: "https://x.com/a.jpg" } })).body.error.code, "read_only");
 });
 
-test("YouTube, TikTok e X ficam de fora: não listam, não publicam e o post misto só muda pelo painel", async () => {
-  const s = await seed({ platforms: ["BLUESKY", "YOUTUBE", "TIKTOK", "X"] });
+test("YouTube e X ficam de fora: não listam, não publicam e o post misto só muda pelo painel", async () => {
+  const s = await seed({ platforms: ["BLUESKY", "YOUTUBE", "X"] });
   assert.deepEqual((await call(accountsOf, s.key, { id: s.company.id })).body.data.map((a: { network: string }) => a.network), ["bluesky"]);
-  for (const p of ["YOUTUBE", "TIKTOK", "X"] as const)
+  for (const p of ["YOUTUBE", "X"] as const)
     assert.equal((await newPost(s, { account_ids: [s.accounts.BLUESKY.id, s.accounts[p].id] })).res.body.error.code, "network_unavailable");
   const m = await seedMedia(s.workspace.id, "VIDEO");
   const make = (accountIds: string[]) => createPost(s.workspace.id, { companyId: s.company.id, createdById: s.user.id, caption: "Oi", mediaId: m.id, scheduledAt: new Date(Date.now() + DAY), accountIds });

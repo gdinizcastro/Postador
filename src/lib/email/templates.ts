@@ -264,6 +264,17 @@ export function approvalHeldEmail(companyName: string, when: Date) {
   };
 }
 
+export function confirmationHeldEmail(companyName: string, postId: string) {
+  return {
+    subject: `Confirme o post do TikTok de ${companyName}`,
+    ...layout("Falta confirmar um post do TikTok", [
+      { p: `Um post de <strong>${esc(companyName)}</strong> pedido pela sua automação ou assistente de IA está pronto para o TikTok, mas ainda não saiu.` },
+      { p: "O TikTok pede que você veja o post e escolha quem pode ver antes do envio. Assim que você confirmar, ele é publicado." },
+      { button: { label: "Ver e confirmar", url: `${BASE_URL}/app/confirmar?post=${postId}` } },
+    ]),
+  };
+}
+
 // Aviso interno: alguém entrou na lista de espera do site em inglês.
 export function waitlistJoinedEmail(e: { email: string; name: string | null; country: string | null; businessType: string | null; brands: string | null; networks: string[]; message: string | null; total: number }) {
   const row = (label: string, v: string | null | undefined) => ({ p: `<strong>${label}:</strong> ${esc(v || "—")}` });

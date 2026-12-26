@@ -3,7 +3,7 @@
 import { db } from "./db";
 import { approvalTemplate, sendWhatsAppTemplate, whatsappConfigured } from "./whatsapp";
 import { sendEmail, setContactList, type Email } from "./email/brevo";
-import { approvalDecisionEmail, approvalHeldEmail, approvalRequestEmail, type ApprovalEmailKind, pixPaidEmail, pixRenewalEmail, proActivatedEmail, proEndedEmail, subscriptionCancelledEmail, teamInviteEmail, trialEndedEmail, trialEndingEmail, welcomeEmail, xCreditsEmail } from "./email/templates";
+import { approvalDecisionEmail, approvalHeldEmail, approvalRequestEmail, confirmationHeldEmail, type ApprovalEmailKind, pixPaidEmail, pixRenewalEmail, proActivatedEmail, proEndedEmail, subscriptionCancelledEmail, teamInviteEmail, trialEndedEmail, trialEndingEmail, welcomeEmail, xCreditsEmail } from "./email/templates";
 import type { Plan, PlanTier } from "@/generated/prisma/enums";
 
 type Person = { email: string; name?: string | null };
@@ -121,4 +121,12 @@ export async function onApprovalHeld(postId: string) {
   if (!a) return;
   const email = approvalHeldEmail(a.post.company.name, a.post.scheduledAt);
   for (const p of a.people) await safe("e-mail de post retido", () => mail(p, email));
+}
+
+// TikTok pedido pela API ou pelo MCP que chegou na hora sem a confirmação da pessoa.
+export async function onConfirmationHeld(postId: string) {
+  const a = await agencyOf(postId);
+  if (!a) return;
+  const email = confirmationHeldEmail(a.post.company.name, postId);
+  for (const p of a.people) await safe("e-mail de confirmação do TikTok", () => mail(p, email));
 }

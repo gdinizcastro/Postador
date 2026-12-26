@@ -298,7 +298,7 @@ export default function Documentacao() {
               <tr><td><code>listar_contas</code></td><td>Lista as contas de redes conectadas a uma empresa.</td></tr>
               <tr><td><code>ver_plano</code></td><td>Mostra o plano, os limites e o uso atual.</td></tr>
               <tr><td><code>enviar_midia</code></td><td>Envia foto ou vídeo por link público ou em base64 (até 15 MB em base64).</td></tr>
-              <tr><td><code>agendar_publicacao</code></td><td>Agenda ou publica agora, em uma ou mais contas, com legenda por conta, formato do Facebook/Instagram e privacidade do TikTok.</td></tr>
+              <tr><td><code>agendar_publicacao</code></td><td>Agenda ou publica agora, em uma ou mais contas, com legenda por conta e formato do Facebook/Instagram. No TikTok, você recebe um link para ver o post, escolher quem pode ver e confirmar.</td></tr>
               <tr><td><code>listar_publicacoes</code></td><td>Lista agendadas, publicadas e com erro.</td></tr>
               <tr><td><code>ver_publicacao</code></td><td>Status de uma publicação em cada rede, com link ou motivo do erro.</td></tr>
               <tr><td><code>editar_publicacao</code></td><td>Troca legenda e/ou horário de um post que ainda não saiu.</td></tr>

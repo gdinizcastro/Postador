@@ -44,7 +44,7 @@ export default function ApiFeaturePage() {
         {
           kicker: "Por rede",
           title: "Em quais redes vai funcionar",
-          text: "Cada rede tem as próprias regras para automação. Onde elas não permitem publicar por uma API como a nossa, ou ainda pedem um passo a mais, você continua publicando pelo painel.",
+          text: "Cada rede tem as próprias regras para automação. No TikTok, você vê o post e confirma no painel antes de ele sair. Onde a rede não permite publicar por uma API como a nossa, você continua publicando pelo painel.",
           visual: <ApiNetworksVisual inApi={inApi} panelOnly={panelOnly} />,
         },
       ]}
@@ -56,7 +56,7 @@ export default function ApiFeaturePage() {
       faq={[
         ...(API_LAUNCHED ? [] : [{ q: "Quando vai estar disponível?", a: "Ainda não temos uma data. A API está em desenvolvimento e será aberta depois das aprovações que faltam nas redes." }]),
         { q: "Quanto custa?", a: `A API faz parte do ${plans}, sem custo extra. São até ${n(TIERS.PRO_AI.apiPostsPerMonth)} posts por mês pela API no ${TIERS.PRO_AI.label}${AGENCY_ENABLED ? ` e ${n(TIERS.AGENCY.apiPostsPerMonth)} no ${TIERS.AGENCY.label}` : ""}. Um post enviado para várias redes conta uma vez.` },
-        { q: "Em quais redes funciona?", a: `${networksText(inApi)}. ${networksText(panelOnly)} continuam disponíveis só pelo painel.` },
+        { q: "Em quais redes funciona?", a: `${networksText(inApi)}. ${networksText(panelOnly)} continuam disponíveis só pelo painel. No TikTok, cada post precisa da sua confirmação no painel, como a rede exige.` },
         { q: "Preciso saber programar?", a: "Para ligar um sistema próprio, sim, ou conte com quem cuida do seu site. Com ferramentas como o n8n, dá para montar o fluxo sem escrever um programa." },
         { q: "Qual é a diferença para o MCP?", a: "No MCP, você conversa com o ChatGPT ou o Claude e a IA agenda para você. Na API, é o seu sistema que envia os posts sozinho, sem conversa." },
         { q: "Posso usar para publicar nas contas dos clientes do meu sistema?", a: "Não. A API é para automatizar as contas das suas próprias empresas no Postador, ou as que você administra. A revenda do acesso não é permitida." },

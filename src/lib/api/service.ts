@@ -10,6 +10,7 @@ import { LimitError } from "../limits";
 import { MEDIA_TYPES, saveUpload } from "../media";
 import { downloadToMedia } from "../mcp/remote-media";
 import { limitsOf, PLAN_SELECT } from "../plans";
+import { confirmUrl } from "../confirmations";
 import { cancelPost, createPost, reschedulePost, retryPost, updatePostCaption } from "../posts";
 import { enqueuePost } from "../queue";
 import { withinLimit } from "../rate-limit";
@@ -105,22 +106,28 @@ const postInclude = {
   targets: { where: { socialAccount: { platform: { in: visible } } }, include: { socialAccount: { select: { id: true, platform: true, name: true } } } },
 } satisfies Prisma.PostInclude;
 
-const postOut = (p: Prisma.PostGetPayload<{ include: typeof postInclude }>) => ({
+type PostRow = Prisma.PostGetPayload<{ include: typeof postInclude }>;
+const waitsConfirmation = (t: PostRow["targets"][number]) => t.needsConfirmation && t.status !== "PUBLISHED";
+
+const postOut = (p: PostRow) => ({
   id: p.id,
   company: p.company,
-  status: STATUS_OUT[p.status],
+  // Só falta a pessoa confirmar o TikTok no painel: não é um erro.
+  status: p.status === "FAILED" && p.targets.every(waitsConfirmation) ? "awaiting_confirmation" : STATUS_OUT[p.status],
   approval: p.approvalStatus.toLowerCase(),
   caption: p.caption,
   media_type: p.media.kind === "VIDEO" ? "video" : "image",
   scheduled_at: p.scheduledAt.toISOString(),
   created_at: p.createdAt.toISOString(),
+  // TikTok: link para a pessoa ver a prévia e confirmar (null = nada a confirmar).
+  confirm_url: p.targets.some(waitsConfirmation) ? confirmUrl(p.id) : null,
   targets: p.targets.map((t) => ({
     account_id: t.socialAccount.id,
     network: networkName(t.socialAccount.platform),
     account: t.socialAccount.name,
-    status: t.status.toLowerCase(),
+    status: waitsConfirmation(t) ? "awaiting_confirmation" : t.status.toLowerCase(),
     url: t.url,
-    error: t.error,
+    error: waitsConfirmation(t) ? null : t.error,
     caption: t.captionOverride,
     format: (t.options as { format?: string } | null)?.format?.toLowerCase() ?? null,
   })),
@@ -197,7 +204,7 @@ export async function createApiPost(ctx: ApiContext, input: CreateInput, raw: st
   try {
     post = await createPost(ctx.workspaceId, {
       companyId: input.company_id, createdById: ctx.userId, caption: input.caption, mediaId: input.media_id, scheduledAt,
-      accountIds: input.account_ids, captionOverrides: input.captions, apiPostId: use.id,
+      accountIds: input.account_ids, captionOverrides: input.captions, apiPostId: use.id, confirmTikTok: true,
       formats: {
         ...(input.facebook_format ? { FACEBOOK: input.facebook_format.toUpperCase() as MetaFormat } : {}),
         ...(input.instagram_format ? { INSTAGRAM: input.instagram_format.toUpperCase() as MetaFormat } : {}),
@@ -261,7 +268,7 @@ async function assertCanChange(ctx: ApiContext, id: string) {
 export async function updateApiPost(ctx: ApiContext, id: string, input: { caption?: string; scheduled_at?: string }) {
   await assertCanChange(ctx, id);
   const when = input.scheduled_at === undefined ? null : futureDate(input.scheduled_at);
-  if (input.caption !== undefined) await updatePostCaption(ctx.workspaceId, id, input.caption);
+  if (input.caption !== undefined) await updatePostCaption(ctx.workspaceId, id, input.caption, undefined, true);
   if (when) await reschedulePost(ctx.workspaceId, id, when);
   return getPost(ctx, id);
 }

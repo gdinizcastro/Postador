@@ -50,6 +50,7 @@ export default function McpPage() {
         { q: "O que é MCP?", a: "Model Context Protocol, um padrão aberto que permite que assistentes de IA usem outros serviços com a sua autorização. É assim que a IA consegue agendar posts no Postador." },
         { q: "Preciso saber programar?", a: "Não. No ChatGPT e no Claude basta adicionar o conector e autorizar. O token pessoal é só para quem quer automatizar com n8n ou scripts." },
         { q: "O MCP funciona com o YouTube?", a: YOUTUBE_AI_NOTE },
+        { q: "Como funciona com o TikTok?", a: "A IA prepara o post e entrega um link. Você abre, vê a prévia, escolhe quem pode ver e confirma. É uma exigência do TikTok; as outras redes saem sozinhas na hora marcada." },
         { q: "Em quais planos o MCP está disponível?", a: `No ${TIERS.PRO_AI.label}, inclusive durante o teste grátis dele.` },
       ]}
       closing="Deixe a IA agendar a sua semana de posts."

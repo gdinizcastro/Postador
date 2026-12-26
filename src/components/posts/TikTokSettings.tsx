@@ -116,7 +116,6 @@ export function TikTokSettings({ accounts, infos, isVideo, choice, onChange }: {
             </option>
           ))}
         </select>
-        <span className="mt-1 block text-xs font-normal text-black/50">Enquanto o app não é aprovado pelo TikTok, só a opção “Só eu” funciona.</span>
       </label>
 
       <div className="mt-4">
