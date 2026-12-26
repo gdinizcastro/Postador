@@ -37,6 +37,7 @@ model User {
   oauthAccessTokens  OauthAccessToken[]
   oauthConsents      OauthConsent[]
   mcpTokens          McpToken[]
+  apiKeys            ApiKey[]
   // Canva: conta do Canva conectada pela pessoa (botão "Editar no Canva")
   canvaConnection    CanvaConnection?
   canvaDesigns       CanvaDesign[]
@@ -196,6 +197,10 @@ model Workspace {
   media        Media[]
   aiUsage      AiUsage[]
   mcpTokens    McpToken[]
+  apiKeys      ApiKey[]
+  apiPosts     ApiPost[]
+  // API e MCP suspensos pelo administrador (ex.: spam). O painel continua funcionando.
+  automationSuspendedAt DateTime?
   canvaDesigns CanvaDesign[]
   tickets      Ticket[]
 }
@@ -357,6 +362,7 @@ model Company {
   accounts    SocialAccount[]
   posts       Post[]
   ideas       Idea[]
+  apiKeys     ApiKey[]
   memberAccess MembershipCompany[]
   // Aprovação do cliente (plano Agência): posts desta empresa só saem depois que um aprovador aprova.
   approvalEnabled Boolean     @default(false)
@@ -878,6 +884,46 @@ model McpToken {
   createdAt   DateTime  @default(now())
 
   @@index([userId])
+}
+
+// Chave da API do Postador (src/lib/api): "Authorization: Bearer pak_...". Só guardamos o hash SHA-256.
+// Vale enquanto quem criou for dono ou administrador da conta. Apagar = revokedAt (o histórico de uso fica).
+model ApiKey {
+  id          String    @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Só esta empresa; vazio = todas. Empresa apagada leva a chave junto (nunca vira "todas").
+  companyId   String?
+  company     Company?  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name        String
+  keyHash     String    @unique
+  lastChars   String
+  readOnly    Boolean   @default(false)
+  lastUsedAt  DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  posts       ApiPost[]
+
+  @@index([workspaceId])
+}
+
+// Um registro por post criado pela API: conta o limite do mês, diz qual chave criou o post e evita post
+// repetido (Idempotency-Key). postId é só o id (sem relação): cancelar o post não devolve o uso do mês.
+model ApiPost {
+  id             String    @id @default(cuid())
+  workspaceId    String
+  workspace      Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  apiKeyId       String?
+  apiKey         ApiKey?   @relation(fields: [apiKeyId], references: [id], onDelete: SetNull)
+  postId         String?   @unique
+  idempotencyKey String?
+  requestHash    String?
+  createdAt      DateTime  @default(now())
+
+  @@unique([apiKeyId, idempotencyKey])
+  @@index([workspaceId, createdAt])
 }
 
 // Canva (Canva Connect API): conta do Canva de cada pessoa. Tokens criptografados (src/lib/crypto.ts).

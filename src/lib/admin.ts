@@ -5,6 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import { adminEmails, isAdminEmail } from "./admin-emails";
 import { auth } from "./auth";
+import { monthStart } from "./ai-captions";
 import { db } from "./db";
 import { env } from "./env";
 import { cancelPreapproval } from "./mercadopago";
@@ -84,6 +85,7 @@ export async function getUserDetail(userId: string) {
               companies: { include: { _count: { select: { accounts: true, posts: true } } } },
               xCreditSubscription: true,
               xCreditEntries: { orderBy: { createdAt: "desc" }, take: 10 },
+              _count: { select: { apiKeys: { where: { revokedAt: null } }, mcpTokens: true, apiPosts: { where: { createdAt: { gte: monthStart() } } } } },
               pixPayments: { orderBy: { createdAt: "desc" }, take: 5 },
             },
           },
@@ -161,6 +163,12 @@ export async function adjustXCredits(adminId: string, workspaceId: string, credi
     }
   }
   await logAdmin(adminId, credits > 0 ? "adicionar créditos do X" : "remover créditos do X", workspaceId, `${formatCredits(Math.abs(credits))}${reason ? ` (${reason})` : ""}`);
+}
+
+// API e MCP (ChatGPT, Claude, n8n) da conta: suspende ou libera. O painel do cliente continua funcionando.
+export async function setAutomationSuspended(adminId: string, workspaceId: string, suspended: boolean) {
+  await db.workspace.update({ where: { id: workspaceId }, data: { automationSuspendedAt: suspended ? new Date() : null } });
+  await logAdmin(adminId, suspended ? "suspender API e IA" : "liberar API e IA", workspaceId);
 }
 
 export async function adminCancelXRecharge(adminId: string, workspaceId: string) {

@@ -9,6 +9,7 @@ import { mcpContextFor, type McpContext } from "@/lib/mcp/access";
 import { MCP_RESOURCE, PERSONAL_TOKEN_PREFIX } from "@/lib/mcp/config";
 import { buildMcpServer } from "@/lib/mcp/server";
 import { resolveMcpToken } from "@/lib/mcp/tokens";
+import { withinLimit } from "@/lib/rate-limit";
 
 const CORS = {
   "access-control-allow-origin": "*",
@@ -33,6 +34,9 @@ const mcpHandler = createMcpHandler(({ authInfo }) => buildMcpServer(authInfo!.e
 
 async function serve(req: Request, ctx: McpContext | null, clientId: string) {
   if (!ctx) return unauthorized("Conta sem acesso ao Postador.");
+  if (ctx.perMinute && !(await withinLimit(`mcp:${ctx.workspaceId}`, ctx.perMinute, 60)))
+    return Response.json({ jsonrpc: "2.0", error: { code: -32029, message: "Muitas chamadas em pouco tempo. Espere um minuto e tente de novo." }, id: null },
+      { status: 429, headers: { "retry-after": "60" } });
   return mcpHandler.fetch(req, { authInfo: { token: "", clientId, scopes: ["postador"], extra: ctx } });
 }
 

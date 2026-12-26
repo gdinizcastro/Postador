@@ -19,8 +19,9 @@ import { IMAGE_FORMATS, IMAGE_STYLES, VIDEO_FORMATS, ANALYSIS_NETWORKS, MAX_IMAG
 import { PERIODS, insightsReport, interactions, type Period } from "../insights/report";
 import { REFRESH_MINUTES, refreshCompanyInsights } from "../insights/collect";
 import type { Platform } from "@/generated/prisma/enums";
+import { parseWhen } from "../when";
 import { downloadToMedia } from "./remote-media";
-import { MCP_UPGRADE_MESSAGE, type McpContext } from "./access";
+import { AUTOMATION_SUSPENDED_MESSAGE, MCP_UPGRADE_MESSAGE, type McpContext } from "./access";
 
 const BASE64_MAX_MB = 15;
 
@@ -47,7 +48,7 @@ const fail = (message: string): ToolResult => ({ content: [{ type: "text", text:
 
 // Erros esperados viram mensagem para a IA mostrar à pessoa; o resto sobe (vira erro interno).
 async function run(ctx: McpContext, fn: () => Promise<unknown>): Promise<ToolResult> {
-  if (!ctx.allowed) return fail(MCP_UPGRADE_MESSAGE);
+  if (!ctx.allowed) return fail(ctx.suspended ? AUTOMATION_SUSPENDED_MESSAGE : MCP_UPGRADE_MESSAGE);
   try {
     return ok(await fn());
   } catch (e) {
@@ -55,16 +56,6 @@ async function run(ctx: McpContext, fn: () => Promise<unknown>): Promise<ToolRes
     console.error("[mcp] erro na ferramenta", e);
     return fail("Erro interno do Postador. Tente de novo em instantes.");
   }
-}
-
-// Data ISO 8601. Sem fuso, vale o horário de Brasília (-03:00, sem horário de verão).
-export function parseWhen(raw?: string | null): Date {
-  if (!raw || !raw.trim() || raw.trim().toLowerCase() === "agora") return new Date();
-  const s = raw.trim();
-  const withZone = /([zZ]|[+-]\d{2}:?\d{2})$/.test(s) || !s.includes("T") ? s : `${s}-03:00`;
-  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(withZone) ? `${withZone}T09:00:00-03:00` : withZone);
-  if (Number.isNaN(d.getTime())) throw new PostError(`Data inválida: "${raw}". Use o formato 2026-12-20T18:30 (horário de Brasília).`);
-  return d;
 }
 
 const fmtBR = (d: Date) => d.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });

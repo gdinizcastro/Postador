@@ -2,7 +2,8 @@ import { YOUTUBE_AI_NOTE } from "@/lib/legal";
 import Link from "next/link";
 import { Flash } from "@/components/Flash";
 import { TokenCreator } from "@/components/mcp/TokenCreator";
-import { mcpAllowed, MCP_UPGRADE_MESSAGE } from "@/lib/mcp/access";
+import { apiVisibleTo } from "@/lib/api/config";
+import { AUTOMATION_SUSPENDED_MESSAGE, mcpAllowed, MCP_UPGRADE_MESSAGE } from "@/lib/mcp/access";
 import { MCP_RESOURCE } from "@/lib/mcp/config";
 import { listAuthorizedClients, listMcpTokens } from "@/lib/mcp/tokens";
 import { requireWorkspace } from "@/lib/session";
@@ -45,6 +46,14 @@ export default async function McpPage({ searchParams }: PageProps<"/app/mcp">) {
         <div className="mt-6 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">
           {MCP_UPGRADE_MESSAGE} <Link href="/app/plano" className="font-semibold underline">Ver planos</Link>
         </div>
+      )}
+
+      {roleOk && workspace.automationSuspendedAt && <div className="mt-6 rounded-2xl bg-red-50 p-4 text-sm text-red-800">{AUTOMATION_SUSPENDED_MESSAGE}</div>}
+      {roleOk && apiVisibleTo(user.email) && (
+        <Link href="/app/api" className="mt-6 flex items-center justify-between gap-3 rounded-2xl border border-black/10 bg-white p-4 text-sm hover:border-brand">
+          <span><strong>API do Postador</strong><span className="block text-black/55">Para ligar sua loja, site ou sistema e publicar automaticamente.</span></span>
+          <span className="font-semibold text-brand">Abrir</span>
+        </Link>
       )}
 
       <div className="mt-6 space-y-6">
