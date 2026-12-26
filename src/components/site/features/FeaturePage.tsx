@@ -3,6 +3,7 @@ import { IconArrowRight, IconCheck } from "@/components/site/icons";
 import { TRIAL_DAYS } from "@/lib/plans";
 import { FEATURES, featureHref, type FeatureSlug } from "./catalog";
 import { Reveal } from "./Reveal";
+import { SoonPill } from "./SoonPill";
 
 export type FeatureBlock = {
   kicker: string;
@@ -40,10 +41,13 @@ export function FeaturePage({ slug, eyebrow, title, lead, hero, badge, action, b
             <nav aria-label="Você está em" className="text-sm text-white/55">
               <Link href="/funcionalidades" className="hover:text-white">Funcionalidades</Link> <span aria-hidden>/</span> <span className="text-white/80">{me.label}</span>
             </nav>
-            <p className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3.5 py-1.5 text-sm font-semibold text-white/85">
-              <span className="flex size-6 items-center justify-center rounded-full text-white" style={{ background: me.color === "#1F2328" ? "#0A6CF0" : me.color }}><me.Icon className="size-3.5" /></span>
-              {eyebrow}
-            </p>
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3.5 py-1.5 text-sm font-semibold text-white/85">
+                <span className="flex size-6 items-center justify-center rounded-full text-white" style={{ background: me.color === "#1F2328" ? "#0A6CF0" : me.color }}><me.Icon className="size-3.5" /></span>
+                {eyebrow}
+              </p>
+              {me.soon && <SoonPill className="px-3.5 py-2 text-sm" />}
+            </div>
             <h1 className="mt-5 text-4xl font-black leading-[1.05] tracking-tight md:text-[3.4rem]">{title}</h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/75">{lead}</p>
             {action && <div className="mt-8">{action}</div>}
@@ -84,7 +88,7 @@ export function FeaturePage({ slug, eyebrow, title, lead, hero, badge, action, b
       {steps && (
         <section className="bg-night text-white">
           <div className="mx-auto max-w-6xl px-6 py-20">
-            <h2 className="text-center text-3xl font-black tracking-tight md:text-4xl">Como usar</h2>
+            <h2 className="text-center text-3xl font-black tracking-tight md:text-4xl">{me.soon ? "Como vai funcionar" : "Como usar"}</h2>
             <ol className="mt-12 grid gap-5 md:grid-cols-3">
               {steps.map((s, i) => (
                 <li key={s.t}>
@@ -127,7 +131,7 @@ export function FeaturePage({ slug, eyebrow, title, lead, hero, badge, action, b
               <Reveal key={f.slug} delay={i * 80}>
                 <Link href={featureHref(f.slug)} className="lift group flex h-full flex-col rounded-3xl bg-white p-6">
                   <span className="flex size-12 items-center justify-center rounded-2xl text-white" style={{ background: f.color }}><f.Icon className="size-6" /></span>
-                  <span className="mt-4 text-lg font-extrabold">{f.label}</span>
+                  <span className="mt-4 text-lg font-extrabold">{f.label}{f.soon && <SoonPill className="ml-2" />}</span>
                   <span className="mt-1.5 flex-1 text-[15px] leading-relaxed text-black/65">{f.short}</span>
                   <span className="mt-4 text-sm font-bold text-brand">Saiba mais <IconArrowRight className="inline size-4 transition-transform group-hover:translate-x-1" /></span>
                 </Link>
