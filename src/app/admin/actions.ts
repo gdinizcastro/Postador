@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import QRCode from "qrcode";
 import { withQuery } from "@/lib/action-result";
-import { AdminError, adjustXCredits, adminCancelXRecharge, cancelSubscription, createUser, deleteUser, isAdminEmail, logAdmin, setUserActive, setWorkspacePlan } from "@/lib/admin";
+import { AdminError, adjustXCredits, adminCancelXRecharge, cancelSubscription, createUser, deleteUser, isAdminEmail, logAdmin, setAutomationSuspended, setUserActive, setWorkspacePlan } from "@/lib/admin";
 import { requireAdmin, setStepUpCookie } from "@/lib/admin-session";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -125,6 +125,13 @@ export async function cancelXRechargeAdminAction(form: FormData) {
   const s = await requireAdmin();
   await run(`/admin/usuarios/${str(form, "userId")}`, "Recarga mensal do X cancelada. Os créditos que já entraram continuam na conta.",
     () => adminCancelXRecharge(s.user.id, str(form, "workspaceId")));
+}
+
+export async function setAutomationSuspendedAction(form: FormData) {
+  const s = await requireAdmin();
+  const suspend = str(form, "suspend") === "1";
+  await run(`/admin/usuarios/${str(form, "userId")}`, suspend ? "API e assistentes de IA suspensos nesta conta. O painel dela continua funcionando." : "API e assistentes de IA liberados nesta conta.",
+    () => setAutomationSuspended(s.user.id, str(form, "workspaceId"), suspend));
 }
 
 export async function cancelSubscriptionAction(form: FormData) {

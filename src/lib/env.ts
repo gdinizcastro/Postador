@@ -65,6 +65,10 @@ const schema = z.object({
   COMMENTS_YOUTUBE: z.string().optional(),
   COMMENTS_BLUESKY: z.string().optional(),
 
+  // API do Postador para clientes (/api/v1): "true" liga para o Pro + IA e o Agência, "admin" só para
+  // ADMIN_EMAILS, vazio desliga. Ver src/lib/api/config.ts.
+  API_ENABLED: z.string().optional(),
+
   // Canva (botão "Editar no Canva", Pro + IA e Agência): app da Canva Connect API em canva.com/developers.
   // Sem as duas chaves, o botão não aparece.
   CANVA_CLIENT_ID: z.string().optional(),

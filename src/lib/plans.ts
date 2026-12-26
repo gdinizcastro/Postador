@@ -18,6 +18,9 @@ export type PlanLimits = {
   aiVideosPerMonth: number; // vídeos curtos (8 s) criados com IA por mês
   aiAnalysesPerMonth: number; // análises da concorrência por mês
   mcp: boolean; // servidor MCP (ChatGPT, Claude, n8n…)
+  // API do Postador (src/lib/api). 0 = sem API. O limite por minuto vale também para o MCP.
+  apiPostsPerMonth: number;
+  automationRequestsPerMinute: number;
   canva: boolean; // botão "Editar no Canva" na nova publicação
   maxTeamMembers: number; // pessoas com acesso à conta, contando o dono (equipe só no Agência)
   approvals: boolean; // aprovação de posts pelo cliente (e-mail + WhatsApp), só no Agência
@@ -39,6 +42,8 @@ const PRO: PlanLimits = {
   aiVideosPerMonth: 0,
   aiAnalysesPerMonth: 0,
   mcp: false,
+  apiPostsPerMonth: 0,
+  automationRequestsPerMinute: 60, // só é usado por administrador testando o MCP
   canva: false,
   maxTeamMembers: 1,
   approvals: false,
@@ -57,6 +62,7 @@ const PRO_AI: PlanLimits = {
   aiVideosPerMonth: 15,
   aiAnalysesPerMonth: 20,
   mcp: true,
+  apiPostsPerMonth: 1000,
   canva: true,
 };
 
@@ -70,6 +76,8 @@ const AGENCY: PlanLimits = {
   aiImagesPerMonth: 100,
   aiVideosPerMonth: 25,
   aiAnalysesPerMonth: 40,
+  apiPostsPerMonth: 3000,
+  automationRequestsPerMinute: 120,
   maxTeamMembers: 15,
   approvals: true,
 };
@@ -88,10 +96,11 @@ export const isTierForSale = (t: PlanTier) => TIER_ORDER.includes(t);
 const trialOf = (p: PlanLimits, ai: Partial<PlanLimits>): PlanLimits => ({
   ...p, ...ai, label: `Teste grátis do ${p.label}`, upgradeBanner: true,
 });
+const API_TRIAL = { apiPostsPerMonth: 30, automationRequestsPerMinute: 20 };
 export const TRIALS: Record<PlanTier, PlanLimits> = {
   PRO: trialOf(PRO, { aiImagesPerMonth: 3 }),
-  PRO_AI: trialOf(PRO_AI, { aiImagesPerMonth: 10, aiVideosPerMonth: 2, aiAnalysesPerMonth: 3 }),
-  AGENCY: trialOf(AGENCY, { aiImagesPerMonth: 10, aiVideosPerMonth: 2, aiAnalysesPerMonth: 3 }),
+  PRO_AI: trialOf(PRO_AI, { ...API_TRIAL, aiImagesPerMonth: 10, aiVideosPerMonth: 2, aiAnalysesPerMonth: 3 }),
+  AGENCY: trialOf(AGENCY, { ...API_TRIAL, aiImagesPerMonth: 10, aiVideosPerMonth: 2, aiAnalysesPerMonth: 3 }),
 };
 
 // Sem plano (teste ou assinatura acabou): vê tudo, mas não cria nem publica nada até assinar.
@@ -107,6 +116,8 @@ export const INACTIVE_LIMITS: PlanLimits = {
   aiVideosPerMonth: 0,
   aiAnalysesPerMonth: 0,
   mcp: false,
+  apiPostsPerMonth: 0,
+  automationRequestsPerMinute: 20,
   canva: false,
   maxTeamMembers: 1,
   approvals: false,

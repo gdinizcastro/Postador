@@ -35,6 +35,8 @@ export type CreatePostInput = {
   // Formato escolhido para o Facebook e o Instagram (padrão: feed; vídeo no Instagram = Reels).
   formats?: Partial<Record<"FACEBOOK" | "INSTAGRAM", MetaFormat>>;
   firstComment?: FirstCommentInput;
+  // Registro de uso da API (ApiPost) que pediu o post: ligado na mesma transação, para nunca publicar duas vezes.
+  apiPostId?: string;
 };
 
 // Primeiro comentário automático: o texto e as redes em que quem criou o post pode usar a função.
@@ -112,8 +114,8 @@ export async function createPost(workspaceId: string, input: CreatePostInput) {
   const firstComments = new Map(accounts.map((a) => [a.id, input.firstComment
     ? firstCommentFor(a, input.firstComment, input.formats?.[a.platform as "FACEBOOK" | "INSTAGRAM"]) : null]));
 
-  const post = await db.post.create({
-    data: {
+  const post = await db.$transaction(async (tx) => {
+    const created = await tx.post.create({ data: {
       companyId: company.id,
       createdById: input.createdById,
       caption,
@@ -129,7 +131,9 @@ export async function createPost(workspaceId: string, input: CreatePostInput) {
               ? { format: input.formats[a.platform] } : undefined,
         })),
       },
-    },
+    } });
+    if (input.apiPostId) await tx.apiPost.update({ where: { id: input.apiPostId }, data: { postId: created.id } });
+    return created;
   });
   await enqueuePost(post.id, post.scheduledAt);
   if (approval) await requestApproval(post.id);
