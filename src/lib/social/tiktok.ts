@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { BASE_URL, env } from "../env";
 import { form, jfetch, sleep } from "./http";
+import { tiktokMaxChars } from "./tiktok-shared";
 import type { ConnectedAccount, DiscoveredAccount, MediaFile, PublishResult, TikTokOptions } from "./types";
 
 const API = "https://open.tiktokapis.com";
@@ -118,7 +119,7 @@ async function publishTikTokRaw(acc: ConnectedAccount, media: MediaFile, caption
     const size = fs.statSync(media.path).size;
     const { chunk, total } = tiktokChunkPlan(size);
     const init = await jfetch(`${API}/v2/post/publish/video/init/`, { method: "POST", headers: H, body: JSON.stringify({
-      post_info: { title: caption.slice(0, 2200), ...common, disable_duet: !opts.allowDuet, disable_stitch: !opts.allowStitch },
+      post_info: { title: caption.slice(0, tiktokMaxChars("VIDEO")), ...common, disable_duet: !opts.allowDuet, disable_stitch: !opts.allowStitch },
       source_info: { source: "FILE_UPLOAD", video_size: size, chunk_size: chunk, total_chunk_count: total } }) });
     publishId = init.data.publish_id;
     const fh = fs.openSync(media.path, "r");
@@ -135,7 +136,7 @@ async function publishTikTokRaw(acc: ConnectedAccount, media: MediaFile, caption
   } else {
     // Foto por URL exige o domínio verificado no painel do TikTok.
     const init = await jfetch(`${API}/v2/post/publish/content/init/`, { method: "POST", headers: H, body: JSON.stringify({
-      post_info: { title: caption.slice(0, 90), description: caption.slice(0, 4000), ...common },
+      post_info: { title: caption.slice(0, 90), description: caption.slice(0, tiktokMaxChars("IMAGE")), ...common },
       source_info: { source: "PULL_FROM_URL", photo_cover_index: 0, photo_images: [media.url] },
       post_mode: "DIRECT_POST", media_type: "PHOTO" }) });
     publishId = init.data.publish_id;

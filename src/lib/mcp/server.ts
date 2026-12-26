@@ -9,6 +9,7 @@ import { NotFoundError, createCompany, listCompanies, renameCompany } from "../c
 import { createIdea, listIdeas } from "../ideas";
 import { enabledProviders } from "../social/providers";
 import { INACTIVE_LIMITS, PLAN_SELECT, limitsOf } from "../plans";
+import { confirmUrl } from "../confirmations";
 import { cancelPost, createPost, PostError, reschedulePost, retryPost, updatePostCaption } from "../posts";
 import { MEDIA_TYPES, saveUpload } from "../media";
 import { Readable } from "node:stream";
@@ -78,6 +79,7 @@ async function postSummary(workspaceId: string, postId: string) {
     },
   });
   if (!p) throw new PostError("Publicação não encontrada.");
+  const confirmar = p.targets.some((t) => t.needsConfirmation && t.status !== "PUBLISHED");
   return {
     id: p.id,
     empresa: p.company,
@@ -90,12 +92,16 @@ async function postSummary(workspaceId: string, postId: string) {
       conta_id: t.socialAccount.id,
       rede: t.socialAccount.platform,
       conta: t.socialAccount.name,
-      status: t.status,
+      status: t.needsConfirmation && t.status !== "PUBLISHED" ? "AGUARDANDO_CONFIRMACAO" : t.status,
       link: t.url ?? undefined,
       erro: t.error ?? undefined,
       legenda_propria: t.captionOverride ?? undefined,
       formato: (t.options as { format?: string } | null)?.format,
     })),
+    ...(confirmar ? {
+      confirmar_tiktok: confirmUrl(p.id),
+      aviso: "O post do TikTok só sai depois que a pessoa abrir confirmar_tiktok, escolher quem pode ver e confirmar. Mostre esse link a ela.",
+    } : {}),
     painel: `${BASE_URL}/app/publicacoes`,
   };
 }
@@ -275,7 +281,8 @@ export function buildMcpServer(ctx: McpContext) {
     title: "Agendar publicação",
     description:
       "Agenda (ou publica agora) uma foto ou vídeo com legenda em uma ou mais contas da mesma empresa. " +
-      "Cada rede é publicada de forma independente. Sem data_hora, publica agora. Confirme com a pessoa antes.",
+      "Cada rede é publicada de forma independente. Sem data_hora, publica agora. Confirme com a pessoa antes. " +
+      "No TikTok, a resposta traz o link confirmar_tiktok: mostre à pessoa, porque o post só sai depois que ela confirmar no painel.",
     inputSchema: z.object({
       empresa_id: z.string(),
       midia_id: z.string().describe("de enviar_midia"),
@@ -285,16 +292,11 @@ export function buildMcpServer(ctx: McpContext) {
       legendas_por_conta: z.record(z.string(), z.string()).optional().describe("legenda diferente por conta: { conta_id: legenda }"),
       formato_facebook: z.enum(["FEED", "REELS", "STORY"]).optional(),
       formato_instagram: z.enum(["FEED", "REELS", "STORY"]).optional().describe("vídeo no feed sai como REELS"),
-      privacidade_tiktok: z.enum(["PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS", "FOLLOWER_OF_CREATOR", "SELF_ONLY"]).optional()
-        .describe("obrigatório se houver conta do TikTok: pergunte à pessoa"),
     }),
     annotations: { destructiveHint: false, openWorldHint: true },
   }, (a) => run(ctx, async () => {
     const excluded = await db.socialAccount.count({ where: { id: { in: a.contas }, platform: { in: MCP_EXCLUDED_PLATFORMS } } });
     if (excluded) throw new PostError(YOUTUBE_OFF);
-    const tiktok = await db.socialAccount.count({ where: { id: { in: a.contas }, platform: "TIKTOK", company: { workspaceId: ws } } });
-    if (tiktok && !a.privacidade_tiktok)
-      throw new PostError("Para o TikTok, pergunte à pessoa quem pode ver o vídeo e informe privacidade_tiktok.");
     const post = await createPost(ws, {
       companyId: a.empresa_id,
       createdById: ctx.userId,
@@ -303,7 +305,7 @@ export function buildMcpServer(ctx: McpContext) {
       scheduledAt: parseWhen(a.data_hora),
       accountIds: a.contas,
       captionOverrides: a.legendas_por_conta,
-      options: a.privacidade_tiktok ? { tiktokPrivacy: a.privacidade_tiktok } : undefined,
+      confirmTikTok: true,
       formats: { ...(a.formato_facebook ? { FACEBOOK: a.formato_facebook } : {}), ...(a.formato_instagram ? { INSTAGRAM: a.formato_instagram } : {}) },
     });
     return postSummary(ws, post.id);
@@ -346,7 +348,7 @@ export function buildMcpServer(ctx: McpContext) {
 
   server.registerTool("editar_publicacao", {
     title: "Editar publicação agendada",
-    description: "Troca a legenda e/ou o horário de uma publicação que ainda não saiu.",
+    description: "Troca a legenda e/ou o horário de uma publicação que ainda não saiu. Com legenda nova, o TikTok precisa ser confirmado de novo no painel.",
     inputSchema: z.object({
       publicacao_id: z.string(),
       legenda: z.string().optional(),
@@ -356,7 +358,7 @@ export function buildMcpServer(ctx: McpContext) {
   }, (a) => run(ctx, async () => {
     if (!a.legenda && !a.data_hora) throw new PostError("Informe a nova legenda ou o novo horário.");
     await assertNoExcludedTargets(ws, a.publicacao_id);
-    if (a.legenda) await updatePostCaption(ws, a.publicacao_id, a.legenda);
+    if (a.legenda) await updatePostCaption(ws, a.publicacao_id, a.legenda, undefined, true);
     if (a.data_hora) await reschedulePost(ws, a.publicacao_id, parseWhen(a.data_hora));
     return postSummary(ws, a.publicacao_id);
   }));

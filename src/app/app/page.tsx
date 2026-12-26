@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ConfirmBanner } from "@/components/posts/ConfirmBanner";
 import { Flash } from "@/components/Flash";
 import { IconAlert, IconCalendar, IconCheck, IconPlane, IconSparkle } from "@/components/site/icons";
 import { aiUsageThisMonth } from "@/lib/ai-captions";
@@ -91,6 +92,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/app">) {
   return (
     <div className="space-y-5">
       {(sp.ok || sp.erro) && <div className="-mt-4"><Flash ok={sp.ok} erro={sp.erro} /></div>}
+      <ConfirmBanner ctx={ctx} />
       {/* Boas-vindas */}
       <section className="bg-dots relative overflow-hidden rounded-3xl px-7 py-7 text-white md:px-8">
         <div aria-hidden className="pointer-events-none absolute -right-28 -top-52 size-[420px] rounded-full bg-[radial-gradient(circle,rgba(10,108,240,.5),rgba(10,108,240,0)_65%)]" />

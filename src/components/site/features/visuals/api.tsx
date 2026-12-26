@@ -86,7 +86,7 @@ export function ApiNetworksVisual({ inApi, panelOnly }: { inApi: Platform[]; pan
     <Visual label={`Pela API: ${inApi.map((p) => PLATFORM_LABEL[p]).join(", ")}. Só pelo painel: ${panelOnly.map((p) => PLATFORM_LABEL[p]).join(", ")}`}>
       <Frame title="Redes">
         <ul className="divide-y divide-black/6">
-          {inApi.map((p) => row(p, <Tag>Pela API</Tag>))}
+          {inApi.map((p) => row(p, <Tag>{p === "TIKTOK" ? "Com a sua confirmação" : "Pela API"}</Tag>))}
           {panelOnly.map((p) => row(p, <Tag tone="wait">Só pelo painel</Tag>))}
         </ul>
       </Frame>

@@ -11,9 +11,12 @@ import type { PublishOptions } from "../lib/social/types";
 import { isActivePlan } from "../lib/plans";
 import { chargeXPost, undoXPost, XCreditError } from "../lib/x-credits";
 import { APPROVAL_HELD_MESSAGE, isWaitingApproval, notifyHeld } from "../lib/approvals";
+import { onConfirmationHeld } from "../lib/notify";
 
 export const HELD_MESSAGE = "Não publicado: o teste grátis ou a assinatura terminou. Assine o Pro e clique em Tentar de novo.";
 export const DISABLED_MESSAGE = "Não publicado: a conta está suspensa. Fale com contato@postador.site.";
+
+export const CONFIRM_HELD_MESSAGE = "Não publicado: falta você confirmar este post do TikTok. Confirme para ele sair.";
 
 export class RetryableError extends Error {}
 
@@ -33,7 +36,7 @@ export async function processPost(postId: string, opts: { lastAttempt: boolean }
     include: { media: true, targets: { include: { socialAccount: true } } },
   });
   if (!post || post.status === "DONE") return; // cancelado ou já publicado
-  const pending = post.targets.filter((t) => t.status === "PENDING");
+  let pending = post.targets.filter((t) => t.status === "PENDING");
   if (pending.length === 0) return;
 
   // Sem plano ativo (teste ou assinatura acabou): o post fica retido, nada é publicado nem apagado.
@@ -59,6 +62,18 @@ export async function processPost(postId: string, opts: { lastAttempt: boolean }
     ]);
     await notifyHeld(postId);
     return;
+  }
+  // TikTok pedido pela API ou pelo MCP e não confirmado: fica retido, e as outras redes saem normalmente.
+  if (pending.some((t) => t.needsConfirmation)) {
+    const { count } = await db.postTarget.updateMany({
+      where: { postId, status: "PENDING", needsConfirmation: true }, data: { status: "FAILED", error: CONFIRM_HELD_MESSAGE } });
+    if (count) await onConfirmationHeld(postId);
+    pending = pending.filter((t) => !t.needsConfirmation);
+    if (pending.length === 0) {
+      // Confirmado bem neste instante: continua agendado (a confirmação já o pôs de volta na fila).
+      if (count) await db.post.update({ where: { id: postId }, data: { status: post.targets.some((t) => t.status === "PUBLISHED") ? "PARTIAL" : "FAILED" } });
+      return;
+    }
   }
   await db.post.update({ where: { id: postId }, data: { status: "PUBLISHING" } });
 
