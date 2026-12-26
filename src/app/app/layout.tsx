@@ -20,7 +20,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const ctx = await requireWorkspace();
   const { user, workspace, role, workspaces } = ctx;
   const plan = limitsOf(workspace);
-  // Conectar IA (MCP) só para dono/admin: ele mexe em todas as empresas.
+  // IA e API (MCP) só para dono/admin: ele mexe em todas as empresas.
   const hide = can(role, "companies") ? [] : ["/app/mcp"];
   // Comentários só aparece quando alguma rede tem a função ligada para esta pessoa.
   if (!commentPlatforms(user.email).length) hide.push("/app/comentarios");

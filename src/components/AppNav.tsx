@@ -15,7 +15,7 @@ const ITEMS = [
   { href: "/app/contas", label: "Contas", Icon: IconLink },
   { href: "/app/empresas", label: "Empresas", Icon: IconBuilding },
   { href: "/app/equipe", label: "Equipe", Icon: IconUsers },
-  { href: "/app/mcp", label: "Conectar IA", Icon: IconSparkle },
+  { href: "/app/mcp", label: "IA e API", Icon: IconSparkle },
   { href: "/app/plano", label: "Plano", Icon: IconCard },
   { href: "/app/conta", label: "Meus dados", Icon: IconUser },
   { href: "/app/suporte", label: "Suporte", Icon: IconChat },
@@ -25,7 +25,9 @@ const ITEMS = [
 // hide: itens que a pessoa não usa (ex.: Equipe para quem não é dono/admin).
 export function AppNav({ hide = [] }: { hide?: string[] }) {
   const path = usePathname();
-  const isActive = (href: string) => (href === "/app" ? path === "/app" : path === href || path.startsWith(href + "/"));
+  const under = (href: string) => path === href || path.startsWith(href + "/");
+  // A tela da API fica dentro de "IA e API".
+  const isActive = (href: string) => (href === "/app" ? path === "/app" : under(href) || (href === "/app/mcp" && under("/app/api")));
   return (
     <nav className="flex flex-col">
       {ITEMS.filter((i) => !hide.includes(i.href)).map(({ href, label, Icon }) => (

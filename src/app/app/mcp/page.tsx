@@ -10,7 +10,7 @@ import { requireWorkspace } from "@/lib/session";
 import { can, permissionMessage } from "@/lib/team-shared";
 import { deleteTokenAction, revokeClientAction } from "./actions";
 
-export const metadata = { title: "Conectar IA (MCP)" };
+export const metadata = { title: "IA e API" };
 
 const fmt = (d: Date) => d.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
 
@@ -33,7 +33,7 @@ export default async function McpPage({ searchParams }: PageProps<"/app/mcp">) {
 
   return (
     <div className="max-w-3xl">
-      <h1 className="text-2xl font-semibold">Conectar IA (MCP)</h1>
+      <h1 className="text-2xl font-semibold">IA e API</h1>
       <p className="mt-2 text-black/60">
         Use o ChatGPT, o Claude, o Cursor ou o n8n para criar e agendar posts no Postador conversando:
         &ldquo;agende esta foto no Instagram e no Facebook da Padaria amanhã às 18h&rdquo;.

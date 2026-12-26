@@ -42,7 +42,7 @@ export default async function Page({ searchParams }: PageProps<"/autorizar">) {
             <li>Ver as estatísticas das suas redes</li>
             <li>Criar imagens, vídeos e análises com a IA do Postador (conta no limite do plano)</li>
           </ul>
-          <p className="text-xs text-black/50">Só autorize aplicativos em que você confia. Dá para desconectar quando quiser em Painel → Conectar IA.</p>
+          <p className="text-xs text-black/50">Só autorize aplicativos em que você confia. Dá para desconectar quando quiser em Painel → IA e API.</p>
           <ConsentButtons />
         </>
       ) : (

@@ -57,7 +57,7 @@ export default async function ApiPage({ searchParams }: PageProps<"/app/api">) {
 
   return (
     <div className="max-w-3xl">
-      <Link href="/app/mcp" className="text-sm text-black/55 hover:text-brand">← Conectar IA</Link>
+      <Link href="/app/mcp" className="text-sm text-black/55 hover:text-brand">← IA e API</Link>
       <h1 className="mt-2 text-2xl font-semibold">API do Postador</h1>
       <p className="mt-2 text-black/60">Ligue o Postador à sua loja, site, planilha ou sistema e publique nas suas contas automaticamente.</p>
       <Flash ok={q.ok} erro={q.erro} />

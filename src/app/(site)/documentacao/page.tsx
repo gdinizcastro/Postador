@@ -400,7 +400,7 @@ export default function Documentacao() {
           <h3>Como conectar</h3>
           <ul>
             <li><strong>ChatGPT, Claude e outros apps</strong>: adicione o endereço como conector. Na primeira vez abre uma tela do {LEGAL.product} para você entrar e autorizar (OAuth 2.1, com registro dinâmico de cliente).</li>
-            <li><strong>n8n e scripts</strong>: crie um token pessoal em <strong>Conectar IA</strong> no painel e envie no cabeçalho <code>Authorization: Bearer pst_…</code>. Guardamos só o hash do token; você pode apagá-lo a qualquer hora.</li>
+            <li><strong>n8n e scripts</strong>: crie um token pessoal em <strong>IA e API</strong> no painel e envie no cabeçalho <code>Authorization: Bearer pst_…</code>. Guardamos só o hash do token; você pode apagá-lo a qualquer hora.</li>
           </ul>
           <h3>Ferramentas</h3>
           <table>
