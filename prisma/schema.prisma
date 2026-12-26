@@ -951,6 +951,7 @@ enum TicketStatus {
   OPEN // para responder
   ANSWERED
   CLOSED
+  FILTERED // propaganda ou remetente bloqueado: sem aviso, apagado depois de 30 dias
 }
 
 enum TicketDirection {
@@ -1007,6 +1008,13 @@ model TicketMessage {
   createdAt DateTime         @default(now())
 
   @@index([ticketId, createdAt])
+}
+
+// Remetentes com regra própria: bloqueados (allow = false) ou liberados do filtro de propaganda (allow = true).
+model TicketSender {
+  address   String   @id // "ana@loja.com" ou, para o domínio inteiro, "@loja.com"
+  allow     Boolean
+  createdAt DateTime @default(now())
 }
 
 // "copyTo" = e-mail que recebe a cópia; "lastInboundAt" = último e-mail recebido.

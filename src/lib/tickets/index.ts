@@ -13,7 +13,7 @@ import type { Ticket, Workspace } from "@/generated/prisma/client";
 import type { TicketSendState, TicketStatus } from "@/generated/prisma/enums";
 import { cleanTicketHtml, htmlToText, ticketHtmlForEmail } from "./html";
 import type { InboundEmail } from "./parse-email";
-import { MESSAGE_MAX, MESSAGE_MIN, REPLY_MAX, splitQuoted, TICKET_SUBJECTS } from "./shared";
+import { canBlockDomain, domainOf, MESSAGE_MAX, MESSAGE_MIN, REPLY_MAX, splitQuoted, TICKET_SUBJECTS } from "./shared";
 
 // Erro esperado, com mensagem para a tela.
 export class TicketError extends Error {}
@@ -30,7 +30,7 @@ const codesIn = (subject: string) => (subject.toUpperCase().match(/\bPS-[2-9A-HJ
 
 const previewOf = (text: string) => splitQuoted(text).fresh.replace(/\s+/g, " ").slice(0, 200);
 
-type NewTicket = Pick<Ticket, "name" | "email" | "subject" | "source"> & Partial<Pick<Ticket, "phone" | "high" | "account" | "userId" | "workspaceId">>;
+type NewTicket = Pick<Ticket, "name" | "email" | "subject" | "source"> & Partial<Pick<Ticket, "phone" | "high" | "status" | "account" | "userId" | "workspaceId">>;
 type NewMessage = { text: string } & Partial<Pick<InboundEmail, "messageId" | "files" | "trusted" | "cut">>;
 
 const isUniqueError = (e: unknown, field: string) => {
@@ -94,7 +94,23 @@ export async function openPanelTicket(
 
 // ---------- E-mail recebido ----------
 
-export type InboundResult = { kind: "new" | "message"; ticket: Ticket } | { kind: "ignored" | "duplicate" };
+// Regra para um remetente: o e-mail exato vale mais que o domínio (e o domínio cobre os subdomínios).
+async function senderRule(email: string): Promise<"allow" | "block" | null> {
+  const parts = domainOf(email).split(".");
+  const domains = parts.slice(0, -1).map((_, i) => `@${parts.slice(i).join(".")}`);
+  const rules = await db.ticketSender.findMany({ where: { address: { in: [email, ...domains] } } });
+  const rule = [email, ...domains].map((a) => rules.find((r) => r.address === a)).find(Boolean);
+  return rule ? (rule.allow ? "allow" : "block") : null;
+}
+
+// Quem já é cliente ou já conversou com a gente nunca é barrado como propaganda.
+async function isKnown(email: string) {
+  return !!(await db.user.findFirst({ where: { email }, select: { id: true } }))
+    || !!(await db.ticket.findFirst({ where: { email, OR: [{ source: { not: "EMAIL" } }, { messages: { some: { direction: "OUT" } } }] }, select: { id: true } }));
+}
+
+// known = cliente, quem já conversou com a gente ou remetente liberado: só para eles gastamos e-mails do Brevo.
+export type InboundResult = { kind: "new" | "message"; ticket: Ticket; known: boolean } | { kind: "ignored" | "duplicate" };
 
 // Entra num ticket existente pelo protocolo no assunto ou pela conversa do e-mail, sempre exigindo o
 // mesmo remetente: o protocolo sozinho não dá acesso à conversa.
@@ -111,17 +127,21 @@ export async function receiveEmail(mail: InboundEmail): Promise<InboundResult> {
   if (await db.ticketMessage.findUnique({ where: { messageId: mail.messageId }, select: { id: true } })) return { kind: "duplicate" };
   const msg = { text: mail.text, messageId: mail.messageId, files: mail.files, trusted: mail.trusted, cut: mail.cut };
   try {
-    const existing = await findTicket(mail);
-    if (!existing) return { kind: "new", ticket: await createTicket({ name: mail.name, email: mail.from, subject: mail.subject, source: "EMAIL" }, msg) };
+    const [existing, rule] = await Promise.all([findTicket(mail), senderRule(mail.from)]);
+    const known = rule === "allow" || (rule !== "block" && (await isKnown(mail.from)));
+    if (!existing) {
+      const filtered = rule === "block" || (mail.bulk && !known);
+      return { kind: "new", known, ticket: await createTicket({ name: mail.name, email: mail.from, subject: mail.subject, source: "EMAIL", status: filtered ? "FILTERED" : "OPEN" }, msg) };
+    }
     const ticket = await db.ticket.update({
       where: { id: existing.id },
       data: {
         messages: { create: { direction: "IN", ...msg } }, lastAt: new Date(), preview: previewOf(mail.text),
         // "Estou de férias" não reabre a conversa.
-        ...(mail.auto ? {} : { status: "OPEN" as const }),
+        ...(rule === "block" ? { status: "FILTERED" as const } : mail.auto ? {} : { status: "OPEN" as const }),
       },
     });
-    return { kind: "message", ticket };
+    return { kind: "message", ticket, known };
   } catch (e) {
     if (isUniqueError(e, "messageId")) return { kind: "duplicate" }; // duas entregas ao mesmo tempo
     throw e;
@@ -144,7 +164,7 @@ async function quietly(what: string, fn: () => Promise<unknown>) {
 // Depois de guardar: avisa os administradores e, em ticket novo, confirma para a pessoa.
 // confirm = false para resposta automática, lista ou remetente não confirmado (evita laço de e-mails).
 export async function afterReceived(ticket: Ticket, { isNew, confirm }: { isNew: boolean; confirm: boolean }) {
-  if (!brevoEnabled()) return;
+  if (!brevoEnabled() || ticket.status === "FILTERED") return;
   await quietly("aviso de ticket", async () => {
     if (!(await withinLimit("ticket:avisos", 20, HOUR))) return;
     const to = adminEmails();
@@ -235,7 +255,7 @@ export async function listTickets(status: TicketStatus) {
     db.ticket.groupBy({ by: ["status"], _count: true }),
     db.ticket.findMany({ where: { status }, orderBy: status === "OPEN" ? [{ high: "desc" }, { lastAt: "asc" }] : { lastAt: "desc" }, take: LIST_MAX }),
   ]);
-  const counts: Record<TicketStatus, number> = { OPEN: 0, ANSWERED: 0, CLOSED: 0 };
+  const counts: Record<TicketStatus, number> = { OPEN: 0, ANSWERED: 0, CLOSED: 0, FILTERED: 0 };
   for (const g of groups) counts[g.status] = g._count;
   return { counts, tickets };
 }
@@ -258,6 +278,52 @@ export async function setTicketStatus(id: string, status: "OPEN" | "CLOSED") {
 export async function deleteTicket(id: string) {
   const { count } = await db.ticket.deleteMany({ where: { id } });
   if (!count) throw new TicketError("Ticket não encontrado.");
+}
+
+// ---------- Filtro de propaganda ----------
+
+export const FILTERED_DAYS = 30;
+
+// Bloqueia o remetente (ou o domínio inteiro): os e-mails dele, inclusive os que já estão aqui, vão para Filtrados.
+export async function blockSender(ticketId: string, wholeDomain: boolean) {
+  const ticket = await db.ticket.findUnique({ where: { id: ticketId }, select: { email: true } });
+  if (!ticket) throw new TicketError("Ticket não encontrado.");
+  const domain = domainOf(ticket.email);
+  if (wholeDomain && !canBlockDomain(ticket.email)) throw new TicketError(`Muita gente usa ${domain}. Bloqueie só este e-mail.`);
+  const address = wholeDomain ? `@${domain}` : ticket.email;
+  await db.$transaction([
+    // Uma liberação antiga deste e-mail valeria mais que o bloqueio do domínio.
+    db.ticketSender.deleteMany({ where: { address: ticket.email } }),
+    db.ticketSender.upsert({ where: { address }, create: { address, allow: false }, update: { allow: false } }),
+    db.ticket.updateMany({
+      where: { source: "EMAIL", status: "OPEN", ...(wholeDomain ? { OR: [{ email: { endsWith: `@${domain}` } }, { email: { endsWith: `.${domain}` } }] } : { email: ticket.email }) },
+      data: { status: "FILTERED" },
+    }),
+    db.ticket.update({ where: { id: ticketId }, data: { status: "FILTERED" } }),
+  ]);
+  return address;
+}
+
+// "Não é propaganda": devolve o ticket e libera o e-mail daqui em diante.
+export async function unfilterTicket(ticketId: string) {
+  const ticket = await db.ticket.findUnique({ where: { id: ticketId }, select: { email: true } });
+  if (!ticket) throw new TicketError("Ticket não encontrado.");
+  await db.$transaction([
+    db.ticketSender.upsert({ where: { address: ticket.email }, create: { address: ticket.email, allow: true }, update: { allow: true } }),
+    db.ticket.update({ where: { id: ticketId }, data: { status: "OPEN" } }),
+  ]);
+}
+
+export const listBlockedSenders = () => db.ticketSender.findMany({ where: { allow: false }, orderBy: { createdAt: "desc" } });
+
+export async function unblockSender(address: string) {
+  await db.ticketSender.deleteMany({ where: { address, allow: false } });
+}
+
+// Chamado pelo worker de hora em hora.
+export async function cleanupFilteredTickets(now = new Date()) {
+  const { count } = await db.ticket.deleteMany({ where: { status: "FILTERED", lastAt: { lt: new Date(now.getTime() - FILTERED_DAYS * 86_400_000) } } });
+  return count;
 }
 
 // ---------- Configuração da entrada de e-mails ----------

@@ -16,6 +16,7 @@ export type InboundEmail = {
   refs: string[]; // Message-IDs citados em In-Reply-To e References
   trusted: boolean;
   auto: boolean; // resposta automática, lista de e-mails, aviso de erro ou "não responda"
+  bulk: boolean; // envio em massa: propaganda, boletim, lista ou "não responda"
 };
 
 const oneLine = (s: string, max: number) => s.replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
@@ -43,14 +44,23 @@ export function senderConfirmed(headers: Pick<Header, "key" | "value">[], fromDo
   });
 }
 
+const header = (headers: Header[], k: string) => headers.find((h) => h.key === k)?.value.trim().toLowerCase();
+
+// Sinais que os sistemas de e-mail marketing põem na mensagem (o link de descadastro é exigido pelo Gmail e pelo Yahoo).
+const isBulk = (headers: Header[], from: string) =>
+  /^(bulk|list|junk)/.test(header(headers, "precedence") ?? "")
+  || ["list-id", "list-unsubscribe", "feedback-id", "x-campaign-id", "x-campaignid"].some((k) => header(headers, k) !== undefined)
+  || /^((no|nao|não)[-_.]?(reply|responda|responder)|do-?not-?reply|newsletter|marketing)([+\-_.].*)?@/.test(from);
+
 function isAutomatic(headers: Header[], from: string) {
-  const get = (k: string) => headers.find((h) => h.key === k)?.value.trim().toLowerCase();
+  const get = (k: string) => header(headers, k);
   const submitted = get("auto-submitted");
   return (!!submitted && !submitted.startsWith("no"))
-    || /^(bulk|list|junk|auto_reply)/.test(get("precedence") ?? "")
-    || ["list-id", "list-unsubscribe", "x-autoreply", "x-autorespond"].some((k) => get(k) !== undefined)
+    || isBulk(headers, from)
+    || get("precedence")?.startsWith("auto_reply")
+    || ["x-autoreply", "x-autorespond"].some((k) => get(k) !== undefined)
     || get("return-path") === "<>"
-    || /^(mailer-daemon|postmaster|bounces?|(no|nao|não)[-_.]?(reply|responda|responder)|do-?not-?reply)([+\-_.].*)?@/.test(from);
+    || /^(mailer-daemon|postmaster|bounces?)([+\-_.].*)?@/.test(from);
 }
 
 // Lança erro se o e-mail passar dos limites de leitura ou não tiver remetente.
@@ -71,5 +81,6 @@ export async function parseInbound(raw: Uint8Array, truncated = false): Promise<
     refs: [...new Set([...ids(mail.inReplyTo), ...ids(mail.references)])].slice(-50),
     trusted: senderConfirmed(mail.headers, from.split("@")[1]),
     auto: isAutomatic(mail.headers, from),
+    bulk: isBulk(mail.headers, from),
   };
 }

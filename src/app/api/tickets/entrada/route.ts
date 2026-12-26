@@ -34,7 +34,8 @@ export async function POST(req: Request) {
   }
   const r = await receiveEmail(mail);
   await markInbound();
-  if (r.kind === "new" || r.kind === "message")
+  // De desconhecidos nada sai pelo Brevo: a cópia do e-mail já chega na caixa e o ticket aparece no painel.
+  if ((r.kind === "new" || r.kind === "message") && r.known)
     after(() => afterReceived(r.ticket, { isNew: r.kind === "new", confirm: mail.trusted && !mail.auto }));
   return reply(200, r.kind);
 }

@@ -2,8 +2,9 @@ import Link from "next/link";
 import { Flash } from "@/components/Flash";
 import { requireAdmin } from "@/lib/admin-session";
 import { formatDateTime } from "@/lib/format";
-import { LIST_MAX, listTickets } from "@/lib/tickets";
+import { FILTERED_DAYS, LIST_MAX, listBlockedSenders, listTickets } from "@/lib/tickets";
 import type { TicketSource, TicketStatus } from "@/generated/prisma/enums";
+import { unblockSenderAction } from "./actions";
 
 export const metadata = { title: "Tickets" };
 export const dynamic = "force-dynamic";
@@ -12,6 +13,7 @@ const LISTS: { slug: string; status: TicketStatus; label: string; empty: string 
   { slug: "responder", status: "OPEN", label: "Para responder", empty: "Nenhum ticket esperando resposta." },
   { slug: "respondidos", status: "ANSWERED", label: "Respondidos", empty: "Nenhum ticket respondido." },
   { slug: "resolvidos", status: "CLOSED", label: "Resolvidos", empty: "Nenhum ticket resolvido." },
+  { slug: "filtrados", status: "FILTERED", label: "Filtrados", empty: "Nenhuma propaganda filtrada." },
 ];
 const SOURCE: Record<TicketSource, string> = { EMAIL: "E-mail", SITE: "Site", PANEL: "Painel" };
 
@@ -19,7 +21,8 @@ export default async function Page({ searchParams }: PageProps<"/admin/tickets">
   await requireAdmin();
   const q = await searchParams;
   const list = LISTS.find((l) => l.slug === q.lista) ?? LISTS[0];
-  const { counts, tickets } = await listTickets(list.status);
+  const filtered = list.status === "FILTERED";
+  const [{ counts, tickets }, blocked] = await Promise.all([listTickets(list.status), filtered ? listBlockedSenders() : []]);
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -35,6 +38,27 @@ export default async function Page({ searchParams }: PageProps<"/admin/tickets">
           </Link>
         ))}
       </nav>
+      {filtered && (
+        <div className="mt-4 text-sm text-black/60">
+          <p>Propaganda, boletins e remetentes bloqueados. Não geram aviso e são apagados depois de {FILTERED_DAYS} dias. Se um cliente cair aqui, abra a mensagem e clique em <strong>Não é propaganda</strong>.</p>
+          {blocked.length > 0 && (
+            <details className="mt-3 rounded-2xl border border-black/10 bg-white px-5 py-3">
+              <summary className="cursor-pointer font-semibold text-ink">Remetentes bloqueados ({blocked.length})</summary>
+              <ul className="mt-2 divide-y divide-black/5">
+                {blocked.map((b) => (
+                  <li key={b.address} className="flex items-center justify-between gap-3 py-2">
+                    <span className="min-w-0 break-all">{b.address.startsWith("@") ? `Todos de ${b.address.slice(1)}` : b.address}</span>
+                    <form action={unblockSenderAction}>
+                      <input type="hidden" name="address" value={b.address} />
+                      <button className="font-semibold text-brand hover:underline">Desbloquear</button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
+      )}
       <ul className="mt-4 divide-y divide-black/5 overflow-hidden rounded-2xl border border-black/10 bg-white">
         {tickets.length === 0 && <li className="px-5 py-10 text-center text-sm text-black/50">{list.empty}</li>}
         {tickets.map((t) => (

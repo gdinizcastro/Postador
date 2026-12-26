@@ -22,6 +22,9 @@ export default async function Page({ searchParams }: PageProps<"/admin/tickets/e
       <p className="mt-2 text-sm text-black/60">
         Faz cada e-mail enviado para <strong>{env.EMAIL_FROM}</strong> virar um ticket. Uma cópia continua chegando na caixa de entrada que você escolher.
       </p>
+      <p className="mt-2 text-sm text-black/60">
+        A confirmação automática e o aviso para a administração só saem quando a pessoa é cliente ou já conversou com você. E-mail de desconhecido não gasta envios do Brevo: ele aparece em Tickets e na cópia.
+      </p>
       <p className={`mt-4 rounded-lg p-3 text-sm ${s.lastInboundAt ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900"}`}>
         {s.lastInboundAt ? `Funcionando. Último e-mail recebido em ${formatDateTime(s.lastInboundAt)}.` : "Nenhum e-mail recebido ainda. Siga os passos abaixo para ligar."}
       </p>

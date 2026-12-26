@@ -14,6 +14,7 @@ import { AI_QUEUE, JOB_ATTEMPTS, PUBLISH_QUEUE, redis, type AiJob, type PublishJ
 import { failStuckCreations, processAiCreation } from "../lib/ai-studio";
 import { startMediaServer } from "./media-server";
 import { processPost, reconcile } from "./process-post";
+import { cleanupFilteredTickets } from "../lib/tickets";
 import { sendApprovalReminders } from "../lib/approvals";
 
 const worker = new Worker<PublishJob>(
@@ -63,6 +64,7 @@ const expire = async () => {
   await run("testes grátis encerrados", () => expireTrials());
   await run("mídias antigas apagadas", () => cleanupMedia());
   await run("rascunhos antigos do Canva apagados", () => cleanupCanvaDesigns());
+  await run("tickets filtrados antigos apagados", () => cleanupFilteredTickets());
   await run("criações de IA travadas encerradas", () => failStuckCreations());
 };
 // Lembretes de aprovação ao cliente (24 h e 2 h antes): a cada 5 minutos.
