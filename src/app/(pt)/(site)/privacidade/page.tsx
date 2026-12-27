@@ -37,6 +37,7 @@ export default function Privacidade() {
         <li><strong>Pagamento:</strong> se você assinar um plano pago, o pagamento é feito no Mercado Pago. Recebemos apenas o status da assinatura e as datas de cobrança. <strong>Não recebemos nem guardamos dados de cartão.</strong></li>
         <li><strong>Suporte:</strong> quando você fala com a gente pelo site, pelo painel ou por e-mail, guardamos seu nome, e-mail, WhatsApp (se informar), a mensagem e nossas respostas, para atender o pedido.</li>
         <li><strong>Dados técnicos:</strong> endereço IP e navegador associados à sua sessão de login, para segurança.</li>
+        <li><strong>Estatísticas de uso:</strong> páginas visitadas, cliques, rolagem, tipo de aparelho e navegador, região aproximada e um identificador do navegador ou aparelho guardado em cookie, coletados pelo Google Analytics no site, no painel e nos aplicativos.</li>
       </ul>
       <p>Não lemos suas mensagens, não acessamos sua lista de seguidores e não coletamos dados de outras pessoas nas redes.</p>
 
@@ -45,6 +46,7 @@ export default function Privacidade() {
         <li>Criar e manter sua conta e publicar o conteúdo que você pedir: <em>execução de contrato</em> (art. 7º, V, LGPD).</li>
         <li>Cobrar a assinatura e cumprir obrigações fiscais: <em>execução de contrato</em> e <em>obrigação legal</em> (art. 7º, II e V).</li>
         <li>Segurança, prevenção de fraude e suporte: <em>legítimo interesse</em> (art. 7º, IX).</li>
+        <li>Entender como o {LEGAL.product} é usado e melhorar o serviço: <em>legítimo interesse</em> (art. 7º, IX).</li>
         <li>Enviar avisos sobre a sua conta (por exemplo, falha numa publicação ou cobrança).</li>
       </ul>
       <p>Não vendemos seus dados e não os usamos para publicidade nem para treinar modelos de inteligência artificial.</p>
@@ -121,6 +123,7 @@ export default function Privacidade() {
         <li><strong>Anthropic (Claude):</strong> quando você usa o assistente de legendas com IA, o texto que você escreve (descrição ou legenda) é enviado à API da Claude só para gerar a resposta. Não enviamos fotos, vídeos nem dados das suas contas nas redes.</li>
         <li><strong>fal.ai:</strong> quando você usa o estúdio de IA para criar imagens ou vídeos, a descrição que você escreve é enviada à API do fal.ai só para gerar a criação. Não enviamos dados das suas contas nas redes nem dados recebidos do YouTube.</li>
         <li><strong>Canva:</strong> quando você usa o botão Editar no Canva, a foto da publicação é enviada à sua própria conta do Canva para você editar, e a imagem pronta volta para o Postador. A conexão com o Canva é autorizada por você, fica guardada de forma criptografada e pode ser desfeita em Meus dados.</li>
+        <li><strong>Google (Analytics e Tag Manager):</strong> recebe as estatísticas de uso descritas na seção 2, para medir visitas e uso. Não enviamos a ele suas publicações nem os tokens das suas redes.</li>
         <li><strong>Provedores de hospedagem e armazenamento</strong> (servidores onde o sistema e os arquivos ficam), só para guardar os dados para nós.</li>
         <li>Autoridades, quando exigido por lei ou ordem judicial.</li>
       </ul>
@@ -153,7 +156,16 @@ export default function Privacidade() {
       </p>
 
       <h2>10. Cookies</h2>
-      <p>Usamos apenas cookies necessários para manter você logado e proteger o login nas redes sociais. Não usamos cookies de publicidade.</p>
+      <p>Usamos dois tipos de cookies:</p>
+      <ul>
+        <li><strong>Necessários:</strong> mantêm você logado e protegem o login nas redes sociais.</li>
+        <li><strong>Estatísticas:</strong> os do Google Analytics (como <code>_ga</code>), que mostram como o site, o painel e os aplicativos são usados.</li>
+      </ul>
+      <p>
+        Não usamos cookies de publicidade. Você pode apagar ou bloquear os cookies nas configurações do navegador ou instalar o{" "}
+        <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noreferrer">complemento do Google que desativa o Analytics</a>.
+        Sem os cookies necessários, o login não funciona.
+      </p>
 
       <h2>11. Crianças</h2>
       <p>O {LEGAL.product} não é destinado a menores de 18 anos.</p>
