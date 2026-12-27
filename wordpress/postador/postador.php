@@ -1,9 +1,9 @@
 <?php
 /**
- * Plugin Name:       Postador: publicar nas redes sociais
+ * Plugin Name:       Postador
  * Plugin URI:        https://postador.site/documentacao#wordpress
- * Description:       Envie os posts do seu site para Facebook, Instagram, Threads, TikTok, Pinterest e Bluesky pelo Postador.site, na hora ou com data marcada.
- * Version:           1.0.0
+ * Description:       Send your posts to Facebook, Instagram, Threads, TikTok, Pinterest and Bluesky through Postador.site, right away or on a schedule.
+ * Version:           1.1.0
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Postador.site
@@ -11,6 +11,7 @@
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       postador
+ * Domain Path:       /languages
  * Update URI:        https://postador.site/downloads/postador-wordpress.json
  */
 
@@ -18,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'POSTADOR_VERSION', '1.0.0' );
+define( 'POSTADOR_VERSION', '1.1.0' );
 define( 'POSTADOR_FILE', __FILE__ );
 define( 'POSTADOR_DIR', plugin_dir_path( __FILE__ ) );
 
@@ -30,6 +31,17 @@ if ( ! defined( 'POSTADOR_SITE' ) ) {
 require_once POSTADOR_DIR . 'includes/api.php';
 require_once POSTADOR_DIR . 'includes/content.php';
 require_once POSTADOR_DIR . 'includes/sender.php';
+
+// O texto do código é em inglês; a tradução para português vem junto e vale para todos os países de língua portuguesa.
+add_action(
+	'init',
+	static function () {
+		if ( 0 === strpos( determine_locale(), 'pt' ) ) {
+			load_textdomain( 'postador', POSTADOR_DIR . 'languages/postador-pt_BR.mo' );
+		}
+	},
+	0
+);
 
 if ( is_admin() ) {
 	require_once POSTADOR_DIR . 'includes/box.php';

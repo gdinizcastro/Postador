@@ -1,0 +1,439 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Postador\n"
+"Report-Msgid-Bugs-To: \n"
+"Language: pt_BR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: includes/api.php:58
+msgid "Connect Postador in Settings › Postador."
+msgstr "Conecte o Postador em Configurações › Postador."
+
+#. translators: %s: technical reason.
+#: includes/api.php:81
+#, php-format
+msgid "Could not reach Postador (%s)."
+msgstr "Não foi possível falar com o Postador (%s)."
+
+#. translators: %d: HTTP status code.
+#: includes/api.php:93
+#, php-format
+msgid "Postador returned an error (%d). Try again in a moment."
+msgstr "O Postador respondeu com um erro (%d). Tente de novo em instantes."
+
+#: includes/api.php:153
+msgid "See plans"
+msgstr "Ver planos"
+
+#: includes/box.php:21
+msgid "Postador: social networks"
+msgstr "Postador: redes sociais"
+
+#: includes/box.php:39
+msgid "That did not work. Reload the page and try again."
+msgstr "Não deu certo agora. Recarregue a página e tente de novo."
+
+#: includes/box.php:44
+msgid "Scheduled"
+msgstr "Agendado"
+
+#: includes/box.php:45
+msgid "Waiting"
+msgstr "Aguardando"
+
+#: includes/box.php:46
+msgid "Publishing"
+msgstr "Publicando"
+
+#: includes/box.php:47
+msgid "Published"
+msgstr "Publicado"
+
+#: includes/box.php:48
+msgid "Published to some networks"
+msgstr "Saiu em parte das redes"
+
+#: includes/box.php:49
+msgid "Failed"
+msgstr "Com erro"
+
+#: includes/box.php:50
+msgid "Needs confirmation"
+msgstr "Falta confirmar"
+
+#: includes/box.php:65
+msgid "Connect your Postador account to send this post to your networks."
+msgstr "Conecte sua conta do Postador para enviar este post às redes."
+
+#: includes/box.php:67 includes/settings.php:223
+msgid "Connect"
+msgstr "Conectar"
+
+#: includes/box.php:81
+msgid "Sending to Postador…"
+msgstr "Enviando ao Postador…"
+
+#: includes/box.php:83
+msgid "We will try again automatically."
+msgstr "Vamos tentar de novo sozinhos."
+
+#: includes/box.php:85
+msgid "Cancel sending"
+msgstr "Cancelar o envio"
+
+#. translators: %s: date and time.
+#: includes/box.php:93
+#, php-format
+msgid "for %s"
+msgstr "para %s"
+
+#: includes/box.php:97
+msgid "Waiting for client approval in Postador."
+msgstr "Esperando a aprovação do cliente no Postador."
+
+#: includes/box.php:105
+msgid "View post"
+msgstr "Ver post"
+
+#: includes/box.php:116
+msgid "TikTok requires you to review and confirm each post."
+msgstr "O TikTok pede que você veja e confirme cada post."
+
+#: includes/box.php:116
+msgid "Confirm now"
+msgstr "Confirmar agora"
+
+#: includes/box.php:120
+msgid "Try again"
+msgstr "Tentar de novo"
+
+#: includes/box.php:123
+msgid "Cancel schedule"
+msgstr "Cancelar agendamento"
+
+#: includes/box.php:125
+msgid "Prepare a new send"
+msgstr "Preparar novo envio"
+
+#: includes/box.php:127
+msgid "Open in Postador"
+msgstr "Abrir no Postador"
+
+#: includes/box.php:137
+msgid "The previous send was canceled."
+msgstr "O envio anterior foi cancelado."
+
+#: includes/box.php:140
+msgid "Not sent:"
+msgstr "Não foi enviado:"
+
+#: includes/box.php:143
+msgid "The selected company has no connected networks yet."
+msgstr "A empresa escolhida ainda não tem redes conectadas."
+
+#: includes/box.php:143
+msgid "Connect networks in Postador"
+msgstr "Conectar redes no Postador"
+
+#: includes/box.php:149
+msgid "Send to social networks when this post is published"
+msgstr "Enviar às redes quando este post for publicado"
+
+#: includes/box.php:154 includes/settings.php:277
+msgid "Accounts"
+msgstr "Contas"
+
+#: includes/box.php:158
+msgid "Caption"
+msgstr "Legenda"
+
+#: includes/box.php:160
+msgid "Leave empty to use the template from the settings. Codes: {title} {excerpt} {link} {hashtags} {site}"
+msgstr "Vazia, usa o modelo das configurações. Códigos: {titulo} {resumo} {link} {hashtags} {site}"
+
+#: includes/box.php:162 includes/settings.php:291
+msgid "When it goes to the networks"
+msgstr "Quando sai nas redes"
+
+#: includes/box.php:164
+msgid "Now"
+msgstr "Agora"
+
+#: includes/box.php:165
+msgid "On a date"
+msgstr "Em uma data"
+
+#: includes/box.php:166
+msgid "Date and time"
+msgstr "Data e hora"
+
+#: includes/box.php:169
+msgid "Networks need an image: set the featured image."
+msgstr "As redes pedem uma imagem: defina a imagem destacada."
+
+#: includes/box.php:172
+msgid "Send to networks"
+msgstr "Enviar às redes"
+
+#: includes/box.php:181
+msgid "(reconnect in Postador)"
+msgstr "(reconecte no Postador)"
+
+#: includes/content.php:140
+msgid "Could not prepare the image for this post. Use a JPG or PNG photo."
+msgstr "Não foi possível preparar a imagem deste post. Use uma foto em JPG ou PNG."
+
+#: includes/content.php:143
+msgid "The image file was not found on this site."
+msgstr "O arquivo da imagem não foi encontrado no site."
+
+#: includes/content.php:187
+msgid "Networks need an image. Set the featured image of the post or a default image in Settings › Postador."
+msgstr "As redes pedem uma imagem. Defina a imagem destacada do post ou uma imagem padrão em Configurações › Postador."
+
+#: includes/sender.php:134
+msgid "This post is already on your networks. Delete it on each network if you need to."
+msgstr "Este post já saiu nas redes. Apague em cada rede, se precisar."
+
+#: includes/sender.php:209
+msgid "Choose at least one account to receive the post."
+msgstr "Escolha pelo menos uma conta para receber o post."
+
+#: includes/sender.php:213
+msgid "The caption is empty."
+msgstr "A legenda ficou vazia."
+
+#: includes/settings.php:28 includes/settings.php:300
+msgid "Default image"
+msgstr "Imagem padrão"
+
+#: includes/settings.php:28
+msgid "Use this image"
+msgstr "Usar esta imagem"
+
+#: includes/settings.php:35
+msgid "Settings"
+msgstr "Configurações"
+
+#: includes/settings.php:41
+msgid "You are not allowed to change these settings."
+msgstr "Você não tem permissão para mudar estas configurações."
+
+#: includes/settings.php:71
+msgid "The key starts with pak_. Copy the whole key from your Postador dashboard."
+msgstr "A chave começa com pak_. Copie a chave inteira no painel do Postador."
+
+#: includes/settings.php:78
+msgid "This key is read-only and cannot publish. Create another one without the read-only option (\"Só leitura\")."
+msgstr "Esta chave é só de leitura e não publica. Crie outra sem marcar \"Só leitura\"."
+
+#: includes/settings.php:85
+msgid "Create a company in Postador and connect your networks before you continue."
+msgstr "Crie uma empresa no Postador e conecte as redes antes de continuar."
+
+#: includes/settings.php:96
+msgid "Connected! Check the company and the accounts below."
+msgstr "Conectado! Confira abaixo a empresa e as contas."
+
+#: includes/settings.php:103
+msgid "Company changed."
+msgstr "Empresa trocada."
+
+#: includes/settings.php:124
+msgid "Settings saved."
+msgstr "Configurações salvas."
+
+#: includes/settings.php:133
+msgid "Disconnected. Posts that were already scheduled stay in Postador."
+msgstr "Desconectado. O que já estava agendado continua no Postador."
+
+#: includes/settings.php:142
+msgid "As soon as the post is published"
+msgstr "Assim que o post for publicado"
+
+#. translators: %d: minutes.
+#: includes/settings.php:146
+#, php-format
+msgid "%d minutes after the post"
+msgstr "%d minutos depois do post"
+
+#: includes/settings.php:149
+msgid "1 day after the post"
+msgstr "1 dia depois do post"
+
+#. translators: %d: hours.
+#: includes/settings.php:152
+#, php-format
+msgid "%d hour after the post"
+msgid_plural "%d hours after the post"
+msgstr[0] "%d hora depois do post"
+msgstr[1] "%d horas depois do post"
+
+#: includes/settings.php:207
+msgid "Connect your account"
+msgstr "Conectar sua conta"
+
+#: includes/settings.php:208
+msgid "Publish on your site and Postador takes the post to your social networks. It also works with a free account, within its limits."
+msgstr "Publique no seu site e o Postador leva o post para as suas redes sociais. Funciona também com a conta grátis, dentro dos limites dela."
+
+#: includes/settings.php:209
+msgid "No account yet?"
+msgstr "Ainda não tem conta?"
+
+#: includes/settings.php:209
+msgid "Create a Postador account"
+msgstr "Criar conta no Postador"
+
+#. translators: %s: address of the API screen.
+#: includes/settings.php:213
+#, php-format
+msgid "Open the <a href=\"%s\" target=\"_blank\" rel=\"noopener\">Postador API</a> screen and create a key."
+msgstr "Abra a tela <a href=\"%s\" target=\"_blank\" rel=\"noopener\">API do Postador</a> e crie uma chave."
+
+#: includes/settings.php:216
+msgid "Copy the key and paste it here."
+msgstr "Copie a chave e cole aqui."
+
+#: includes/settings.php:218
+msgid "The key is set in the wp-config.php file. Change it there."
+msgstr "A chave está definida no arquivo wp-config.php. Troque por lá."
+
+#: includes/settings.php:222
+msgid "API key"
+msgstr "Chave da API"
+
+#: includes/settings.php:231
+msgid "Disconnect from Postador"
+msgstr "Desconectar do Postador"
+
+#: includes/settings.php:236
+msgid "Account"
+msgstr "Conta"
+
+#. translators: 1: plan name, 2: posts used, 3: monthly limit.
+#: includes/settings.php:240
+#, php-format
+msgid "Connected to the %1$s plan. This month, %2$s of %3$s posts sent through the API."
+msgstr "Conectado ao plano %1$s. Neste mês, %2$s de %3$s posts enviados pela API."
+
+#. translators: 1: posts scheduled now, 2: limit.
+#: includes/settings.php:249
+#, php-format
+msgid "Scheduled now: %1$s of %2$s."
+msgstr "Agendados agora: %1$s de %2$s."
+
+#: includes/settings.php:254
+msgid "You have reached the monthly limit."
+msgstr "Você chegou ao limite do mês."
+
+#: includes/settings.php:254
+msgid "New posts will only go to your networks next month or on a larger plan."
+msgstr "Os próximos posts do site só vão para as redes no mês que vem ou em um plano maior."
+
+#. translators: %s: number of posts.
+#: includes/settings.php:257
+#, php-format
+msgid "%s post left this month."
+msgid_plural "%s posts left this month."
+msgstr[0] "Resta %s post neste mês."
+msgstr[1] "Restam %s posts neste mês."
+
+#: includes/settings.php:260
+msgid "Company"
+msgstr "Empresa"
+
+#: includes/settings.php:262
+msgid "Choose…"
+msgstr "Escolha…"
+
+#: includes/settings.php:267
+msgid "Change"
+msgstr "Trocar"
+
+#: includes/settings.php:275
+msgid "How to send"
+msgstr "Como enviar"
+
+#: includes/settings.php:281
+msgid "TikTok requires you to confirm each post in Postador before it goes out."
+msgstr "O TikTok exige que você confirme cada post no Postador antes de ele sair."
+
+#: includes/settings.php:284
+msgid "Connect networks to this company in Postador"
+msgstr "Conecte as redes desta empresa no Postador"
+
+#: includes/settings.php:286
+msgid "YouTube and X do not receive posts through this plugin."
+msgstr "YouTube e X não recebem posts pelo plugin."
+
+#: includes/settings.php:288
+msgid "Automatic sending"
+msgstr "Envio automático"
+
+#: includes/settings.php:288
+msgid "Send every new post to the networks"
+msgstr "Enviar todo post novo às redes"
+
+#: includes/settings.php:289
+msgid "When off, you choose in each post whether it goes to the networks."
+msgstr "Desligado, você marca em cada post se ele vai para as redes."
+
+#: includes/settings.php:297
+msgid "Caption template"
+msgstr "Modelo da legenda"
+
+#: includes/settings.php:298
+msgid "Codes: {title}, {excerpt}, {link}, {hashtags} (the post tags) and {site}. Where the text does not fit, the plugin shortens it and keeps the link."
+msgstr "Códigos: {titulo}, {resumo}, {link}, {hashtags} (as tags do post) e {site}. Onde o texto não couber, o plugin encurta e mantém o link."
+
+#: includes/settings.php:303
+msgid "Choose image"
+msgstr "Escolher imagem"
+
+#: includes/settings.php:303
+msgid "Remove"
+msgstr "Tirar"
+
+#: includes/settings.php:304
+msgid "Used when the post has no image."
+msgstr "Usada quando o post não tem nenhuma imagem."
+
+#: includes/settings.php:306
+msgid "Where to use"
+msgstr "Onde usar"
+
+#: includes/settings.php:311
+msgid "Save"
+msgstr "Salvar"
+
+#: includes/settings.php:329 includes/settings.php:330
+msgid "Sending"
+msgstr "Enviando"
+
+#: includes/settings.php:331
+msgid "Not sent"
+msgstr "Não foi enviado"
+
+#: includes/settings.php:332
+msgid "Canceled"
+msgstr "Cancelado"
+
+#: includes/settings.php:334
+msgid "Latest sends"
+msgstr "Últimos envios"
+
+#: includes/settings.php:334
+msgid "Post"
+msgstr "Post"
+
+#: includes/settings.php:334
+msgid "Status"
+msgstr "Situação"
+
+#: includes/settings.php:347
+msgid "(no title)"
+msgstr "(sem título)"

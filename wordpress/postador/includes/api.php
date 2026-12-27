@@ -8,7 +8,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 function postador_default_template() {
-	return "{titulo}\n\n{resumo}\n\n{link}\n\n{hashtags}";
+	return 0 === strpos( determine_locale(), 'pt' )
+		? "{titulo}\n\n{resumo}\n\n{link}\n\n{hashtags}"
+		: "{title}\n\n{excerpt}\n\n{link}\n\n{hashtags}";
 }
 
 function postador_settings() {
@@ -53,7 +55,7 @@ function postador_ready() {
 function postador_api( $method, $path, $args = array() ) {
 	$key = isset( $args['key'] ) ? $args['key'] : postador_api_key();
 	if ( '' === $key ) {
-		return new WP_Error( 'no_key', __( 'Conecte o Postador em Configurações › Postador.', 'postador' ), array( 'status' => 0, 'retry' => false, 'wait' => 0 ) );
+		return new WP_Error( 'no_key', __( 'Connect Postador in Settings › Postador.', 'postador' ), array( 'status' => 0, 'retry' => false, 'wait' => 0 ) );
 	}
 	$response = wp_remote_request(
 		POSTADOR_SITE . '/api/v1' . $path,
@@ -75,8 +77,8 @@ function postador_api( $method, $path, $args = array() ) {
 	if ( is_wp_error( $response ) ) {
 		return new WP_Error(
 			'network',
-			/* translators: %s: motivo técnico. */
-			sprintf( __( 'Não foi possível falar com o Postador (%s).', 'postador' ), $response->get_error_message() ),
+			/* translators: %s: technical reason. */
+			sprintf( __( 'Could not reach Postador (%s).', 'postador' ), $response->get_error_message() ),
 			array( 'status' => 0, 'retry' => true, 'wait' => 0 )
 		);
 	}
@@ -87,8 +89,8 @@ function postador_api( $method, $path, $args = array() ) {
 	}
 	$code    = isset( $data['error']['code'] ) ? (string) $data['error']['code'] : 'http_' . $status;
 	$message = isset( $data['error']['message'] ) ? (string) $data['error']['message']
-		/* translators: %d: código HTTP. */
-		: sprintf( __( 'O Postador respondeu com um erro (%d). Tente de novo em instantes.', 'postador' ), $status );
+		/* translators: %d: HTTP status code. */
+		: sprintf( __( 'Postador returned an error (%d). Try again in a moment.', 'postador' ), $status );
 	return new WP_Error(
 		$code,
 		$message,
@@ -148,5 +150,5 @@ function postador_is_plan_limit( $code ) {
 }
 
 function postador_plans_link() {
-	return '<a href="' . esc_url( POSTADOR_SITE . '/app/plano' ) . '" target="_blank" rel="noopener">' . esc_html__( 'Ver planos', 'postador' ) . '</a>';
+	return '<a href="' . esc_url( POSTADOR_SITE . '/app/plano' ) . '" target="_blank" rel="noopener">' . esc_html__( 'See plans', 'postador' ) . '</a>';
 }
