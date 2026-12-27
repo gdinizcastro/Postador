@@ -1,9 +1,9 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "url": "https://postador.site/documentacao#wordpress",
   "package": "https://postador.site/downloads/postador-wordpress.zip",
   "requires": "6.2",
   "requires_php": "7.4",
   "tested": "7.2",
-  "changelog": "<h4>1.0.0</h4><ul><li>Primeira versão.</li></ul>"
+  "changelog": "<h4>1.1.0</h4><ul><li>Tela em português e em inglês.</li></ul><h4>1.0.0</h4><ul><li>Primeira versão.</li></ul>"
 }

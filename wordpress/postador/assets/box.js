@@ -55,6 +55,9 @@
 	if ( editor && editor.isSavingMetaBoxes ) {
 		let saving = false;
 		window.wp.data.subscribe( function () {
+			// Imagem destacada escolhida e ainda não salva: o aviso de falta de imagem não vale mais.
+			const post = window.wp.data.select( 'core/editor' );
+			$( box ).find( '.postador-no-image' ).prop( 'hidden', !! post.getEditedPostAttribute( 'featured_media' ) );
 			const now = editor.isSavingMetaBoxes();
 			if ( saving && ! now ) {
 				polls = 0;

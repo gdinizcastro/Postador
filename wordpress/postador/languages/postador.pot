@@ -1,0 +1,448 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the Postador package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Postador\n"
+"Report-Msgid-Bugs-To: \n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+
+#: includes/api.php:58
+msgid "Connect Postador in Settings › Postador."
+msgstr ""
+
+#. translators: %s: technical reason.
+#: includes/api.php:81
+#, php-format
+msgid "Could not reach Postador (%s)."
+msgstr ""
+
+#. translators: %d: HTTP status code.
+#: includes/api.php:93
+#, php-format
+msgid "Postador returned an error (%d). Try again in a moment."
+msgstr ""
+
+#: includes/api.php:153
+msgid "See plans"
+msgstr ""
+
+#: includes/box.php:21
+msgid "Postador: social networks"
+msgstr ""
+
+#: includes/box.php:39
+msgid "That did not work. Reload the page and try again."
+msgstr ""
+
+#: includes/box.php:44
+msgid "Scheduled"
+msgstr ""
+
+#: includes/box.php:45
+msgid "Waiting"
+msgstr ""
+
+#: includes/box.php:46
+msgid "Publishing"
+msgstr ""
+
+#: includes/box.php:47
+msgid "Published"
+msgstr ""
+
+#: includes/box.php:48
+msgid "Published to some networks"
+msgstr ""
+
+#: includes/box.php:49
+msgid "Failed"
+msgstr ""
+
+#: includes/box.php:50
+msgid "Needs confirmation"
+msgstr ""
+
+#: includes/box.php:65
+msgid "Connect your Postador account to send this post to your networks."
+msgstr ""
+
+#: includes/box.php:67 includes/settings.php:223
+msgid "Connect"
+msgstr ""
+
+#: includes/box.php:81
+msgid "Sending to Postador…"
+msgstr ""
+
+#: includes/box.php:83
+msgid "We will try again automatically."
+msgstr ""
+
+#: includes/box.php:85
+msgid "Cancel sending"
+msgstr ""
+
+#. translators: %s: date and time.
+#: includes/box.php:93
+#, php-format
+msgid "for %s"
+msgstr ""
+
+#: includes/box.php:97
+msgid "Waiting for client approval in Postador."
+msgstr ""
+
+#: includes/box.php:105
+msgid "View post"
+msgstr ""
+
+#: includes/box.php:116
+msgid "TikTok requires you to review and confirm each post."
+msgstr ""
+
+#: includes/box.php:116
+msgid "Confirm now"
+msgstr ""
+
+#: includes/box.php:120
+msgid "Try again"
+msgstr ""
+
+#: includes/box.php:123
+msgid "Cancel schedule"
+msgstr ""
+
+#: includes/box.php:125
+msgid "Prepare a new send"
+msgstr ""
+
+#: includes/box.php:127
+msgid "Open in Postador"
+msgstr ""
+
+#: includes/box.php:137
+msgid "The previous send was canceled."
+msgstr ""
+
+#: includes/box.php:140
+msgid "Not sent:"
+msgstr ""
+
+#: includes/box.php:143
+msgid "The selected company has no connected networks yet."
+msgstr ""
+
+#: includes/box.php:143
+msgid "Connect networks in Postador"
+msgstr ""
+
+#: includes/box.php:149
+msgid "Send to social networks when this post is published"
+msgstr ""
+
+#: includes/box.php:154 includes/settings.php:277
+msgid "Accounts"
+msgstr ""
+
+#: includes/box.php:158
+msgid "Caption"
+msgstr ""
+
+#: includes/box.php:160
+msgid "Leave empty to use the template from the settings. Codes: {title} {excerpt} {link} {hashtags} {site}"
+msgstr ""
+
+#: includes/box.php:162 includes/settings.php:291
+msgid "When it goes to the networks"
+msgstr ""
+
+#: includes/box.php:164
+msgid "Now"
+msgstr ""
+
+#: includes/box.php:165
+msgid "On a date"
+msgstr ""
+
+#: includes/box.php:166
+msgid "Date and time"
+msgstr ""
+
+#: includes/box.php:169
+msgid "Networks need an image: set the featured image."
+msgstr ""
+
+#: includes/box.php:172
+msgid "Send to networks"
+msgstr ""
+
+#: includes/box.php:181
+msgid "(reconnect in Postador)"
+msgstr ""
+
+#: includes/content.php:140
+msgid "Could not prepare the image for this post. Use a JPG or PNG photo."
+msgstr ""
+
+#: includes/content.php:143
+msgid "The image file was not found on this site."
+msgstr ""
+
+#: includes/content.php:187
+msgid "Networks need an image. Set the featured image of the post or a default image in Settings › Postador."
+msgstr ""
+
+#: includes/sender.php:134
+msgid "This post is already on your networks. Delete it on each network if you need to."
+msgstr ""
+
+#: includes/sender.php:209
+msgid "Choose at least one account to receive the post."
+msgstr ""
+
+#: includes/sender.php:213
+msgid "The caption is empty."
+msgstr ""
+
+#: includes/settings.php:28 includes/settings.php:300
+msgid "Default image"
+msgstr ""
+
+#: includes/settings.php:28
+msgid "Use this image"
+msgstr ""
+
+#: includes/settings.php:35
+msgid "Settings"
+msgstr ""
+
+#: includes/settings.php:41
+msgid "You are not allowed to change these settings."
+msgstr ""
+
+#: includes/settings.php:71
+msgid "The key starts with pak_. Copy the whole key from your Postador dashboard."
+msgstr ""
+
+#: includes/settings.php:78
+msgid "This key is read-only and cannot publish. Create another one without the read-only option (\"Só leitura\")."
+msgstr ""
+
+#: includes/settings.php:85
+msgid "Create a company in Postador and connect your networks before you continue."
+msgstr ""
+
+#: includes/settings.php:96
+msgid "Connected! Check the company and the accounts below."
+msgstr ""
+
+#: includes/settings.php:103
+msgid "Company changed."
+msgstr ""
+
+#: includes/settings.php:124
+msgid "Settings saved."
+msgstr ""
+
+#: includes/settings.php:133
+msgid "Disconnected. Posts that were already scheduled stay in Postador."
+msgstr ""
+
+#: includes/settings.php:142
+msgid "As soon as the post is published"
+msgstr ""
+
+#. translators: %d: minutes.
+#: includes/settings.php:146
+#, php-format
+msgid "%d minutes after the post"
+msgstr ""
+
+#: includes/settings.php:149
+msgid "1 day after the post"
+msgstr ""
+
+#. translators: %d: hours.
+#: includes/settings.php:152
+#, php-format
+msgid "%d hour after the post"
+msgid_plural "%d hours after the post"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/settings.php:207
+msgid "Connect your account"
+msgstr ""
+
+#: includes/settings.php:208
+msgid "Publish on your site and Postador takes the post to your social networks. It also works with a free account, within its limits."
+msgstr ""
+
+#: includes/settings.php:209
+msgid "No account yet?"
+msgstr ""
+
+#: includes/settings.php:209
+msgid "Create a Postador account"
+msgstr ""
+
+#. translators: %s: address of the API screen.
+#: includes/settings.php:213
+#, php-format
+msgid "Open the <a href=\"%s\" target=\"_blank\" rel=\"noopener\">Postador API</a> screen and create a key."
+msgstr ""
+
+#: includes/settings.php:216
+msgid "Copy the key and paste it here."
+msgstr ""
+
+#: includes/settings.php:218
+msgid "The key is set in the wp-config.php file. Change it there."
+msgstr ""
+
+#: includes/settings.php:222
+msgid "API key"
+msgstr ""
+
+#: includes/settings.php:231
+msgid "Disconnect from Postador"
+msgstr ""
+
+#: includes/settings.php:236
+msgid "Account"
+msgstr ""
+
+#. translators: 1: plan name, 2: posts used, 3: monthly limit.
+#: includes/settings.php:240
+#, php-format
+msgid "Connected to the %1$s plan. This month, %2$s of %3$s posts sent through the API."
+msgstr ""
+
+#. translators: 1: posts scheduled now, 2: limit.
+#: includes/settings.php:249
+#, php-format
+msgid "Scheduled now: %1$s of %2$s."
+msgstr ""
+
+#: includes/settings.php:254
+msgid "You have reached the monthly limit."
+msgstr ""
+
+#: includes/settings.php:254
+msgid "New posts will only go to your networks next month or on a larger plan."
+msgstr ""
+
+#. translators: %s: number of posts.
+#: includes/settings.php:257
+#, php-format
+msgid "%s post left this month."
+msgid_plural "%s posts left this month."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/settings.php:260
+msgid "Company"
+msgstr ""
+
+#: includes/settings.php:262
+msgid "Choose…"
+msgstr ""
+
+#: includes/settings.php:267
+msgid "Change"
+msgstr ""
+
+#: includes/settings.php:275
+msgid "How to send"
+msgstr ""
+
+#: includes/settings.php:281
+msgid "TikTok requires you to confirm each post in Postador before it goes out."
+msgstr ""
+
+#: includes/settings.php:284
+msgid "Connect networks to this company in Postador"
+msgstr ""
+
+#: includes/settings.php:286
+msgid "YouTube and X do not receive posts through this plugin."
+msgstr ""
+
+#: includes/settings.php:288
+msgid "Automatic sending"
+msgstr ""
+
+#: includes/settings.php:288
+msgid "Send every new post to the networks"
+msgstr ""
+
+#: includes/settings.php:289
+msgid "When off, you choose in each post whether it goes to the networks."
+msgstr ""
+
+#: includes/settings.php:297
+msgid "Caption template"
+msgstr ""
+
+#: includes/settings.php:298
+msgid "Codes: {title}, {excerpt}, {link}, {hashtags} (the post tags) and {site}. Where the text does not fit, the plugin shortens it and keeps the link."
+msgstr ""
+
+#: includes/settings.php:303
+msgid "Choose image"
+msgstr ""
+
+#: includes/settings.php:303
+msgid "Remove"
+msgstr ""
+
+#: includes/settings.php:304
+msgid "Used when the post has no image."
+msgstr ""
+
+#: includes/settings.php:306
+msgid "Where to use"
+msgstr ""
+
+#: includes/settings.php:311
+msgid "Save"
+msgstr ""
+
+#: includes/settings.php:329 includes/settings.php:330
+msgid "Sending"
+msgstr ""
+
+#: includes/settings.php:331
+msgid "Not sent"
+msgstr ""
+
+#: includes/settings.php:332
+msgid "Canceled"
+msgstr ""
+
+#: includes/settings.php:334
+msgid "Latest sends"
+msgstr ""
+
+#: includes/settings.php:334
+msgid "Post"
+msgstr ""
+
+#: includes/settings.php:334
+msgid "Status"
+msgstr ""
+
+#: includes/settings.php:347
+msgid "(no title)"
+msgstr ""
