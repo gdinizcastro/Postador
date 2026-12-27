@@ -2,7 +2,6 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import QRCode from "qrcode";
 import { withQuery } from "@/lib/action-result";
 import { AdminError, adjustXCredits, adminCancelXRecharge, cancelSubscription, createUser, deleteUser, isAdminEmail, logAdmin, setAutomationSuspended, setUserActive, setWorkspacePlan } from "@/lib/admin";
 import { requireAdmin, setStepUpCookie } from "@/lib/admin-session";
@@ -30,7 +29,7 @@ async function run(path: string, ok: string, fn: () => Promise<unknown>) {
 
 export async function verifyAdminCode(form: FormData) {
   const s = await requireAdmin({ step: false });
-  if (!s.user.twoFactorEnabled) redirect("/admin/seguranca");
+  if (!s.user.twoFactorEnabled) redirect("/admin");
   try {
     await auth.api.verifyTOTP({ body: { code: str(form, "code").replace(/\s/g, "") }, headers: await headers() });
   } catch {
@@ -39,34 +38,6 @@ export async function verifyAdminCode(form: FormData) {
   await setStepUpCookie(s.user.id);
   await logAdmin(s.user.id, "entrar no painel");
   redirect("/admin");
-}
-
-export type SetupResult = { ok: true; qr: string; secret: string; backupCodes: string[] } | { ok: false; error: string };
-
-export async function startTwoFactor(_prev: SetupResult | null, form: FormData): Promise<SetupResult> {
-  const s = await requireAdmin({ step: false });
-  if (s.user.twoFactorEnabled) return { ok: false, error: "A verificação em duas etapas já está ativa." };
-  try {
-    const r = await auth.api.enableTwoFactor({ body: { password: String(form.get("password") ?? ""), method: "totp" }, headers: await headers() });
-    if (r.method !== "totp") throw new Error("método inesperado");
-    const secret = new URL(r.totpURI).searchParams.get("secret") ?? "";
-    return { ok: true, qr: await QRCode.toDataURL(r.totpURI, { margin: 1, width: 220 }), secret, backupCodes: r.backupCodes };
-  } catch {
-    return { ok: false, error: "Senha incorreta. Se você entra só com Google, crie uma senha em Esqueci minha senha." };
-  }
-}
-
-export async function finishTwoFactor(form: FormData) {
-  const s = await requireAdmin({ step: false });
-  try {
-    // O primeiro código certo ativa a verificação em duas etapas (o Better Auth troca a sessão).
-    await auth.api.verifyTOTP({ body: { code: str(form, "code").replace(/\s/g, "") }, headers: await headers() });
-  } catch {
-    back("/admin/seguranca", { erro: "Código inválido. Escaneie o QR Code de novo e digite o código atual." });
-  }
-  await setStepUpCookie(s.user.id);
-  await logAdmin(s.user.id, "ativar verificação em duas etapas");
-  redirect(withQuery("/admin", { ok: "Verificação em duas etapas ativada." }));
 }
 
 // ---------- Usuários ----------

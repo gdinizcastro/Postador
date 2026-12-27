@@ -7,7 +7,7 @@ export const metadata = { title: "Confirmar acesso" };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
   const { user } = await requireAdmin({ step: false });
-  if (!user.twoFactorEnabled) redirect("/admin/seguranca");
+  if (!user.twoFactorEnabled) redirect("/admin");
   const { erro } = await searchParams;
   return (
     <div className="mx-auto max-w-sm pt-10">

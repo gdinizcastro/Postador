@@ -40,6 +40,10 @@ export function stepUpValid(value: string | undefined, userId: string, now = Dat
   return want.length === got.length && crypto.timingSafeEqual(want, got);
 }
 
+// A verificação em duas etapas é opcional: o painel só pede o código a quem a ativou na conta.
+export const needsStepUp = (user: { id: string; twoFactorEnabled?: boolean | null }, cookie: string | undefined, now = Date.now()) =>
+  !!user.twoFactorEnabled && !stepUpValid(cookie, user.id, now);
+
 export async function logAdmin(adminId: string, action: string, targetId?: string | null, detail?: string | null) {
   await db.adminLog.create({ data: { adminId, action, targetId: targetId ?? null, detail: detail ?? null } });
 }

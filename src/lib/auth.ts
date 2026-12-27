@@ -85,7 +85,7 @@ export const auth = betterAuth({
     },
   },
   plugins: [
-    // Verificação em duas etapas por app autenticador (obrigatória para o painel de administração).
+    // Verificação em duas etapas por app autenticador (opcional; cada pessoa liga em Meus dados).
     twoFactor({ issuer: "Postador" }),
     // Bloqueio de acesso (usuário desativado não entra) e criação de usuários pelo painel de administração.
     admin({ bannedUserMessage: "Sua conta está suspensa. Fale com contato@postador.site." }),

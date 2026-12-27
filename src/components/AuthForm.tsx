@@ -31,6 +31,7 @@ export function AuthForm({ mode, next = "/app", defaultEmail, google = false }: 
   const [loading, setLoading] = useState(false);
   // Conta com verificação em duas etapas: depois da senha, pede o código do app autenticador.
   const [needsCode, setNeedsCode] = useState(false);
+  const [backup, setBackup] = useState(false);
   const [remember, setRemember] = useState(true);
   const [oq, setOq] = useState("");
   // eslint-disable-next-line react-hooks/set-state-in-effect -- lê a URL só no navegador (evita diferença na hidratação)
@@ -41,11 +42,11 @@ export function AuthForm({ mode, next = "/app", defaultEmail, google = false }: 
     setError(null);
     setLoading(true);
     const code = String(new FormData(e.currentTarget).get("code")).replace(/\s/g, "");
-    const res = code.length > 6
+    const res = backup || code.length > 6
       ? await authClient.twoFactor.verifyBackupCode({ code })
       : await authClient.twoFactor.verifyTotp({ code });
     setLoading(false);
-    if (res.error) return setError("Código inválido. Confira o app autenticador e tente de novo.");
+    if (res.error) return setError(backup ? "Código de reserva inválido ou já usado." : "Código inválido. Confira o app autenticador e tente de novo.");
     if (followOAuth(res.data)) return;
     router.push(next);
     router.refresh();
@@ -64,15 +65,19 @@ export function AuthForm({ mode, next = "/app", defaultEmail, google = false }: 
 
   if (needsCode)
     return (
-      <form onSubmit={onCode} className="flex flex-col gap-4">
+      // key: sem ela o React reaproveita o campo de e-mail do login, com o e-mail já digitado, como campo do código.
+      <form key={backup ? "reserva" : "codigo"} onSubmit={onCode} className="flex flex-col gap-4">
         <h1 className="text-2xl font-semibold">Verificação em duas etapas</h1>
-        <p className="text-sm text-black/60">Digite o código de 6 números do seu app autenticador (ou um código de reserva).</p>
+        <p className="text-sm text-black/60">{backup ? "Digite um dos códigos de reserva que você guardou ao ativar. Cada um vale uma vez." : "Digite o código de 6 números do seu app autenticador."}</p>
         <label className="text-sm">Código
-          <input name="code" inputMode="numeric" autoComplete="one-time-code" autoFocus required className={`${input} min-w-0 text-center font-mono text-xl tracking-[0.3em]`} />
+          <input name="code" inputMode={backup ? "text" : "numeric"} autoComplete={backup ? "off" : "one-time-code"} autoCapitalize="none" spellCheck={false} autoFocus required className={`${input} min-w-0 text-center font-mono text-xl tracking-[0.3em]`} />
         </label>
         {error && <p className="text-sm text-red-600">{error}</p>}
         <button disabled={loading} className="rounded-xl bg-brand py-2.5 font-semibold text-white hover:bg-brand-dark disabled:opacity-60">
           {loading ? "Aguarde…" : "Confirmar"}
+        </button>
+        <button type="button" onClick={() => { setBackup(!backup); setError(null); }} className="text-sm text-brand">
+          {backup ? "Usar o app autenticador" : "Usar um código de reserva"}
         </button>
       </form>
     );
