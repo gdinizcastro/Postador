@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { createKeyAction, type CreateKeyState } from "@/app/app/api/actions";
+import { createKeyAction, type CreateKeyState } from "@/app/(pt)/app/api/actions";
 
 const field = "mt-1 block w-full rounded-lg border border-black/15 bg-white px-3 py-2 text-sm text-ink outline-none focus:border-brand";
 

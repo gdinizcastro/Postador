@@ -1,4 +1,4 @@
-import { adjustXCreditsAction, cancelXRechargeAdminAction } from "@/app/admin/actions";
+import { adjustXCreditsAction, cancelXRechargeAdminAction } from "@/app/(pt)/admin/actions";
 import { formatDateTime } from "@/lib/format";
 import { formatBRL } from "@/lib/plans";
 import { X_PACK } from "@/lib/x-credits-pack";

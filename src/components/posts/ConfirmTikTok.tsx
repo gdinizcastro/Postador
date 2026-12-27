@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { confirmTikTokAction, type ConfirmState } from "@/app/app/confirmar/actions";
+import { confirmTikTokAction, type ConfirmState } from "@/app/(pt)/app/confirmar/actions";
 import { tiktokMaxChars } from "@/lib/social/tiktok-shared";
 import { PostPreview } from "./PostPreview";
 import { EMPTY_TIKTOK, TikTokDeclaration, TikTokSettings, tiktokBlockReason, useTikTokInfos, type TikTokChoice } from "./TikTokSettings";

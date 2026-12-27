@@ -11,16 +11,16 @@ import type { Platform } from "@/generated/prisma/enums";
 // Página em inglês para medir interesse fora do Brasil (lista de espera).
 // Texto escrito para o público de fora, não uma tradução da home: junto com o hreflang,
 // o Google entende /en como a versão em inglês de /, e não como conteúdo duplicado.
-const TITLE = "Postador · Schedule posts to every social network at once";
+const TITLE = "Social media scheduler for every network at once | Postador.site";
 const DESCRIPTION =
-  "Upload once, write your caption and pick a time. Postador publishes to Instagram, Facebook, TikTok, YouTube, Pinterest, Threads and Bluesky for you. Join the waitlist for early access.";
+  "Upload once, write your caption and pick a time. Postador.site publishes to Instagram, Facebook, TikTok, YouTube, Pinterest, Threads and Bluesky for you. Join the waitlist for early access.";
 
 export const metadata = pageMetadata({ description: DESCRIPTION, path: "/en", fullTitle: TITLE, languages: HOME_LANGUAGES, locale: "en_US" });
 
 const ORDER: Platform[] = ["INSTAGRAM", "FACEBOOK", "TIKTOK", "YOUTUBE", "PINTEREST", "THREADS", "BLUESKY", "X"];
 
 const HERO: HeroText = {
-  aria: "Animation: one post sent from Postador is published to {n} social networks",
+  aria: "Animation: one post sent from Postador.site is published to {n} social networks",
   badge: "VIDEO 0:15",
   caption: "Our holiday sale starts today!",
   tags: "#holidaysale #shoplocal",
@@ -30,7 +30,7 @@ const HERO: HeroText = {
 };
 
 const FEATURES = [
-  { t: "One upload, every network", d: "Send your photo or video once. Postador delivers it to each network in the right format, no more posting the same thing seven times.", Icon: IconClock, color: "#0A6CF0", bg: "#EEF5FF" },
+  { t: "One upload, every network", d: "Send your photo or video once. Postador.site delivers it to each network in the right format, no more posting the same thing seven times.", Icon: IconClock, color: "#0A6CF0", bg: "#EEF5FF" },
   { t: "Plan weeks ahead", d: "Fill your calendar for the week or the month. Posts go out on time, even on weekends and holidays.", Icon: IconCalendar, color: "#E8590C", bg: "#FFF3EB" },
   { t: "All your brands in one place", d: "Keep each business or client in its own space, with its own accounts, and switch between them in one click.", Icon: IconBuilding, color: "#14915A", bg: "#ECF9F2" },
   { t: "AI that writes with you", d: "Get caption and hashtag ideas, create images and short videos, and turn competitor research into post ideas.", Icon: IconSparkle, color: "#7A5AF8", bg: "#F4F1FF" },
@@ -42,11 +42,11 @@ const FEATURES = [
 const STEPS = [
   { t: "Connect your accounts", d: "Log in to each network once, through its official screen." },
   { t: "Upload and write", d: "Add your photo or video, write the caption (or ask the AI), and choose the networks." },
-  { t: "Pick a time and relax", d: "Postador publishes for you and shows what's scheduled, published, or needs attention." },
+  { t: "Pick a time and relax", d: "Postador.site publishes for you and shows what's scheduled, published, or needs attention." },
 ];
 
 const FAQ = [
-  { q: "When will Postador be available in English?", a: "Postador already runs every day for businesses in Brazil. We're preparing the English version now, and people on the waitlist will be the first to get access." },
+  { q: "When will Postador.site be available in English?", a: "Postador.site already runs every day for businesses in Brazil. We're preparing the English version now, and people on the waitlist will be the first to get access." },
   { q: "How much will it cost?", a: "Plans will be monthly or yearly, billed in US dollars, with a free trial and no credit card needed to start. Waitlist members will get the prices before anyone else." },
   { q: "Which networks are supported?", a: "Instagram, Facebook Pages, TikTok, YouTube, Pinterest, Threads and Bluesky, with photos and videos." },
   { q: "Can AI assistants or MCP access my YouTube channel?", a: YOUTUBE_AI_NOTE_EN },
@@ -70,7 +70,7 @@ export default function EnglishHome() {
               Post everywhere <span className="text-brand-light">in one click.</span>
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/75 md:text-xl">
-              Upload your photo or video once, write the caption and pick a time. Postador publishes it to {platforms.length} social networks while you get on with your day.
+              Upload your photo or video once, write the caption and pick a time. Postador.site publishes it to {platforms.length} social networks while you get on with your day.
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-5">
               <a href="#waitlist" className="cta anim-pulse rounded-2xl bg-brand px-10 py-5 text-xl font-black tracking-wide text-white hover:bg-brand-dark md:text-2xl">JOIN THE WAITLIST</a>
@@ -125,7 +125,7 @@ export default function EnglishHome() {
         <div className="mx-auto grid max-w-6xl items-start gap-12 px-6 py-24 lg:grid-cols-[1fr_1.3fr]">
           <div>
             <p className="text-sm font-extrabold tracking-[.12em] text-brand-light">EARLY ACCESS</p>
-            <h2 className="mt-3 text-4xl font-black leading-tight tracking-tight md:text-5xl">Be the first to try Postador in English.</h2>
+            <h2 className="mt-3 text-4xl font-black leading-tight tracking-tight md:text-5xl">Be the first to try Postador.site in English.</h2>
             <p className="mt-5 text-lg leading-relaxed text-white/75">Tell us a little about how you post today. It takes 30 seconds and helps us build the right thing for you.</p>
             <ul className="mt-7 space-y-3 text-white/85">
               {["Early access before the public launch", "Prices in US dollars, sent to you first", "A direct line to the team building it"].map((t) => (

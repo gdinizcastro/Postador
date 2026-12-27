@@ -27,7 +27,7 @@ export function WaitlistForm({ businessTypes, brandRanges, networks }: { busines
       <div role="status" className="rounded-3xl bg-white p-8 text-center text-ink">
         <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-go text-night"><IconCheck className="size-7" /></span>
         <h3 className="mt-5 text-2xl font-black">You&apos;re on the list!</h3>
-        <p className="mt-2 text-black/65">{state.message ?? "Thanks for your interest. We'll email you as soon as Postador opens in English, with early-access details."}</p>
+        <p className="mt-2 text-black/65">{state.message ?? "Thanks for your interest. We'll email you as soon as Postador.site opens in English, with early-access details."}</p>
       </div>
     );
   }
@@ -75,7 +75,7 @@ export function WaitlistForm({ businessTypes, brandRanges, networks }: { busines
         </div>
       </fieldset>
       <label className="flex flex-col gap-1.5 text-sm font-semibold">Anything you&apos;d like us to know? <span className="font-normal text-black/50">(optional)</span>
-        <textarea name="message" rows={3} maxLength={1000} placeholder="What would make Postador perfect for you?" className={input} />
+        <textarea name="message" rows={3} maxLength={1000} placeholder="What would make Postador.site perfect for you?" className={input} />
       </label>
       {state.status === "error" && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{state.message}</p>}
       <button disabled={pending} className="cta rounded-2xl bg-brand px-8 py-4 text-lg font-black tracking-wide text-white hover:bg-brand-dark disabled:opacity-60">

@@ -37,7 +37,7 @@ export function TimeCalculator({ maxNetworks }: { maxNetworks: number }) {
         <div className="mt-8 space-y-4">
           {[
             { l: "Repetindo em cada aplicativo", v: manual, c: "bg-white/35" },
-            { l: "Com um envio só no Postador", v: once, c: "bg-go" },
+            { l: "Com um envio só no Postador.site", v: once, c: "bg-go" },
           ].map((r) => (
             <div key={r.l}>
               <p className="flex justify-between gap-4"><span className="text-white/80">{r.l}</span><strong className="flex-none tabular-nums">{hours(r.v)} h</strong></p>

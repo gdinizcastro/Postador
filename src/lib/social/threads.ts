@@ -2,12 +2,13 @@
 // Como o Instagram, cria um container com a URL pública da mídia, espera processar e publica.
 import { BASE_URL, env } from "../env";
 import { form, jfetch, sleep } from "./http";
+import { THREADS_MAX_CHARS } from "./limits";
 import type { ConnectedAccount, DiscoveredAccount, MediaFile, PublishResult } from "./types";
 
 export const THREADS_GRAPH = "https://graph.threads.com";
 const GRAPH = THREADS_GRAPH;
 const V = "v1.0";
-export const THREADS_MAX_CHARS = 500;
+export { THREADS_MAX_CHARS };
 const redirectUri = () => `${BASE_URL}/api/connect/threads/callback`;
 export const THREADS_SCOPES = ["threads_basic", "threads_content_publish"];
 // Insights do Threads: só depois da aprovação da Meta (threads_manage_insights).

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { IconArrowRight, IconCheck } from "@/components/site/icons";
+import { JsonLd } from "@/components/site/JsonLd";
 import { TRIAL_DAYS } from "@/lib/plans";
+import { breadcrumbLd } from "@/lib/structured-data";
 import { FEATURES, featureHref, type FeatureSlug } from "./catalog";
 import { Reveal } from "./Reveal";
 import { SoonPill } from "./SoonPill";
@@ -34,6 +36,7 @@ export function FeaturePage({ slug, eyebrow, title, lead, hero, badge, action, b
   const others = FEATURES.filter((f) => f.slug !== slug);
   return (
     <>
+      <JsonLd data={breadcrumbLd([{ name: "Funcionalidades", path: "/funcionalidades" }, { name: me.label, path: featureHref(slug) }])} />
       <section className="bg-dots relative overflow-hidden text-white">
         <div aria-hidden className="pointer-events-none absolute -left-40 -top-56 size-[620px] rounded-full bg-[radial-gradient(circle,rgba(10,108,240,.38),rgba(10,108,240,0)_65%)]" />
         <div className="relative mx-auto flex max-w-6xl flex-wrap items-center gap-x-12 gap-y-14 px-6 pb-24 pt-12 md:pt-16">

@@ -21,7 +21,7 @@ const ALL: Feature[] = [
   { slug: "mcp", label: "MCP", short: "Agende posts conversando com o ChatGPT ou o Claude.", Icon: IconPlug, color: "#1F2328", bg: "#F1F2F4" },
   { slug: "api", label: "API", short: "Ligue sua loja, site ou sistema e publique sozinho.", Icon: IconBolt, color: "#C2255C", bg: "#FFF0F5", soon: !API_LAUNCHED },
   { slug: "empresas", label: "Empresas", short: "Várias marcas separadas no mesmo painel.", Icon: IconBuilding, color: "#14915A", bg: "#ECF9F2" },
-  { slug: "windows", label: "App para Windows", short: "Instale o Postador no computador e abra com um clique.", Icon: IconWindows, color: "#0078D4", bg: "#E8F3FC" },
+  { slug: "windows", label: "App para Windows", short: "Instale o Postador.site no computador e abra com um clique.", Icon: IconWindows, color: "#0078D4", bg: "#E8F3FC" },
   { slug: "equipe", label: "Equipe e aprovação", short: "Sua equipe com permissões e o cliente aprovando os posts.", Icon: IconUsers, color: "#D6246E", bg: "#FFEEF4" },
 ];
 

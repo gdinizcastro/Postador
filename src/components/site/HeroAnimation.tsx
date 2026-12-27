@@ -7,7 +7,7 @@ import { IconCheck, IconClock, IconPlane } from "./icons";
 // Só CSS (classes anim-* em globals.css); com "reduzir movimento" fica parada e completa.
 export type HeroText = { aria: string; badge: string; caption: string; tags: string; button: string; done: string; doneSub: string };
 const PT: HeroText = {
-  aria: "Animação: um post enviado pelo Postador é publicado em {n} redes sociais", badge: "VÍDEO 0:15", caption: "Promoção de Natal começa hoje!",
+  aria: "Animação: um post enviado pelo Postador.site é publicado em {n} redes sociais", badge: "VÍDEO 0:15", caption: "Promoção de Natal começa hoje!",
   tags: "#natal #promoção #loja", button: "Agendar hoje 18:00", done: "{n} redes publicadas", doneSub: "enquanto você atendia clientes",
 };
 

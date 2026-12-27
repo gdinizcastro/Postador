@@ -4,7 +4,7 @@
 // mostra a conta (nome e foto) com dados atuais, privacidade sem valor pré-marcado, interações
 // desligadas por padrão, divulgação de conteúdo comercial e a declaração de uso de música.
 import { useEffect, useState } from "react";
-import { tiktokCreatorInfoAction, type CreatorInfoResult } from "@/app/app/publicacoes/tiktok-actions";
+import { tiktokCreatorInfoAction, type CreatorInfoResult } from "@/app/(pt)/app/publicacoes/tiktok-actions";
 
 export type TikTokChoice = {
   privacy: string; // "" = ainda não escolhido

@@ -1,4 +1,4 @@
-import { setAutomationSuspendedAction } from "@/app/admin/actions";
+import { setAutomationSuspendedAction } from "@/app/(pt)/admin/actions";
 import { formatDateTime } from "@/lib/format";
 
 // API e assistentes de IA de uma conta, na tela do usuário: uso do mês e botão de suspender (ex.: spam).

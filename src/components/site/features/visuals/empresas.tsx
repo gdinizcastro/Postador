@@ -16,7 +16,7 @@ const Avatar = ({ c, size = "size-9" }: { c: (typeof COMPANIES)[number]; size?: 
 // Primeira dobra: o seletor de empresa e o painel de cada uma mudando.
 export function CompaniesHero() {
   return (
-    <Visual label="Painel do Postador trocando entre três empresas; cada uma mostra as próprias redes conectadas e posts agendados">
+    <Visual label="Painel do Postador.site trocando entre três empresas; cada uma mostra as próprias redes conectadas e posts agendados">
       <Frame title="Painel" dark>
         <div className="relative h-14">
           {COMPANIES.map((c, i) => (

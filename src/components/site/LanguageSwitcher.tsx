@@ -1,10 +1,10 @@
+import { LanguageLink } from "@/components/site/LanguageLink";
 import type { SiteLang } from "@/lib/locale";
 
-// Seletor de idioma do site público. Os links passam por /?lang=…, que guarda a escolha num cookie
-// (src/proxy.ts) para a pessoa não ser levada de volta automaticamente para o outro idioma.
-const OPTIONS: { lang: SiteLang; label: string; name: string; hrefLang: string }[] = [
-  { lang: "pt", label: "PT", name: "Português", hrefLang: "pt-BR" },
-  { lang: "en", label: "EN", name: "English", hrefLang: "en" },
+// Seletor de idioma do site público (o LanguageLink guarda a escolha).
+const OPTIONS: { lang: SiteLang; label: string; name: string }[] = [
+  { lang: "pt", label: "PT", name: "Português" },
+  { lang: "en", label: "EN", name: "English" },
 ];
 
 export function LanguageSwitcher({ current, onDark = true }: { current: SiteLang; onDark?: boolean }) {
@@ -18,8 +18,8 @@ export function LanguageSwitcher({ current, onDark = true }: { current: SiteLang
         <span key={o.lang} aria-current="true" title={o.name}
           className={`rounded-full px-2.5 py-1 ${onDark ? "bg-white text-night" : "bg-night text-white"}`}>{o.label}</span>
       ) : (
-        <a key={o.lang} href={`/?lang=${o.lang}`} hrefLang={o.hrefLang} lang={o.hrefLang} title={o.name}
-          className={`rounded-full px-2.5 py-1 ${onDark ? "text-white/70 hover:text-white" : "text-black/60 hover:text-black"}`}>{o.label}</a>
+        <LanguageLink key={o.lang} to={o.lang} title={o.name}
+          className={`rounded-full px-2.5 py-1 ${onDark ? "text-white/70 hover:text-white" : "text-black/60 hover:text-black"}`}>{o.label}</LanguageLink>
       ))}
     </nav>
   );

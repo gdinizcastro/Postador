@@ -116,7 +116,7 @@ export function ClientPageVisual() {
       <div className="relative w-60 rounded-[2.4rem] border-[7px] border-night bg-white shadow-[0_30px_60px_rgba(14,17,22,.25)]">
         <div className="absolute left-1/2 top-2 z-10 h-4 w-16 -translate-x-1/2 rounded-full bg-night" />
         <div className="px-4 pb-5 pt-8">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-black/45">Postador · aprovação</p>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-black/45">Postador.site · aprovação</p>
           <p className="mt-1 text-sm font-extrabold">Padaria do Bairro</p>
           <FakePhoto className="mt-3 aspect-square rounded-xl" />
           <p className="mt-2 text-xs text-black/70">Fornada nova saindo agora! 🥖 #padaria</p>

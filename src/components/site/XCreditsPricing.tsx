@@ -41,7 +41,7 @@ export function XCreditsPricing() {
           <h2 className="text-3xl font-black tracking-tight">X (Twitter): créditos à parte</h2>
         </div>
         <p className="mt-4 text-lg text-black/70">
-          O X é a única rede do Postador que nos cobra por cada post enviado. Por isso ele não está incluído nos planos:
+          O X é a única rede do Postador.site que nos cobra por cada post enviado. Por isso ele não está incluído nos planos:
           quem quer publicar lá compra um pacote de <strong>{n(X_PACK.credits)} créditos por {formatBRL(X_PACK.priceBRL)}</strong>, só se quiser.
         </p>
         <div className="mt-6"><XCreditsTable /></div>

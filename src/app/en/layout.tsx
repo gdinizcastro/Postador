@@ -1,18 +1,20 @@
 import { LEGAL } from "@/lib/legal";
 import Link from "next/link";
 import { Logo, AppIcon } from "@/components/Logo";
+import { RootDocument } from "@/components/RootDocument";
+import { LanguageLink } from "@/components/site/LanguageLink";
 import { LanguageSwitcher } from "@/components/site/LanguageSwitcher";
+import { ROOT_METADATA } from "@/lib/seo";
 
-// Site em inglês (por enquanto só a página de lista de espera). O <html> do app é pt-BR,
-// por isso marcamos o idioma aqui (e trocamos o lang do <html> por script); o hreflang da página liga /en e / para o Google.
+export const metadata = ROOT_METADATA;
+
+// Site em inglês (por enquanto só a página de lista de espera), com layout raiz próprio para o <html lang="en">.
+// O hreflang da página liga /en e / para o Google.
 export default function EnglishLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div lang="en" className="flex flex-1 flex-col">
-      {/* O <html lang> vem do layout raiz (pt-BR, estático para o site todo); aqui trocamos para "en"
-          logo no carregamento, antes de tudo, para o Google e leitores de tela lerem a página como inglês. */}
-      <script dangerouslySetInnerHTML={{ __html: 'document.documentElement.lang="en"' }} />
+    <RootDocument lang="en">
       <div className="bg-brand px-4 py-2 text-center text-sm font-medium text-white">
-        Postador is coming to English speakers.{" "}
+        Postador.site is coming to English speakers.{" "}
         <a href="#waitlist" className="font-bold underline underline-offset-2">Get early access</a>
       </div>
       <header className="bg-dots text-white">
@@ -39,10 +41,10 @@ export default function EnglishLayout({ children }: { children: React.ReactNode 
             <Link href="/privacidade" className="hover:text-white">Privacy (PT)</Link>
             <Link href="/documentacao" className="hover:text-white">Documentation (PT)</Link>
             <Link href="/suporte" className="hover:text-white">Support</Link>
-            <Link href="/?lang=pt" prefetch={false} hrefLang="pt-BR" lang="pt-BR" className="hover:text-white">Versão em português</Link>
+            <LanguageLink to="pt" className="hover:text-white">Versão em português</LanguageLink>
           </nav>
         </div>
       </footer>
-    </div>
+    </RootDocument>
   );
 }

@@ -6,8 +6,8 @@ import { Frame, Tag, Visual } from "./shared";
 // Primeira dobra: uma conversa com a IA que agenda um post no Postador.
 export function McpHero() {
   return (
-    <Visual label="Conversa com um assistente de IA: a pessoa pede para agendar um vídeo para sexta às 18h e o assistente agenda no Postador">
-      <Frame title="Assistente de IA conectado ao Postador" dark>
+    <Visual label="Conversa com um assistente de IA: a pessoa pede para agendar um vídeo para sexta às 18h e o assistente agenda no Postador.site">
+      <Frame title="Assistente de IA conectado ao Postador.site" dark>
         <div className="space-y-3">
           <p className="seq-1 ml-auto w-fit max-w-[88%] rounded-2xl rounded-br-md bg-brand px-4 py-2.5 text-sm">Agenda o vídeo da promoção para sexta às 18h no Instagram e no TikTok da Padaria, com uma legenda animada.</p>
           <div className="seq-2 flex flex-wrap gap-1.5">
@@ -37,7 +37,7 @@ export function McpHero() {
 export function CompatVisual() {
   const apps = ["ChatGPT", "Claude", "n8n", "Cursor", "Outros apps com MCP"];
   return (
-    <Visual label="O Postador conectado a assistentes de IA e automações: ChatGPT, Claude, n8n, Cursor e outros apps compatíveis com MCP">
+    <Visual label="O Postador.site conectado a assistentes de IA e automações: ChatGPT, Claude, n8n, Cursor e outros apps compatíveis com MCP">
       <div className="relative mx-auto flex aspect-square max-w-sm items-center justify-center">
         <div className="absolute inset-[14%] rounded-full border-2 border-dashed border-brand/25" />
         <div className="absolute inset-[30%] rounded-full bg-brand/5" />
@@ -69,7 +69,7 @@ export function ToolsVisual() {
     ["Guardar ideias no mural de post-its", "salvar_ideia"],
   ];
   return (
-    <Visual label="Lista do que a IA pode fazer no Postador: ver empresas, enviar mídia, agendar, editar, ver publicações e guardar ideias">
+    <Visual label="Lista do que a IA pode fazer no Postador.site: ver empresas, enviar mídia, agendar, editar, ver publicações e guardar ideias">
       <Frame title="O que a IA pode fazer">
         <ul className="space-y-2.5">
           {tools.map(([t, code], i) => (
@@ -88,11 +88,11 @@ export function ToolsVisual() {
 // Tela de autorização e chave pessoal: a IA só entra com a sua permissão.
 export function SecurityVisual() {
   return (
-    <Visual label="Tela de autorização do Postador pedindo permissão para um assistente de IA, e uma chave de acesso pessoal escondida">
+    <Visual label="Tela de autorização do Postador.site pedindo permissão para um assistente de IA, e uma chave de acesso pessoal escondida">
       <div className="relative mx-auto max-w-sm">
         <div className="rounded-3xl border border-black/8 bg-white p-6 text-center shadow-[0_24px_60px_rgba(14,17,22,.12)]">
           <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-white shadow-md"><Image src="/postador-icone.png" alt="" width={44} height={44} /></span>
-          <p className="mt-4 text-lg font-extrabold">Um assistente de IA quer acessar sua conta do Postador</p>
+          <p className="mt-4 text-lg font-extrabold">Um assistente de IA quer acessar sua conta do Postador.site</p>
           <p className="mt-2 text-sm text-black/60">Ele poderá ver suas empresas, enviar mídias e agendar publicações.</p>
           <div className="mt-5 flex gap-2">
             <span className="flex-1 rounded-xl border border-black/15 py-2.5 text-sm font-bold text-black/60">Recusar</span>

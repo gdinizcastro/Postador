@@ -38,7 +38,7 @@ const STEPS: { title: string; text: string; screen: string; rows: Row[] }[] = [
   },
   {
     title: "Escolha a hora e pronto",
-    text: "O Postador publica sozinho e avisa se algo der errado.",
+    text: "O Postador.site publica sozinho e avisa se algo der errado.",
     screen: "Agendado para hoje, 18:00",
     rows: [
       { platform: "INSTAGRAM", text: "Promoção de Natal", tag: "Publicado", tone: "ok" },

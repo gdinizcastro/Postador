@@ -5,7 +5,7 @@ import { allowedFormats, FORMAT_LABEL } from "@/lib/social/formats";
 import type { MetaFormat } from "@/lib/social/types";
 
 import { useEffect, useState } from "react";
-import { createPostAction } from "@/app/app/publicacoes/actions";
+import { createPostAction } from "@/app/(pt)/app/publicacoes/actions";
 import { acceptsFirstComment, COMMENT_MAX, commentLength } from "@/lib/comments/shared";
 import { formatCredits, hasXLink, xPostCredits } from "@/lib/x-credits-shared";
 import type { Platform } from "@/generated/prisma/enums";

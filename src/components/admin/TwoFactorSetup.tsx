@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { finishTwoFactor, startTwoFactor, type SetupResult } from "@/app/admin/actions";
+import { finishTwoFactor, startTwoFactor, type SetupResult } from "@/app/(pt)/admin/actions";
 import { PasswordInput } from "@/components/PasswordInput";
 
 const input = "w-full rounded-xl border border-black/15 px-4 py-2.5 outline-none focus:border-brand";

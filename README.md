@@ -17,9 +17,11 @@ SaaS para agendar e publicar fotos e vídeos no **Instagram, Facebook (Páginas)
 
 ```
 prisma/schema.prisma       modelo multi-tenant (User → Workspace → Company → SocialAccount → Post → PostTarget)
-src/app/(site)/            site público: landing e /precos
-src/app/(auth)/            /entrar e /cadastrar
-src/app/app/               painel logado (/app, /app/plano)
+src/app/(pt)/              páginas em português (layout raiz com <html lang="pt-BR">; o grupo não aparece no endereço)
+src/app/(pt)/(site)/       site público: landing, /precos e guias
+src/app/(pt)/(auth)/       /entrar e /cadastrar
+src/app/(pt)/app/          painel logado (/app, /app/plano)
+src/app/en/                página em inglês (layout raiz próprio)
 src/app/api/auth/          rotas do Better Auth
 src/app/api/webhooks/      webhook do Mercado Pago
 src/app/media/[file]       mídia pública (Instagram/Threads/TikTok baixam daqui)
@@ -31,7 +33,7 @@ src/lib/posts.ts           criar, cancelar, reagendar e tentar de novo uma publi
 src/lib/media.ts           upload em streaming e limpeza da mídia depois de publicar
 src/worker/index.ts        worker que publica na hora marcada
 src/worker/process-post.ts publicação de um post (cada rede independente) e conferência na partida
-src/app/app/publicacoes/   painel (agendadas / publicadas / com erro) e nova publicação
+src/app/(pt)/app/publicacoes/ painel (agendadas / publicadas / com erro) e nova publicação
 ```
 
 ## Rodar localmente

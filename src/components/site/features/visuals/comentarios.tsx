@@ -16,7 +16,7 @@ export function CommentsHero() {
     { p: "YOUTUBE", name: "Dona Lúcia", text: "Fiz a receita e deu certo!", color: "#E8590C" },
   ];
   return (
-    <Visual label="Tela de comentários do Postador com perguntas vindas do Instagram, do Facebook e do YouTube e uma resposta sendo escrita" className="pb-8">
+    <Visual label="Tela de comentários do Postador.site com perguntas vindas do Instagram, do Facebook e do YouTube e uma resposta sendo escrita" className="pb-8">
       <Frame title="Comentários · Padaria do Bairro" dark>
         <div className="flex flex-wrap gap-2 text-xs font-bold">
           <span className="rounded-full bg-white px-3 py-1 text-night">Todas as redes</span>

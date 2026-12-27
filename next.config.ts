@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
     return [{ source: "/app/creditos-x", destination: "/app/plano/creditos-x", permanent: false }];
   },
   experimental: {
+    // Dois layouts raiz (português e inglês): a página 404 fica em src/app/global-not-found.tsx.
+    globalNotFound: true,
     // Estúdio de IA: fotos de referência enviadas pelo formulário (até 4 fotos de celular).
     // O proxy (src/proxy.ts) também lê o corpo dos pedidos em /app, por isso os dois limites.
     serverActions: { bodySizeLimit: "40mb" },

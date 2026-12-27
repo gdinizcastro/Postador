@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useOptimistic, useState, useTransition } from "react";
-import { movePostAction } from "@/app/app/calendario/actions";
-import { cancelAction, rescheduleAction, retryAction } from "@/app/app/publicacoes/actions";
+import { movePostAction } from "@/app/(pt)/app/calendario/actions";
+import { cancelAction, rescheduleAction, retryAction } from "@/app/(pt)/app/publicacoes/actions";
 import { LocalDateTimeInput } from "@/components/posts/LocalDateTimeInput";
 import type { CalendarEvent, CalendarStatus, CalendarView } from "@/lib/calendar";
 import { formatDateTime, PLATFORM_LABEL } from "@/lib/format";

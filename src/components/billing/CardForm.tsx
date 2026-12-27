@@ -6,7 +6,7 @@
 import { CardPayment, initMercadoPago } from "@mercadopago/sdk-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import type { CardResult, CardSubmit } from "@/app/app/plano/actions";
+import type { CardResult, CardSubmit } from "@/app/(pt)/app/plano/actions";
 
 let initialized = "";
 // O SDK do Mercado Pago só pode ser iniciado uma vez por chave (e só no navegador).
