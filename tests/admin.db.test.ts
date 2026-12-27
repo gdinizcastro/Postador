@@ -1,7 +1,7 @@
 // Painel de administração: quem entra, cookie do código, usuários, planos, desativar e apagar.
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
-import { AdminError, createUser, deleteUser, isAdminEmail, setUserActive, setWorkspacePlan, stepUpValid, stepUpValue } from "@/lib/admin";
+import { AdminError, createUser, deleteUser, isAdminEmail, needsStepUp, setUserActive, setWorkspacePlan, stepUpValid, stepUpValue } from "@/lib/admin";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { createPost } from "@/lib/posts";
@@ -35,6 +35,15 @@ test("cookie do código vale só para o mesmo usuário e por 12 horas", () => {
   assert.equal(stepUpValid(v, "usuario-1", now + 13 * 3600_000), false);
   assert.equal(stepUpValid(v.replace(/.$/, (c) => (c === "A" ? "B" : "A")), "usuario-1", now), false);
   assert.equal(stepUpValid(undefined, "usuario-1", now), false);
+});
+
+test("duas etapas é opcional: o painel só pede o código a quem ativou", () => {
+  const id = "usuario-1";
+  assert.equal(needsStepUp({ id, twoFactorEnabled: false }, undefined), false);
+  assert.equal(needsStepUp({ id, twoFactorEnabled: null }, undefined), false);
+  assert.equal(needsStepUp({ id, twoFactorEnabled: true }, undefined), true);
+  assert.equal(needsStepUp({ id, twoFactorEnabled: true }, stepUpValue("usuario-2")), true);
+  assert.equal(needsStepUp({ id, twoFactorEnabled: true }, stepUpValue(id)), false);
 });
 
 test("criar usuário: conta com senha em teste grátis; e-mail repetido é recusado", async () => {

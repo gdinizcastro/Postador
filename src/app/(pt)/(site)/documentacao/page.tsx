@@ -538,7 +538,7 @@ export default function Documentacao() {
             <li>Todo o tráfego usa HTTPS.</li>
             <li>Tokens das redes sociais e do Canva são guardados criptografados com AES-256-GCM.</li>
             <li>Senhas das contas são guardadas só como hash; tokens pessoais do MCP e chaves da API, também só como hash.</li>
-            <li>A área de administração do site exige verificação em duas etapas.</li>
+            <li>Verificação em duas etapas opcional: ligue em <strong>Meus dados</strong> para o login com e-mail e senha pedir também um código do app autenticador.</li>
             <li>Pagamentos com cartão são processados pelo Mercado Pago; o número do cartão não passa pelos nossos servidores (o formulário gera um token direto no Mercado Pago).</li>
             <li>Avisos do Mercado Pago (webhooks) são aceitos só com assinatura válida.</li>
             <li>Cópia de segurança diária do banco de dados, guardada em outro servidor.</li>

@@ -10,7 +10,7 @@ const ITEMS = [
   { href: "/admin/tickets", label: "Tickets", Icon: IconChat },
   { href: "/admin/creditos-x", label: "Créditos do X", Icon: IconBolt },
   { href: "/admin/interessados", label: "Lista de espera (EN)", Icon: IconList },
-  { href: "/admin/seguranca", label: "Segurança", Icon: IconShield },
+  { href: "/app/conta#duas-etapas", label: "Segurança", Icon: IconShield },
 ];
 
 // openTickets: tickets esperando resposta.

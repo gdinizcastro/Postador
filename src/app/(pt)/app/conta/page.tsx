@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CardForm } from "@/components/billing/CardForm";
 import { Reveal } from "@/components/billing/Reveal";
 import { Flash } from "@/components/Flash";
+import { TwoFactorDisable, TwoFactorSetup } from "@/components/TwoFactorSetup";
 import { daysLeft, refreshPendingSubscription } from "@/lib/billing";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
@@ -73,6 +74,20 @@ export default async function ContaPage({ searchParams }: PageProps<"/app/conta"
           <p className="mt-4 text-sm">
             <Link href="/esqueci-senha" className="text-brand underline">Trocar minha senha</Link>
           </p>
+        </Section>
+
+        <Section id="duas-etapas" title="Verificação em duas etapas">
+          <Row label="Situação">{user.twoFactorEnabled ? <span className="text-emerald-700">Ativada</span> : "Desativada"}</Row>
+          <p className="mt-3 text-sm text-black/60">
+            {user.twoFactorEnabled
+              ? "Ao entrar com e-mail e senha, o Postador pede também o código do seu app autenticador."
+              : "Opcional. Se você ativar, o login com e-mail e senha pede também um código do app autenticador do seu celular. O login com Google não muda."}
+          </p>
+          <div className="mt-4">
+            {user.twoFactorEnabled
+              ? <Reveal key="desativar" label="Desativar"><TwoFactorDisable /></Reveal>
+              : <Reveal key="ativar" label="Ativar"><TwoFactorSetup /></Reveal>}
+          </div>
         </Section>
 
         <Section title="Assinatura" compra>
