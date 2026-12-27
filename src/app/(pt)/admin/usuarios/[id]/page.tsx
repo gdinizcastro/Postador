@@ -7,7 +7,7 @@ import { AutomationBox } from "@/components/admin/AutomationBox";
 import { XCreditsBox } from "@/components/admin/XCreditsBox";
 import { formatDateTime } from "@/lib/format";
 import { limitsOf } from "@/lib/plans";
-import { cancelSubscriptionAction, deleteUserAction, impersonateAction, sendResetLinkAction, setActiveAction, setPlanAction } from "../../actions";
+import { cancelSubscriptionAction, deleteUserAction, impersonateAction, resetTwoFactorAction, sendResetLinkAction, setActiveAction, setPlanAction } from "../../actions";
 
 export const metadata = { title: "Usuário" };
 export const dynamic = "force-dynamic";
@@ -53,6 +53,19 @@ export default async function Page({ params, searchParams }: { params: Promise<{
               <p className="text-xs text-black/50">
                 Acessar abre o painel dele por até 1 hora, com uma faixa para voltar; fica registrado. O link de senha chega no e-mail dele e vale 1 hora.
               </p>
+              {u.twoFactorEnabled && (
+                <details className="rounded-xl border border-black/15 px-3 py-2">
+                  <summary className="cursor-pointer text-sm font-semibold">Desligar duas etapas</summary>
+                  <form action={resetTwoFactorAction} className="mt-2 flex flex-col gap-2">
+                    <input type="hidden" name="userId" value={u.id} />
+                    <p className="text-xs text-black/50">Para quem perdeu o celular e os códigos de reserva. Depois, ele entra só com e-mail e senha e pode ativar de novo em Meus dados. Fica registrado.</p>
+                    <label className="flex items-start gap-2 text-xs">
+                      <input type="checkbox" name="confirmo" required className="mt-0.5" /> Confirmei que o pedido veio do dono da conta
+                    </label>
+                    <button className="w-full rounded-xl border border-red-300 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">Desligar</button>
+                  </form>
+                </details>
+              )}
             </div>
           )}
           {!self && (

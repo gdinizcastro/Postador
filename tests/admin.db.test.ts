@@ -1,7 +1,7 @@
 // Painel de administração: quem entra, cookie do código, usuários, planos, desativar e apagar.
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
-import { AdminError, createUser, deleteUser, isAdminEmail, needsStepUp, setUserActive, setWorkspacePlan, stepUpValid, stepUpValue } from "@/lib/admin";
+import { AdminError, createUser, deleteUser, isAdminEmail, needsStepUp, resetTwoFactor, setUserActive, setWorkspacePlan, stepUpValid, stepUpValue } from "@/lib/admin";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { createPost } from "@/lib/posts";
@@ -44,6 +44,28 @@ test("duas etapas é opcional: o painel só pede o código a quem ativou", () =>
   assert.equal(needsStepUp({ id, twoFactorEnabled: true }, undefined), true);
   assert.equal(needsStepUp({ id, twoFactorEnabled: true }, stepUpValue("usuario-2")), true);
   assert.equal(needsStepUp({ id, twoFactorEnabled: true }, stepUpValue(id)), false);
+});
+
+test("desligar duas etapas de um cliente: apaga o segredo, registra e não vale para administradores", async () => {
+  const admin = await seedWorkspace();
+  const s = await seedWorkspace();
+  await assert.rejects(resetTwoFactor(admin.user.id, s.user.id), AdminError); // não usa
+  const enable = async (userId: string) => {
+    await db.user.update({ where: { id: userId }, data: { twoFactorEnabled: true } });
+    await db.twoFactor.create({ data: { id: userId, userId, secret: "x", backupCodes: "x" } });
+  };
+  await enable(s.user.id);
+  await enable(admin.user.id);
+  await resetTwoFactor(admin.user.id, s.user.id);
+  assert.equal((await db.user.findUniqueOrThrow({ where: { id: s.user.id } })).twoFactorEnabled, false);
+  assert.equal(await db.twoFactor.count({ where: { userId: s.user.id } }), 0);
+  assert.equal(await db.adminLog.count({ where: { adminId: admin.user.id, targetId: s.user.id } }), 1);
+
+  const old = env.ADMIN_EMAILS;
+  env.ADMIN_EMAILS = admin.user.email;
+  await assert.rejects(resetTwoFactor(s.user.id, admin.user.id), AdminError);
+  env.ADMIN_EMAILS = old;
+  assert.equal(await db.twoFactor.count({ where: { userId: admin.user.id } }), 1);
 });
 
 test("criar usuário: conta com senha em teste grátis; e-mail repetido é recusado", async () => {

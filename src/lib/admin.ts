@@ -123,6 +123,20 @@ export async function setUserActive(adminId: string, userId: string, active: boo
   await logAdmin(adminId, active ? "reativar conta" : "suspender conta", userId, user.email);
 }
 
+// Cliente que perdeu o celular e os códigos de reserva: volta a entrar só com e-mail e senha.
+// Contas de administrador ficam de fora (cada um desliga a sua em Meus dados, com a senha).
+export async function resetTwoFactor(adminId: string, userId: string) {
+  const user = await db.user.findUnique({ where: { id: userId }, select: { email: true, twoFactorEnabled: true } });
+  if (!user) throw new AdminError("Usuário não encontrado.");
+  if (isAdminEmail(user.email)) throw new AdminError("A verificação de um administrador só é desligada por ele mesmo, em Meus dados.");
+  if (!user.twoFactorEnabled) throw new AdminError("Esta conta não usa a verificação em duas etapas.");
+  await db.$transaction([
+    db.twoFactor.deleteMany({ where: { userId } }),
+    db.user.update({ where: { id: userId }, data: { twoFactorEnabled: false } }),
+  ]);
+  await logAdmin(adminId, "desligar verificação em duas etapas do cliente", userId, user.email);
+}
+
 // Cancela a assinatura no cartão (Mercado Pago). O Pro continua até o fim do período pago.
 export async function cancelSubscription(adminId: string, workspaceId: string) {
   const sub = await db.subscription.findUnique({ where: { workspaceId } });

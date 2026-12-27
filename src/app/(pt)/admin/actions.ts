@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { withQuery } from "@/lib/action-result";
-import { AdminError, adjustXCredits, adminCancelXRecharge, cancelSubscription, createUser, deleteUser, isAdminEmail, logAdmin, setAutomationSuspended, setUserActive, setWorkspacePlan } from "@/lib/admin";
+import { AdminError, adjustXCredits, adminCancelXRecharge, cancelSubscription, createUser, deleteUser, isAdminEmail, logAdmin, resetTwoFactor, setAutomationSuspended, setUserActive, setWorkspacePlan } from "@/lib/admin";
 import { requireAdmin, setStepUpCookie } from "@/lib/admin-session";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -54,6 +54,15 @@ export async function setActiveAction(form: FormData) {
   const active = str(form, "active") === "1";
   await run(`/admin/usuarios/${id}`, active ? "Conta reativada. Os posts retidos podem ser reenviados em Publicações (Tentar de novo)." : "Conta suspensa: ele não consegue entrar, nada é publicado e nenhum dado é apagado.",
     () => setUserActive(s.user.id, id, active));
+}
+
+export async function resetTwoFactorAction(form: FormData) {
+  const s = await requireAdmin();
+  const id = str(form, "userId");
+  await run(`/admin/usuarios/${id}`, "Verificação em duas etapas desligada. A pessoa já pode entrar só com e-mail e senha.", async () => {
+    if (form.get("confirmo") !== "on") throw new AdminError("Marque que você confirmou o pedido com o dono da conta.");
+    await resetTwoFactor(s.user.id, id);
+  });
 }
 
 export async function setPlanAction(form: FormData) {
