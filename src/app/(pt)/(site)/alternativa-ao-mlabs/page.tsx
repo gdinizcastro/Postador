@@ -20,6 +20,8 @@ const SOURCES = [
 const MLABS = { monthly: 49.9, yearlyPerMonth: 29.9, trialDays: 7, freeXPosts: 10 };
 
 const { PRO } = TIERS;
+// Quanto sai cada empresa no plano anual, usando todas as que o Pro inclui.
+const PER_COMPANY = formatBRL(yearlyMonthlyEquivalent("PRO") / PRO.maxCompanies);
 const agency = AGENCY_ENABLED ? `No plano ${TIERS.AGENCY.label}` : "Em breve";
 const ROWS: [string, string, string][] = [
   ["Preço no plano mensal", `${formatBRL(MLABS.monthly)} por mês, por marca`, `${formatBRL(PRO.priceBRL)} por mês, com até ${PRO.maxCompanies} empresas (${PRO.label})`],
@@ -42,7 +44,7 @@ export default function MlabsAlternative() {
       title={<>Alternativa ao mLabs <span className="text-brand-light">com plano grátis e Bluesky.</span></>}
       lead={`O Postador.site é um agendador de posts brasileiro. O plano ${PRO.label} custa ${formatBRL(PRO.priceBRL)} por mês e já inclui até ${PRO.maxCompanies} empresas. Veja a comparação com o mLabs e escolha o que combina com você.`}
       faq={[
-        { q: "O Postador.site é mais barato que o mLabs?", a: `Depende de quantas marcas você tem. No plano mensal, uma marca custa o mesmo nos dois (${formatBRL(MLABS.monthly)}). Com duas ou três, o Postador.site sai mais barato, porque o ${PRO.label} inclui até ${PRO.maxCompanies} empresas. No plano anual com uma marca só, o mLabs sai mais barato. Valores conferidos em ${CHECKED_AT}.` },
+        { q: "O Postador.site é mais barato que o mLabs?", a: `No custo-benefício, sim, para quem cuida de mais de uma marca. O mLabs dá um desconto maior para quem paga o ano adiantado: equivale a ${formatBRL(MLABS.yearlyPerMonth)} por mês, mas por marca. O ${PRO.label} anual equivale a ${formatBRL(yearlyMonthlyEquivalent("PRO"))} por mês com até ${PRO.maxCompanies} empresas, ou ${PER_COMPANY} por empresa usando as ${PRO.maxCompanies}. No plano mensal, os dois custam ${formatBRL(MLABS.monthly)}, só que no mLabs esse valor é por marca. Valores conferidos em ${CHECKED_AT}.` },
         { q: "Dá para trazer os meus agendamentos do mLabs?", a: "Não há importação automática. Conecte as suas redes no Postador.site e crie os próximos agendamentos aqui. Os que já estão no mLabs continuam lá até você cancelar ou eles saírem." },
         { q: "Posso usar os dois ao mesmo tempo para comparar?", a: "Pode. As redes permitem mais de um aplicativo conectado. Só não agende o mesmo post nos dois, para ele não sair repetido." },
         { q: "O Postador.site publica no LinkedIn?", a: "Não. Se o LinkedIn ou o Google Meu Negócio são importantes para você, o mLabs atende essas redes e o Postador.site não." },
@@ -72,7 +74,7 @@ export default function MlabsAlternative() {
       </GuideSection>
       <GuideSection title="Quando o Postador.site vale mais a pena" tone="gray">
         <GuideList items={[
-          `Você cuida de duas ou três marcas e quer pagar um valor só: o ${PRO.label} inclui até ${PRO.maxCompanies} empresas.`,
+          `Você cuida de mais de uma marca: o ${PRO.label} cobra um valor só e inclui até ${PRO.maxCompanies} empresas. No plano anual, isso dá ${PER_COMPANY} por mês para cada uma, usando as ${PRO.maxCompanies}.`,
           `Você está começando e quer usar de graça, sem prazo, dentro dos limites do plano ${FREE_LIMITS.label}.`,
           <>Você publica no Bluesky. <Link href="/agendar-posts-no-bluesky">Veja como agendar</Link>.</>,
           <>Você quer <Link href="/funcionalidades/mcp">agendar conversando com o ChatGPT ou o Claude</Link>, no {TIERS.PRO_AI.label}, ou ligar o seu sistema pela <Link href="/funcionalidades/api">API</Link>, que está em todos os planos.</>,
@@ -81,7 +83,7 @@ export default function MlabsAlternative() {
       <GuideSection title="Quando o mLabs vale mais a pena">
         <GuideList items={[
           "Você precisa publicar no LinkedIn ou no Google Meu Negócio.",
-          "Você tem uma marca só e prefere o plano anual.",
+          "Você tem uma marca só e quer o maior desconto para pagar o ano adiantado.",
           "Várias pessoas da equipe usam a conta, e você quer usuários ilimitados sem mudar de plano.",
           "Você quer relatórios de anúncios (Meta Ads, Google Ads) no mesmo lugar dos posts.",
         ]} />

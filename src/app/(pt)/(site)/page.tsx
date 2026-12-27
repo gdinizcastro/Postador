@@ -5,7 +5,6 @@ import { HowItWorks } from "@/components/site/HowItWorks";
 import { JsonLd } from "@/components/site/JsonLd";
 import { PanelShots } from "@/components/site/PanelShots";
 import { PlansSummary } from "@/components/site/PlansSummary";
-import { StatsSection } from "@/components/site/StatsSection";
 import { IconBuilding, IconCalendar, IconCheck, IconClock, IconLayers, IconPlay, IconShield, IconSparkle, IconWindows } from "@/components/site/icons";
 import { ACTIVE_PLATFORMS, networksText } from "@/lib/features";
 import { PLATFORM_LABEL } from "@/lib/format";
@@ -91,8 +90,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
-      <StatsSection />
 
       {/* Antes e depois */}
       <section className="bg-[#F2F5FA]">
