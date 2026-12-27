@@ -7,7 +7,7 @@ import { FakePhoto, Frame, Tag, Visual } from "./shared";
 // Primeira dobra: o sistema da pessoa manda um pedido e o post aparece agendado.
 export function ApiHero() {
   return (
-    <Visual label="Uma loja virtual envia um pedido para a API do Postador e o post aparece agendado no Instagram e no Facebook" className="pb-10">
+    <Visual label="Uma loja virtual envia um pedido para a API do Postador.site e o post aparece agendado no Instagram e no Facebook" className="pb-10">
       <Frame title="Sua loja virtual" dark>
         <div className="overflow-hidden rounded-2xl bg-night p-4 font-mono text-[11px] leading-relaxed text-white/80 sm:text-xs">
           <p className="seq-1"><span className="font-bold text-go">POST</span> /api/v1/posts</p>
@@ -38,7 +38,7 @@ export function UseCasesVisual() {
     ["n8n", "Um fluxo pronto agenda a semana"],
   ];
   return (
-    <Visual label="Exemplos de automação: loja virtual, planilha, site e n8n criando posts no Postador">
+    <Visual label="Exemplos de automação: loja virtual, planilha, site e n8n criando posts no Postador.site">
       <Frame title="O que dá para automatizar">
         <ul className="space-y-2.5">
           {rows.map(([a, b], i) => (

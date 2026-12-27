@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { selectCompany } from "@/app/app/actions";
+import { selectCompany } from "@/app/(pt)/app/actions";
 
 type Item = { id: string; name: string };
 

@@ -3,11 +3,12 @@
 // Guardamos só os tokens da sessão (accessJwt/refreshJwt), nunca a senha de app.
 import fs from "node:fs";
 import { jfetch, sleep } from "./http";
+import { BLUESKY_MAX_CHARS } from "./limits";
 import type { ConnectedAccount, DiscoveredAccount, MediaFile, PublishResult } from "./types";
 
 export const BLUESKY_ENTRYWAY = "https://bsky.social";
 const VIDEO_SERVICE = "https://video.bsky.app";
-export const BLUESKY_MAX_CHARS = 300; // em grafemas
+export { BLUESKY_MAX_CHARS };
 const IMAGE_MAX_BYTES = 1_000_000; // limite do app.bsky.embed.images
 
 type Session = { did: string; handle: string; accessJwt: string; refreshJwt: string; didDoc?: DidDoc };

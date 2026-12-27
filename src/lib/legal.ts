@@ -15,7 +15,7 @@ export const LEGAL = {
 // YouTube fora do MCP e da IA (exigência da verificação do Google). Aparece na home, em /en e na página do MCP.
 export const YOUTUBE_AI_NOTE =
   "O YouTube fica de fora da conexão com assistentes de IA (MCP): ChatGPT, Claude, n8n e outros apps conectados " +
-  "não leem dados do YouTube e não enviam, editam nem apagam vídeos no YouTube. Vídeos para o YouTube só são enviados pelo painel do Postador, " +
+  "não leem dados do YouTube e não enviam, editam nem apagam vídeos no YouTube. Vídeos para o YouTube só são enviados pelo painel do Postador.site, " +
   "depois que você mesmo escolhe o vídeo, revisa o título e a descrição e confirma o envio.";
 export const YOUTUBE_AI_NOTE_EN =
   "YouTube is excluded from our AI assistant integration (MCP): ChatGPT, Claude, n8n and other connected apps cannot read YouTube data " +

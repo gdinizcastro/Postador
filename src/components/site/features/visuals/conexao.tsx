@@ -10,7 +10,7 @@ const NAMES: Record<Platform, string> = {
 // Primeira dobra: a tela Contas com cada rede passando de "Conectar" para "Conectada".
 export function ConnectHero({ platforms }: { platforms: Platform[] }) {
   return (
-    <Visual label={`Tela Contas do Postador: ${platforms.map((p) => NAMES[p]).join(", ")} sendo conectados um depois do outro`}>
+    <Visual label={`Tela Contas do Postador.site: ${platforms.map((p) => NAMES[p]).join(", ")} sendo conectados um depois do outro`}>
       <Frame title="Contas" dark>
         <ul className="grid gap-2 sm:grid-cols-2">
           {platforms.map((p, i) => (
@@ -49,7 +49,7 @@ export function StepsVisual() {
             <IconLock className="size-3 text-[#14915A]" /> facebook.com
           </div>
           <div className="p-3 text-center">
-            <p className="text-xs font-bold">Permitir que o Postador publique?</p>
+            <p className="text-xs font-bold">Permitir que o Postador.site publique?</p>
             <span className="mt-2.5 inline-block rounded-lg bg-[#0866FF] px-3 py-1 text-[11px] font-bold text-white">Continuar</span>
           </div>
         </div>
@@ -99,7 +99,7 @@ export function SecurityVisual() {
     { t: "Login oficial de cada rede", d: "Você entra na página da própria rede. Nós nunca vemos a sua senha." },
     { t: "Chaves criptografadas", d: "As autorizações ficam guardadas com criptografia AES-256." },
     { t: "Conexão protegida (HTTPS)", d: "Tudo trafega com cadeado, do navegador ao servidor." },
-    { t: "Desconecte quando quiser", d: "Um clique no Postador ou nas configurações da rede." },
+    { t: "Desconecte quando quiser", d: "Um clique no Postador.site ou nas configurações da rede." },
   ];
   return (
     <Visual label="Quatro proteções: login oficial da rede, chaves criptografadas, conexão HTTPS e desconectar quando quiser">

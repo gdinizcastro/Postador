@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { captionAiAction } from "@/app/app/publicacoes/ia-actions";
+import { captionAiAction } from "@/app/(pt)/app/publicacoes/ia-actions";
 import type { Plan, Platform } from "@/generated/prisma/enums";
 
 export type AiInfo = { enabled: boolean; used: number; limit: number; plan: Plan };

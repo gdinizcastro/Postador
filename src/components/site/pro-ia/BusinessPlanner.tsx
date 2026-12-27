@@ -31,7 +31,7 @@ const BUSINESSES: Business[] = [
   {
     name: "Beleza e estética",
     pain: "A agenda está cheia e não sobra tempo para postar.",
-    fix: "Separe meia hora na segunda, deixe a semana agendada e atenda com calma. O Postador publica entre um atendimento e outro.",
+    fix: "Separe meia hora na segunda, deixe a semana agendada e atenda com calma. O Postador.site publica entre um atendimento e outro.",
     week: [
       { d: "Segunda", kind: "legenda", t: "O resultado da semana, com a sua foto", p: ["INSTAGRAM", "FACEBOOK"] },
       { d: "Terça", kind: "analise", t: "Quanto tempo dura cada procedimento", p: ["THREADS", "INSTAGRAM"] },

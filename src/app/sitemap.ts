@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { X_ENABLED } from "@/lib/features";
+import { GUIDES } from "@/components/site/guides";
 import { FEATURES, featureHref } from "@/components/site/features/catalog";
 
 // Endereço oficial do site (fixo: o sitemap precisa sempre apontar para o domínio público).
@@ -12,6 +13,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/en", priority: 0.7, changeFrequency: "monthly" },
     { path: "/precos", priority: 0.9, changeFrequency: "monthly" },
     ...(X_ENABLED ? [{ path: "/entenda-cobranca-x", priority: 0.5, changeFrequency: "monthly" as const }] : []),
+    ...GUIDES.map((g) => ({ path: g.path, priority: 0.8, changeFrequency: "monthly" as const })),
+    { path: "/sobre", priority: 0.4, changeFrequency: "yearly" },
     { path: "/pro-ia", priority: 0.8, changeFrequency: "monthly" },
     { path: "/funcionalidades", priority: 0.8, changeFrequency: "monthly" },
     ...FEATURES.map((f) => ({ path: featureHref(f.slug), priority: 0.8, changeFrequency: "monthly" as const })),

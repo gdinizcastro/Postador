@@ -22,7 +22,7 @@ function WinFrame({ title, children }: { title: string; children: React.ReactNod
 // Primeira dobra: o app aberto no Windows, na tela de entrar.
 export function WindowsHero() {
   return (
-    <Visual label="O app do Postador aberto no Windows, mostrando a tela de entrar com e-mail e senha e o link para criar conta">
+    <Visual label="O app do Postador.site aberto no Windows, mostrando a tela de entrar com e-mail e senha e o link para criar conta">
       <WinFrame title="Postador">
         <div className="grid place-items-center bg-[#F2F5FA] px-6 py-10">
           <div className="w-full max-w-xs rounded-2xl bg-white p-6 shadow-[0_12px_30px_rgba(14,17,22,.08)]">
@@ -46,7 +46,7 @@ export function WindowsHero() {
 // Atalho na área de trabalho e na barra de tarefas.
 export function ShortcutVisual() {
   return (
-    <Visual label="Ícone do Postador na área de trabalho e fixado na barra de tarefas do Windows">
+    <Visual label="Ícone do Postador.site na área de trabalho e fixado na barra de tarefas do Windows">
       <div className="overflow-hidden rounded-3xl bg-[linear-gradient(135deg,#0B3B8C,#0A6CF0_55%,#5AA7FF)] shadow-[0_24px_60px_rgba(14,17,22,.18)]">
         <div className="flex h-64 items-start gap-6 p-6">
           <div className="anim-bob flex w-20 flex-col items-center gap-1.5 rounded-lg bg-white/15 p-2 text-center text-xs font-semibold text-white">
@@ -70,8 +70,8 @@ export function ShortcutVisual() {
 // O mesmo painel do site, sempre atualizado.
 export function SameAccountVisual() {
   return (
-    <Visual label="O painel do Postador no app do Windows, com publicações agendadas no Instagram e no TikTok, igual ao do site">
-      <WinFrame title="Postador · Publicações">
+    <Visual label="O painel do Postador.site no app do Windows, com publicações agendadas no Instagram e no TikTok, igual ao do site">
+      <WinFrame title="Postador.site · Publicações">
         <div className="space-y-2.5 p-5">
           {[
             { t: "Promoção de sexta", d: "Sexta, 18:00", p: ["INSTAGRAM", "TIKTOK"] as const, tag: <Tag tone="info">Agendado</Tag> },

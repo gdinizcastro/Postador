@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { createTokenAction, type CreateTokenState } from "@/app/app/mcp/actions";
+import { createTokenAction, type CreateTokenState } from "@/app/(pt)/app/mcp/actions";
 
 // Cria um token pessoal e mostra o valor uma única vez, com botão de copiar.
 export function TokenCreator() {

@@ -7,7 +7,7 @@ import { FakePhoto, Frame, Tag, Visual } from "./shared";
 // Primeira dobra: a tela de nova publicação, com a legenda sendo escrita e as redes sendo marcadas.
 export function PublishHero({ platforms }: { platforms: Platform[] }) {
   return (
-    <Visual label={`Tela de nova publicação do Postador: uma foto, a legenda e ${platforms.length} redes marcadas para publicar ao mesmo tempo`}>
+    <Visual label={`Tela de nova publicação do Postador.site: uma foto, a legenda e ${platforms.length} redes marcadas para publicar ao mesmo tempo`}>
       <Frame title="Nova publicação" dark>
         <div className="flex gap-4">
           <div className="relative w-28 flex-none sm:w-36">

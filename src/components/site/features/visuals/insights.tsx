@@ -25,7 +25,7 @@ export function InsightsHero() {
   ];
   const d = linePath(FOLLOWERS, 300, 90);
   return (
-    <Visual label="Tela de Insights do Postador com seguidores, visualizações, interações e taxa de engajamento do mês, um gráfico de seguidores subindo e outro de interações por dia">
+    <Visual label="Tela de Insights do Postador.site com seguidores, visualizações, interações e taxa de engajamento do mês, um gráfico de seguidores subindo e outro de interações por dia">
       <Frame title="Insights · últimos 30 dias" dark>
         <div className="flex items-center justify-between gap-2">
           <div className="flex rounded-full bg-white/8 p-0.5 text-[11px] font-bold">

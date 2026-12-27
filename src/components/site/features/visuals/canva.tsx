@@ -11,9 +11,9 @@ const CanvaPill = ({ className = "" }: { className?: string }) => (
 // Primeira dobra: o post no Postador, a arte sendo editada no Canva e a volta para o post.
 export function CanvaHero() {
   return (
-    <Visual label="Uma foto de um post no Postador abre no Canva, ganha título e cores, e volta pronta para o post agendado no Instagram e no Facebook">
+    <Visual label="Uma foto de um post no Postador.site abre no Canva, ganha título e cores, e volta pronta para o post agendado no Instagram e no Facebook">
       <div className="grid items-center gap-4 sm:grid-cols-[1fr_auto_1fr]">
-        <Frame title="Nova publicação · Postador" dark className="seq-1">
+        <Frame title="Nova publicação · Postador.site" dark className="seq-1">
           <FakePhoto variant={0} className="aspect-[4/5] rounded-xl" />
           <span className="anim-glow mt-3 block rounded-xl bg-gradient-to-r from-[#00C4CC] to-[#7D2AE8] py-2 text-center text-sm font-bold">Editar no Canva</span>
         </Frame>
@@ -26,7 +26,7 @@ export function CanvaHero() {
           </div>
           <span className="mt-3 flex items-center justify-between gap-2 text-sm">
             <CanvaPill />
-            <span className="rounded-xl bg-white px-3 py-2 font-bold text-night">Voltar ao Postador</span>
+            <span className="rounded-xl bg-white px-3 py-2 font-bold text-night">Voltar ao Postador.site</span>
           </span>
         </Frame>
       </div>
@@ -43,7 +43,7 @@ export function CanvaHero() {
 // Volta automática: legenda, empresa e redes continuam no post.
 export function ReturnVisual() {
   return (
-    <Visual label="O post no Postador depois de voltar do Canva: a arte nova, a mesma legenda e as mesmas redes escolhidas antes">
+    <Visual label="O post no Postador.site depois de voltar do Canva: a arte nova, a mesma legenda e as mesmas redes escolhidas antes">
       <Frame title="Nova publicação · Padaria do Bairro">
         <div className="flex gap-4">
           <div className="relative w-36 flex-none">
@@ -85,11 +85,11 @@ export function FormatsVisual() {
 // Conexão segura: autoriza uma vez, desconecta quando quiser.
 export function CanvaSecurityVisual() {
   return (
-    <Visual label="Tela de autorização do Canva pedindo permissão para o Postador e a opção de desconectar em Meus dados">
+    <Visual label="Tela de autorização do Canva pedindo permissão para o Postador.site e a opção de desconectar em Meus dados">
       <div className="relative mx-auto max-w-sm">
         <div className="rounded-3xl border border-black/8 bg-white p-6 text-center shadow-[0_24px_60px_rgba(14,17,22,.12)]">
           <CanvaPill className="text-sm" />
-          <p className="mt-4 text-lg font-extrabold">O Postador quer acessar seus designs</p>
+          <p className="mt-4 text-lg font-extrabold">O Postador.site quer acessar seus designs</p>
           <p className="mt-2 text-sm text-black/60">Para abrir as fotos dos seus posts no Canva e trazer a arte pronta de volta.</p>
           <div className="mt-5 flex gap-2">
             <span className="flex-1 rounded-xl border border-black/15 py-2.5 text-sm font-bold text-black/60">Cancelar</span>

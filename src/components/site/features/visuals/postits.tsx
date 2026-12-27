@@ -125,7 +125,7 @@ export function PerCompanyVisual() {
 // Com o MCP, dá para guardar uma ideia pedindo para a IA.
 export function IdeaFromChatVisual() {
   return (
-    <Visual label="Uma conversa com a IA pedindo para guardar uma ideia, que aparece como post-it no mural do Postador">
+    <Visual label="Uma conversa com a IA pedindo para guardar uma ideia, que aparece como post-it no mural do Postador.site">
       <div className="mx-auto max-w-md space-y-3">
         <p className="seq-1 ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-brand px-4 py-2.5 text-sm text-white">Guarda no mural da padaria: fazer um vídeo do sonho de doce de leite.</p>
         <p className="seq-2 w-fit rounded-full bg-[#F1F2F4] px-3 py-1 font-mono text-[11px] text-black/60">salvar_ideia ✓</p>

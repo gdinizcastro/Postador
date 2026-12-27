@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { replyAction } from "@/app/app/comentarios/actions";
+import { replyAction } from "@/app/(pt)/app/comentarios/actions";
 
 // Botão que trava enquanto envia (evita responder duas vezes com um clique duplo).
 export function SubmitButton({ children, busy, className }: { children: React.ReactNode; busy: string; className: string }) {

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { deleteIdeaAction, moveIdeaAction, reorderIdeasAction, updateIdeaAction } from "@/app/app/ideias/actions";
+import { deleteIdeaAction, moveIdeaAction, reorderIdeasAction, updateIdeaAction } from "@/app/(pt)/app/ideias/actions";
 import { IconTrash } from "@/components/site/icons";
 import { IDEA_MAX_CHARS } from "@/lib/ideas-shared";
 import { ColorChoice, noteOf } from "./notes";

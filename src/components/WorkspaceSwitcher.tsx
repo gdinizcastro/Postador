@@ -1,6 +1,6 @@
 "use client";
 
-import { selectWorkspace } from "@/app/app/actions";
+import { selectWorkspace } from "@/app/(pt)/app/actions";
 
 type Item = { id: string; name: string; role: string };
 

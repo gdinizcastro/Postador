@@ -29,6 +29,7 @@ export function PlansSection({ title = `Teste grátis por ${TRIAL_DAYS.PRO} dias
               <p className="-mt-2 text-sm text-black/60">Tudo do {TIERS.PRO.label}, mais o estúdio de IA: imagens, vídeos curtos e análise da concorrência prontos para postar.</p>
               <div className="mt-auto flex flex-col gap-2.5">
                 <Link href="/cadastrar?plano=pro-ia" className={`${cta} bg-brand text-white hover:bg-brand-dark`}>TESTE GRÁTIS POR {TRIAL_DAYS.PRO_AI} DIAS</Link>
+                <Link href="/pro-ia" className="text-center font-bold text-brand hover:underline">Conheça o {TIERS.PRO_AI.label} por dentro</Link>
                 <p className="text-center text-sm text-black/55">Sem cartão de crédito. Sem cobrança automática.</p>
               </div>
             </PlanCard>

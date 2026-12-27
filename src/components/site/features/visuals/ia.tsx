@@ -6,7 +6,7 @@ import { FakePhoto, Frame, Visual } from "./shared";
 // Primeira dobra: o estúdio de IA criando imagens e um vídeo a partir de uma descrição.
 export function AiHero() {
   return (
-    <Visual label="Estúdio de IA do Postador: a pessoa descreve a imagem e a IA cria quatro opções e um vídeo curto">
+    <Visual label="Estúdio de IA do Postador.site: a pessoa descreve a imagem e a IA cria quatro opções e um vídeo curto">
       <Frame title="Estúdio de IA" dark>
         <div className="flex gap-1.5 text-[11px] font-bold">
           <span className="flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-ink"><IconImage className="size-3.5" />Imagem</span>
