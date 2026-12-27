@@ -1,5 +1,6 @@
 // Servidor MCP: quem pode usar, tokens pessoais, datas, proteção do download por link e edição de legenda.
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { after, test } from "node:test";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
@@ -117,4 +118,37 @@ test("YouTube fica de fora do MCP: não lista, não agenda e não mexe em posts 
   assert.equal((await db.post.findUniqueOrThrow({ where: { id: post.id } })).caption, "Oi");
   const ver = JSON.parse((await tool(server, "ver_publicacao")({ publicacao_id: post.id })).content[0].text) as { redes: { rede: string }[] };
   assert.deepEqual(ver.redes.map((r) => r.rede), ["FACEBOOK"]);
+});
+
+type Registered = { title?: string; description?: string; annotations?: Record<string, unknown>; inputSchema?: unknown };
+
+test("regras do diretório de conectores: sem criar mídia com IA, anotações completas e descrições neutras", async () => {
+  const server = buildMcpServer({ userId: "u", workspaceId: "w", allowed: true });
+  const tools = (server as unknown as { _registeredTools: Record<string, Registered> })._registeredTools;
+  const names = Object.keys(tools);
+  assert.equal(names.length, 20);
+  for (const gone of ["criar_imagem_ia", "criar_video_ia", "ver_criacao_ia"]) assert.ok(!names.includes(gone), gone);
+  for (const [name, t] of Object.entries(tools)) {
+    assert.equal(t.annotations?.title, t.title, `${name}: title`);
+    assert.equal(typeof t.annotations?.readOnlyHint, "boolean", `${name}: readOnlyHint`);
+    assert.equal(typeof t.annotations?.destructiveHint, "boolean", `${name}: destructiveHint`);
+  }
+  assert.equal(tools.cancelar_publicacao.annotations?.destructiveHint, true);
+
+  // O código inteiro das ferramentas (descrições, parâmetros e respostas) não cita outra ferramenta nem dá ordens ao modelo.
+  const source = await readFile(new URL("../src/lib/mcp/server.ts", import.meta.url), "utf8");
+  const code = source.replace(/^\s*\/\/.*$/gm, "").replace(/registerTool\("\w+"/g, "registerTool(");
+  for (const name of names) assert.ok(!new RegExp(`\\b${name}\\b`).test(code), `cita ${name}`);
+  assert.doesNotMatch(code, /confirme com|mostre|depois use|consulte com|criar_(imagem|video)/i);
+});
+
+test("ver_analise só mostra análises da própria conta, nunca imagens ou vídeos do estúdio", async () => {
+  const { user, workspace } = await seedWorkspace();
+  const other = await seedWorkspace();
+  const make = (workspaceId: string, kind: "IMAGE" | "ANALYSIS") =>
+    db.aiCreation.create({ data: { workspaceId, kind, status: "DONE", prompt: "x", result: "Relatório" } });
+  const [image, mine, theirs] = await Promise.all([make(workspace.id, "IMAGE"), make(workspace.id, "ANALYSIS"), make(other.workspace.id, "ANALYSIS")]);
+  const ver = tool(buildMcpServer({ userId: user.id, workspaceId: workspace.id, allowed: true }), "ver_analise");
+  assert.equal(JSON.parse((await ver({ analise_id: mine.id })).content[0].text).relatorio, "Relatório");
+  for (const id of [image.id, theirs.id]) assert.equal((await ver({ analise_id: id })).isError, true);
 });
