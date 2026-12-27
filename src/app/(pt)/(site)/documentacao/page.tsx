@@ -449,10 +449,14 @@ export default function Documentacao() {
               <tr><td><code>cancelar_publicacao</code></td><td>Cancela um post que ainda não saiu em nenhuma rede.</td></tr>
               <tr><td><code>tentar_de_novo</code></td><td>Repete só as redes que deram erro.</td></tr>
               <tr><td><code>salvar_ideia</code></td><td>Guarda um rascunho no mural de ideias.</td></tr>
+              <tr><td><code>ver_estatisticas</code></td><td>Mostra os números da empresa no período.</td></tr>
+              <tr><td><code>analisar_concorrente</code></td><td>Pede uma análise de um concorrente, com busca na web.</td></tr>
+              <tr><td><code>ver_analise</code></td><td>Mostra o relatório da análise quando fica pronto.</td></tr>
             </tbody>
           </table>
           <p>
             A lista acima mostra as ferramentas principais; ao se conectar, o assistente sempre recebe a lista completa e atual.
+            Criar imagens e vídeos com IA é só pelo painel.
             Conectar uma rede social sempre passa por você no navegador, porque a autorização é feita no site da própria rede.
             Pagamento, plano e equipe ficam só no painel. A IA respeita os limites do seu plano e nenhuma senha
             das redes passa por ela. <Link href="/funcionalidades/mcp">Mais detalhes</Link>.

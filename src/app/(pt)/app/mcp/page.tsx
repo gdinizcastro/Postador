@@ -117,8 +117,9 @@ export default async function McpPage({ searchParams }: PageProps<"/app/mcp">) {
             <li>Agendar ou publicar agora, com legenda diferente por rede, Reels e Stories</li>
             <li>Listar, editar, reagendar, cancelar e tentar de novo as publicações</li>
             <li>Salvar rascunhos no mural de ideias</li>
+            <li>Ver as estatísticas e pedir análises de concorrentes</li>
           </ul>
-          <p className="text-black/50">Valem os mesmos limites do seu plano. Tudo que a IA agenda aparece no painel e no calendário.</p>
+          <p className="text-black/50">Valem os mesmos limites do seu plano. Tudo que a IA agenda aparece no painel e no calendário. Criar imagens e vídeos com IA é só pelo painel, em <Link href="/app/ia" className="underline">Estúdio de IA</Link>.</p>
         </Section>
       </details>
     </div>
