@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { AffiliateForm } from "@/components/affiliates/AffiliateForm";
 import { CopyButton } from "@/components/affiliates/CopyButton";
+import { PitchPicker } from "@/components/affiliates/PitchPicker";
+import { affiliatePitches } from "@/components/affiliates/pitch-views";
 import { Flash } from "@/components/Flash";
 import { affiliateDashboard } from "@/lib/affiliates";
 import { COMMISSION_HOLD_DAYS, formatCents, maskName, MIN_PAYOUT_CENTS, PAYOUT_DAY } from "@/lib/affiliates-shared";
@@ -108,6 +110,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
           </div>
         )}
       </section>
+
+      {!a.suspendedAt && (
+        <section className={`${box} mt-5`}>
+          <h2 className="text-lg font-bold">Mensagens prontas</h2>
+          <p className="mb-5 mt-1 text-sm text-black/60">Escolha quem você quer indicar e copie o texto. Seu link já está nele.</p>
+          <PitchPicker pitches={affiliatePitches()} link={link} />
+        </section>
+      )}
 
       {a.payouts.length > 0 && (
         <section className={`${box} mt-5`}>
