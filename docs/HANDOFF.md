@@ -114,6 +114,11 @@ Próxima revisão Meta/Google (futura): comentários no painel e Insights comple
 - **Google Tag Manager** GTM-P23TPC8J em todas as páginas; sitemap e robots prontos.
 - **SEO** (27/12): páginas de busca em `src/components/site/guides.ts` + `GuidePage.tsx` (rodapé e sitemap leem dali); dados estruturados em `src/lib/structured-data.ts` (sem notas ou avaliações enquanto não houver reais); telas do painel na home em `src/assets/painel` (empresa de exemplo). Os valores da mLabs em `/alternativa-ao-mlabs` têm data: conferir de tempos em tempos. Páginas em português ficam em `src/app/(pt)`; `/en` tem layout raiz próprio.
 
+### Programa de afiliados (29/12/2026)
+- Regras em `src/lib/affiliates-shared.ts`; lógica em `src/lib/affiliates.ts`. Link `/r/<código>` (cookie de 60 dias, vale o último clique).
+- Comissão única por cliente: valor da 2ª mensalidade paga (mensal) ou 2 mensalidades (anual = 1/5 do valor pago). Liberada 7 dias após o pagamento, depois de conferir no Mercado Pago que não houve devolução.
+- O worker fecha os pagamentos no dia 10 (mínimo de R$ 100) e avisa os administradores. O Pix é feito à mão e marcado como pago em `/admin/afiliados`.
+
 ## 7. Histórico resumido (PRs)
 
 - **13/12:** #1 protótipo para `legacy/`; #2 esqueleto Next.js; #3 empresas; #4 fila/agendamento (entraram via #5). Deploy no VPS por IP.

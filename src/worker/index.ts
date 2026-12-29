@@ -3,6 +3,7 @@
 import { Worker } from "bullmq";
 import { expireEndedSubscriptions, expireTrials, resyncSubscriptions, sendTrialReminders } from "../lib/billing";
 import { expirePixPeriods, resyncPixPayments, sendPixReminders } from "../lib/pix";
+import { closePayouts, releaseCommissions, resyncReferralPayments } from "../lib/affiliates";
 import { resyncXRecharges } from "../lib/x-credits";
 import { db } from "../lib/db";
 import { cleanupCanvaDesigns } from "../lib/canva";
@@ -57,7 +58,11 @@ const expire = async () => {
     await run("assinaturas conferidas", resyncSubscriptions);
     await run("cobranças Pix conferidas", () => resyncPixPayments());
     await run("recargas de créditos do X conferidas", resyncXRecharges);
+    // Afiliados: pagamentos dos indicados, comissões que passaram dos 7 dias e fechamento do dia 10.
+    await run("pagamentos de clientes indicados registrados", () => resyncReferralPayments());
+    await run("comissões de afiliados liberadas", () => releaseCommissions());
   }
+  await run("pagamentos a afiliados fechados", () => closePayouts());
   await run("assinaturas encerradas", () => expireEndedSubscriptions());
   await run("avisos de renovação do Pix enviados", () => sendPixReminders());
   await run("períodos Pix encerrados", () => expirePixPeriods());

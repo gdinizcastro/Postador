@@ -42,6 +42,7 @@ model User {
   canvaConnection    CanvaConnection?
   canvaDesigns       CanvaDesign[]
   tickets            Ticket[]
+  affiliate          Affiliate?
 
   @@map("user")
 }
@@ -204,6 +205,8 @@ model Workspace {
   automationSuspendedAt DateTime?
   canvaDesigns CanvaDesign[]
   tickets      Ticket[]
+  // Conta criada pelo link de um afiliado (src/lib/affiliates.ts).
+  referral     Referral?
 }
 
 model Membership {
@@ -351,6 +354,113 @@ model XCreditSubscription {
   cardLastFour     String?
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
+}
+
+// ---------- Programa de afiliados (src/lib/affiliates.ts) ----------
+
+// Quem indica clientes. Os registros financeiros ficam mesmo se a pessoa apagar a conta (userId vira nulo).
+model Affiliate {
+  id              String                @id @default(cuid())
+  userId          String?               @unique
+  user            User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)
+  code            String                @unique // link: postador.site/r/<code>
+  fullName        String
+  email           String
+  // CPF/CNPJ e chave Pix criptografados (src/lib/crypto.ts).
+  documentEnc     String
+  pixKeyEnc       String
+  termsAcceptedAt DateTime
+  // Suspenso: o link para de valer e nenhuma comissão nova é gerada.
+  suspendedAt     DateTime?
+  clicks          Int                   @default(0)
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  referrals       Referral[]
+  commissions     AffiliateCommission[]
+  payouts         AffiliatePayout[]
+}
+
+// Cliente que criou a conta pelo link. Nunca muda de afiliado.
+model Referral {
+  id          String               @id @default(cuid())
+  affiliateId String
+  affiliate   Affiliate            @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+  workspaceId String?              @unique
+  workspace   Workspace?           @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  payments    ReferralPayment[]
+  commission  AffiliateCommission?
+
+  @@index([affiliateId, createdAt])
+}
+
+// Pagamentos de plano do cliente indicado (cartão e Pix), para saber qual é a segunda mensalidade.
+model ReferralPayment {
+  id          String       @id @default(cuid())
+  referralId  String
+  referral    Referral     @relation(fields: [referralId], references: [id], onDelete: Cascade)
+  ref         String       @unique // "mp:<id da cobrança>" ou "pix:<id>": aviso repetido não conta duas vezes
+  paymentId   String // id do pagamento no Mercado Pago, para conferir se não foi devolvido
+  cycle       BillingCycle
+  amountCents Int
+  paidAt      DateTime
+  createdAt   DateTime     @default(now())
+
+  @@index([referralId])
+}
+
+// PENDING = nos 7 dias de espera; AVAILABLE = liberada para o próximo pagamento; CANCELLED = devolução ou fraude.
+// Paga = tem payout com status PAID.
+enum CommissionStatus {
+  PENDING
+  AVAILABLE
+  CANCELLED
+}
+
+// Uma comissão por cliente indicado.
+model AffiliateCommission {
+  id           String           @id @default(cuid())
+  affiliateId  String
+  affiliate    Affiliate        @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+  referralId   String           @unique
+  referral     Referral         @relation(fields: [referralId], references: [id], onDelete: Cascade)
+  paymentId    String // pagamento do Mercado Pago que gerou a comissão
+  cycle        BillingCycle
+  amountCents  Int
+  status       CommissionStatus @default(PENDING)
+  availableAt  DateTime
+  cancelReason String?
+  payoutId     String?
+  payout       AffiliatePayout? @relation(fields: [payoutId], references: [id], onDelete: SetNull)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  @@index([affiliateId, status])
+  @@index([status, availableAt])
+  @@index([paymentId])
+}
+
+enum PayoutStatus {
+  OPEN
+  PAID
+}
+
+// Pagamento ao afiliado, fechado todo dia 10. O Pix é feito à mão e marcado como pago no painel de administração.
+model AffiliatePayout {
+  id          String                @id @default(cuid())
+  affiliateId String
+  affiliate   Affiliate             @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+  dueDate     DateTime // dia 10, 00:00 em Brasília
+  amountCents Int
+  pixKeyEnc   String // chave no dia do fechamento
+  status      PayoutStatus          @default(OPEN)
+  paidAt      DateTime?
+  createdAt   DateTime              @default(now())
+  commissions AffiliateCommission[]
+
+  @@unique([affiliateId, dueDate])
+  @@index([status, dueDate])
 }
 
 // ---------- Domínio: empresas, contas de rede e publicações ----------

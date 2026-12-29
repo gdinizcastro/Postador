@@ -1,4 +1,5 @@
 // Regras de cobrança: liga o estado da assinatura no Mercado Pago ao plano do workspace.
+import { recordCardPayment } from "./affiliates";
 import { db } from "./db";
 import { onPlanChanged, onSubscriptionCancelled, onTrialEndingSoon } from "./notify";
 import { cancelPreapproval, createProSubscription, createProSubscriptionCheckout, getAuthorizedPayment, getPreapproval, updatePreapprovalAmount, updatePreapprovalCard, type Charge, type PlanChoice, type Preapproval } from "./mercadopago";
@@ -215,7 +216,12 @@ export async function handleWebhook(type: string | null | undefined, dataId: str
   if (type === "subscription_authorized_payment") {
     // Cobrança mensal criada/paga/recusada: atualiza a assinatura (próxima cobrança e estado).
     const payment = await getAuthorizedPayment(dataId);
-    if (payment.preapproval_id) return applyPreapproval(await getPreapproval(payment.preapproval_id));
+    if (payment.preapproval_id) {
+      const pre = await getPreapproval(payment.preapproval_id);
+      const plan = await applyPreapproval(pre);
+      await recordCardPayment(payment, pre); // comissão de afiliado, se o cliente foi indicado
+      return plan;
+    }
   }
   return null;
 }

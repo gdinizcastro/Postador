@@ -31,7 +31,7 @@ export type Preapproval = {
   external_reference: string; // = workspaceId
   init_point?: string; // página de checkout do Mercado Pago (não usada no checkout transparente)
   next_payment_date?: string;
-  auto_recurring?: { transaction_amount?: number };
+  auto_recurring?: { transaction_amount?: number; frequency?: number; frequency_type?: string };
   // Resumo das cobranças: charged_quantity = quantas cobranças já foram pagas.
   summarized?: { charged_quantity?: number | null };
 };
@@ -117,7 +117,7 @@ export function cardErrorMessage(e: unknown): string {
 export const getPreapproval = (id: string) => mp<Preapproval>(`/preapproval/${id}`);
 
 // Cobrança de uma assinatura. payment.status = "approved" quando o cartão foi cobrado.
-export type AuthorizedPayment = { id: number | string; preapproval_id?: string; status?: string; payment?: { id?: number | string; status?: string } };
+export type AuthorizedPayment = { id: number | string; preapproval_id?: string; status?: string; transaction_amount?: number | string; payment?: { id?: number | string; status?: string } };
 export const getAuthorizedPayment = (id: string) => mp<AuthorizedPayment>(`/authorized_payments/${id}`);
 
 export const searchAuthorizedPayments = (preapprovalId: string) =>

@@ -14,6 +14,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/precos", priority: 0.9, changeFrequency: "monthly" },
     ...(X_ENABLED ? [{ path: "/entenda-cobranca-x", priority: 0.5, changeFrequency: "monthly" as const }] : []),
     ...GUIDES.map((g) => ({ path: g.path, priority: 0.8, changeFrequency: "monthly" as const })),
+    { path: "/afiliados", priority: 0.6, changeFrequency: "monthly" },
+    { path: "/afiliados/regulamento", priority: 0.2, changeFrequency: "yearly" },
     { path: "/sobre", priority: 0.4, changeFrequency: "yearly" },
     { path: "/pro-ia", priority: 0.8, changeFrequency: "monthly" },
     { path: "/funcionalidades", priority: 0.8, changeFrequency: "monthly" },

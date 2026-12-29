@@ -107,6 +107,9 @@ export const IconChat = ({ className = "size-5" }: P) => (
 export const IconWindows = ({ className = "size-6" }: P) => (
   <svg viewBox="0 0 24 24" strokeWidth={2.2} className={className} {...base}><path d="M3 5.5l8-1.2V11H3zM13 4l8-1.2V11h-8zM3 13h8v6.7l-8-1.2zM13 13h8v8.2l-8-1.2z" /></svg>
 );
+export const IconGift = ({ className = "size-5" }: P) => (
+  <svg viewBox="0 0 24 24" strokeWidth={2.2} className={className} {...base}><path d="M4 12v9h16v-9M2 7h20v5H2zM12 7v14M12 7S7.5 7 7.5 4.5 11 2.5 12 7c1-4.5 4.5-4.5 4.5-2.5S12 7 12 7z" /></svg>
+);
 export const IconDownload = ({ className = "size-5" }: P) => (
   <svg viewBox="0 0 24 24" strokeWidth={2.4} className={className} {...base}><path d="M12 3v12M7 10l5 5 5-5M4 21h16" /></svg>
 );
