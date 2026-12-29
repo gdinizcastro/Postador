@@ -1,6 +1,8 @@
 import crypto from "node:crypto";
+import { cookies } from "next/headers";
 import { auth } from "./auth";
 import { db } from "./db";
+import { APP_RETURN_COOKIE } from "./native-app-shared";
 export * from "./native-app-shared";
 
 // App do Postador para celular (mobile/). O app é o painel do site dentro de uma tela própria (WebView).
@@ -57,6 +59,12 @@ export async function checkAppBinding(token: string, verifier: string) {
   await db.verification.deleteMany({ where: { identifier: bindingId(token) } });
   const ok = row.expiresAt > new Date() && verifier.length >= 43 && verifier.length <= 128;
   return ok && crypto.timingSafeEqual(Buffer.from(sha256(verifier)), Buffer.from(row.value));
+}
+
+// No navegador do celular: devolve a pessoa ao app, na página `path` do painel.
+export async function returnToApp(path: string, userAgent: string | null) {
+  (await cookies()).delete(APP_RETURN_COOKIE);
+  return backToAppPage(appReturnUrl("abrir", { path }, userAgent), "Pronto!");
 }
 
 // Página simples que leva de volta ao app (com botão, caso o Chrome não abra sozinho).

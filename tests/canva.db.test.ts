@@ -8,9 +8,10 @@ import { exportJWK, generateKeyPair, SignJWT, createLocalJWKSet, type JWK } from
 import sharp from "sharp";
 import {
   CanvaError, canvaAccessToken, cleanupCanvaDesigns, createCanvaDraft, disconnectCanva, finishCanvaReturn, openCanvaDesign,
-  setCanvaKeysForTests,
+  isCanvaReturnFromApp, setCanvaKeysForTests, verifyCanvaReturn,
 } from "@/lib/canva";
 import { canvaBlockReason } from "@/lib/canva-access";
+import { consumeCanvaAppState, createCanvaAppState, isAppOAuthState, readCanvaAppState } from "@/lib/canva-oauth";
 import { fitCanvaSize } from "@/lib/canva-shared";
 import { decrypt, encrypt } from "@/lib/crypto";
 import { db } from "@/lib/db";
@@ -193,4 +194,30 @@ test("desconectar revoga no Canva e apaga os tokens; rascunhos velhos são limpo
   await db.$executeRaw`UPDATE "CanvaDesign" SET "updatedAt" = now() - interval '31 days' WHERE id = ${old.id}`;
   assert.ok(await cleanupCanvaDesigns() >= 1);
   assert.equal(await db.canvaDesign.count({ where: { id: old.id } }), 0);
+});
+
+test("app de celular: o link do editor leva a marca do app e a volta é reconhecida e aceita", async () => {
+  const { user, workspace } = await proAi();
+  await connect(user.id);
+  const d = await createCanvaDraft({ workspaceId: workspace.id, userId: user.id, format: "feed" });
+  mockFetch([[/\/designs$/, () => ({ design: { id: "D1", urls: { edit_url: "https://www.canva.com/api/design/tok/edit" } } })]]);
+  const state = new URL((await openCanvaDesign(d.id, user.id, true))!).searchParams.get("correlation_state")!;
+  assert.equal(state, `${d.correlationState}.app`);
+  assert.ok(state.length <= 50);
+
+  const jwt = await returnJwt(state);
+  assert.equal(isCanvaReturnFromApp(jwt), true);
+  assert.equal((await verifyCanvaReturn(jwt)).correlationState, d.correlationState);
+  assert.equal(isCanvaReturnFromApp(await returnJwt(d.correlationState)), false);
+  assert.equal(isCanvaReturnFromApp("lixo"), false);
+});
+
+test("app de celular: o estado da conexão fica no banco, preso à pessoa, e vale uma vez", async () => {
+  const state = await createCanvaAppState({ userId: "u1", verifier: "v", back: "/app/conta", draftId: "d1" });
+  assert.ok(isAppOAuthState(state));
+  assert.ok(!isAppOAuthState("abc") && !isAppOAuthState(null));
+  assert.deepEqual(await readCanvaAppState(state), { userId: "u1", verifier: "v", back: "/app/conta", draftId: "d1" });
+  assert.equal(await consumeCanvaAppState(state), true);
+  assert.equal(await consumeCanvaAppState(state), false);
+  assert.equal(await readCanvaAppState(state), null);
 });

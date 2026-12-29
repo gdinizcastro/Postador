@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { decrypt, encrypt } from "./crypto";
+import { db } from "./db";
 
 // Estado do OAuth do Canva num cookie criptografado (contra CSRF). Guarda o verificador do PKCE e,
 // quando a conexão começou por um "Editar no Canva", o rascunho para seguir direto para o editor.
@@ -28,6 +29,35 @@ export async function consumeCanvaOAuthState(state: string | null): Promise<Canv
     return null;
   }
 }
+
+// Conexão começada no app de celular: ela roda no navegador do celular, e o Canva pode devolver a pessoa
+// num navegador sem este cookie nem sessão. Por isso o estado fica no banco, preso à pessoa que começou,
+// e a marca no `state` diz ao retorno que ele é do app.
+type CanvaAppState = { userId: string; verifier: string; draftId?: string; back: string };
+const APP_STATE = "app.";
+const appStateId = (state: string) => `canva-oauth:${state}`;
+export const isAppOAuthState = (state: string | null): state is string => !!state?.startsWith(APP_STATE);
+
+export async function createCanvaAppState(payload: CanvaAppState) {
+  const state = APP_STATE + crypto.randomBytes(16).toString("hex");
+  await db.verification.create({
+    data: {
+      id: crypto.randomUUID(), identifier: appStateId(state), value: encrypt(JSON.stringify(payload)),
+      expiresAt: new Date(Date.now() + 10 * 60_000),
+    },
+  });
+  return state;
+}
+
+// Só lê; quem usa apaga com consumeCanvaAppState.
+export async function readCanvaAppState(state: string): Promise<CanvaAppState | null> {
+  const row = await db.verification.findFirst({ where: { identifier: appStateId(state), expiresAt: { gt: new Date() } } });
+  return row ? (JSON.parse(decrypt(row.value)) as CanvaAppState) : null;
+}
+
+// Vale uma vez: false se outro pedido já usou.
+export const consumeCanvaAppState = async (state: string) =>
+  (await db.verification.deleteMany({ where: { identifier: appStateId(state) } })).count === 1;
 
 // Só caminhos internos do painel (evita redirecionar para fora do site).
 export const safeBack = (v: string | null | undefined, fallback = "/app/conta") =>

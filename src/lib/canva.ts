@@ -12,7 +12,7 @@
 // Documentação: https://www.canva.dev/docs/connect/ (autenticação, assets, designs, exports e
 // "Return navigation"). No app do Canva: redirect URL /api/canva/callback e return URL /api/canva/retorno.
 import crypto from "node:crypto";
-import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
+import { createRemoteJWKSet, decodeJwt, jwtVerify, type JWTVerifyGetKey } from "jose";
 import sharp from "sharp";
 import { CANVA_FORMATS, fitCanvaSize, type CanvaFormat } from "./canva-shared";
 import { decrypt, encrypt } from "./crypto";
@@ -153,10 +153,25 @@ async function uploadAsset(token: string, bytes: Buffer, name: string) {
   return job.asset.id as string;
 }
 
+// Marca no correlation_state de quem abriu o editor pelo app de celular: na volta, o site sabe que deve
+// devolver a pessoa ao app, sem depender de cookie (editar pode levar mais que a validade dele).
+const FROM_APP = ".app";
+
+// O retorno do Canva é de quem saiu do app de celular? Só lê a marca; a assinatura é conferida
+// depois, em finishCanvaReturn.
+export function isCanvaReturnFromApp(jwt: string) {
+  try {
+    const s = decodeJwt(jwt).correlation_state;
+    return typeof s === "string" && s.endsWith(FROM_APP);
+  } catch {
+    return false;
+  }
+}
+
 // Link do editor com o correlation_state (volta no JWT do retorno). O link do Canva é temporário.
-function editLink(editUrl: string, correlationState: string) {
+function editLink(editUrl: string, correlationState: string, fromApp: boolean) {
   const u = new URL(editUrl);
-  u.searchParams.set("correlation_state", correlationState);
+  u.searchParams.set("correlation_state", correlationState + (fromApp ? FROM_APP : ""));
   return u.toString();
 }
 
@@ -203,7 +218,7 @@ export async function createCanvaDraft(input: CanvaDraftInput) {
 
 // Cria (ou reabre) o design no Canva e devolve o link do editor.
 // null = a pessoa ainda não conectou o Canva (ou a conexão caiu): mande para /api/canva/conectar.
-export async function openCanvaDesign(draftId: string, userId: string): Promise<string | null> {
+export async function openCanvaDesign(draftId: string, userId: string, fromApp = false): Promise<string | null> {
   const d = await db.canvaDesign.findFirst({ where: { id: draftId, userId } });
   if (!d) throw new CanvaError("Esta edição no Canva não foi encontrada. Comece de novo.");
   const token = await canvaAccessToken(userId);
@@ -212,7 +227,7 @@ export async function openCanvaDesign(draftId: string, userId: string): Promise<
   if (d.designId) {
     try {
       const r = await api(token, `/designs/${encodeURIComponent(d.designId)}`);
-      return editLink(r.design.urls.edit_url, d.correlationState);
+      return editLink(r.design.urls.edit_url, d.correlationState, fromApp);
     } catch (e) {
       // Design apagado no Canva ou de outra conta: cria um novo a partir da última imagem que voltou.
       console.warn("[canva] não deu para reabrir o design; criando outro:", (e as Error).message);
@@ -233,7 +248,7 @@ export async function openCanvaDesign(draftId: string, userId: string): Promise<
     body: JSON.stringify({ design_type: { type: "custom", width: d.width, height: d.height }, ...(assetId ? { asset_id: assetId } : {}), title }),
   });
   await db.canvaDesign.update({ where: { id: d.id }, data: { designId: r.design.id } });
-  return editLink(r.design.urls.edit_url, d.correlationState);
+  return editLink(r.design.urls.edit_url, d.correlationState, fromApp);
 }
 
 // ---------- Volta do Canva ----------
@@ -251,7 +266,8 @@ export async function verifyCanvaReturn(jwt: string) {
     return {
       canvaUserId: String(payload.sub ?? ""),
       designId: String(payload.design_id ?? ""),
-      correlationState: payload.correlation_state,
+      correlationState: payload.correlation_state.endsWith(FROM_APP)
+        ? payload.correlation_state.slice(0, -FROM_APP.length) : payload.correlation_state,
     };
   } catch (e) {
     console.warn("[canva] retorno inválido:", (e as Error).message);

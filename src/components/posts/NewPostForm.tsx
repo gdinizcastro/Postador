@@ -118,6 +118,13 @@ export function NewPostForm({ companies, initialCompanyId, initialScheduledAt, i
       try {
         sessionStorage.setItem(`postador:canva:${j.draftId}`, JSON.stringify({ selected, overrides, showOverrides, formats, firstComment }));
       } catch { /* navegador sem armazenamento: só as contas não voltam marcadas */ }
+      // No app de celular o Canva abre no navegador e esta tela continua aqui: se a pessoa voltar sem terminar,
+      // libera os botões.
+      document.addEventListener("visibilitychange", function back() {
+        if (document.visibilityState !== "visible") return;
+        document.removeEventListener("visibilitychange", back);
+        setBusy(null);
+      });
       window.location.href = j.url;
     } catch (err) {
       setError((err as Error).message);

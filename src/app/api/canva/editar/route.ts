@@ -1,6 +1,7 @@
 import { CanvaError, createCanvaDraft, openCanvaDesign } from "@/lib/canva";
 import { canvaBlockReason } from "@/lib/canva-access";
 import { isCanvaFormat } from "@/lib/canva-shared";
+import { isNativeAppUA } from "@/lib/native-app-shared";
 import { findVisibleCompany, permissionError, requireWorkspace } from "@/lib/session";
 
 // "Editar no Canva" na nova publicação. Corpo JSON: { companyId, caption, mediaId?, format?, reopenId? }.
@@ -14,7 +15,7 @@ export async function POST(req: Request) {
   const company = await findVisibleCompany(ctx, str(b.companyId));
 
   let draftId: string;
-  let url: string | null;
+  let url: string | null = null;
   try {
     const draft = await createCanvaDraft({
       workspaceId: ctx.workspace.id, userId: ctx.user.id, companyId: company?.id ?? null,
@@ -22,7 +23,9 @@ export async function POST(req: Request) {
       sourceMediaId: str(b.mediaId), format: isCanvaFormat(b.format) ? b.format : undefined, reopenId: str(b.reopenId),
     });
     draftId = draft.id;
-    url = await openCanvaDesign(draft.id, ctx.user.id);
+    // No app de celular o Canva abre sempre pelo navegador (dentro do app o login do Canva não funciona
+    // direito): /api/canva/conectar vai para lá e, se a conta já está conectada, segue para o editor.
+    if (!isNativeAppUA(req.headers.get("user-agent"))) url = await openCanvaDesign(draft.id, ctx.user.id);
   } catch (e) {
     if (e instanceof CanvaError) return Response.json({ error: e.message }, { status: 400 });
     console.error("[canva] falha ao abrir o editor:", e);
