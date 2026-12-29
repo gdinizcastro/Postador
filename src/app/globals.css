@@ -191,6 +191,10 @@ html {
 .anim-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: pd-draw 6s ease-out infinite both; }
 @keyframes pd-draw { from { stroke-dashoffset: 1; } 35%, 92% { stroke-dashoffset: 0; } to { stroke-dashoffset: 1; } }
 
+/* Página de afiliados: conversa que entra fala por fala, uma vez só. */
+.chat-in { animation: pd-chat-in 0.45s cubic-bezier(.2, .9, .3, 1.15) both; }
+@keyframes pd-chat-in { from { opacity: 0; transform: translateY(14px) scale(0.96); } to { opacity: 1; transform: none; } }
+
 /* Entrada suave ao rolar a página (componente Reveal). */
 .reveal-wait { opacity: 0; transform: translateY(28px); }
 .reveal-in { opacity: 1; transform: none; transition: opacity 0.7s ease-out, transform 0.7s ease-out; }
@@ -201,7 +205,7 @@ html {
 
 @media (prefers-reduced-motion: reduce) {
   .anim-pop, .anim-cycle3, .anim-drag, .anim-cursor, .anim-drop, .anim-swap, .anim-shimmer, .anim-progress, .anim-caret, .anim-spin, .anim-glow, .anim-grow, .anim-draw,
-  .seq-1, .seq-2, .seq-3, .seq-4, .seq-5, .seq-6 { animation: none; }
+  .chat-in, .seq-1, .seq-2, .seq-3, .seq-4, .seq-5, .seq-6 { animation: none; }
   .anim-cycle3:not(:first-child), .anim-cursor { display: none; }
   .anim-draw { stroke-dashoffset: 0; }
   .reveal-wait { opacity: 1; transform: none; }
