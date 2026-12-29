@@ -51,6 +51,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
           <nav className="flex flex-wrap gap-5">
             <Link href="/precos" className="hover:text-white">Planos</Link>
             <Link href="/pro-ia" className="hover:text-white">Plano {TIERS.PRO_AI.label}</Link>
+            <Link href="/afiliados" className="hover:text-white">Afiliados</Link>
             <Link href="/sobre" className="hover:text-white">Sobre</Link>
             {X_ENABLED && <Link href="/entenda-cobranca-x" className="hover:text-white">Cobrança do X</Link>}
             <Link href="/termos" className="hover:text-white">Termos de Serviço</Link>

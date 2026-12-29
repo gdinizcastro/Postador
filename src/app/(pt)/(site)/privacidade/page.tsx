@@ -35,6 +35,7 @@ export default function Privacidade() {
         <li><strong>Conteúdo:</strong> as fotos, vídeos e legendas que você envia e a data de agendamento.</li>
         <li><strong>Resultado das publicações:</strong> situação (agendada, publicada, com erro), identificador do post criado na rede e mensagens de erro.</li>
         <li><strong>Pagamento:</strong> se você assinar um plano pago, o pagamento é feito no Mercado Pago. Recebemos apenas o status da assinatura e as datas de cobrança. <strong>Não recebemos nem guardamos dados de cartão.</strong></li>
+        <li><strong>Programa de afiliados:</strong> de quem participa, guardamos nome, e-mail, CPF ou CNPJ e chave Pix (os dois últimos criptografados), para pagar as comissões. De quem cria a conta por um link de afiliado, guardamos qual afiliado indicou e os valores e datas dos pagamentos do plano. O afiliado vê só o começo do nome, a data do cadastro e a situação da comissão. Os registros de pagamento podem ser mantidos depois da exclusão da conta, pelo prazo que a lei exigir.</li>
         <li><strong>Suporte:</strong> quando você fala com a gente pelo site, pelo painel ou por e-mail, guardamos seu nome, e-mail, WhatsApp (se informar), a mensagem e nossas respostas, para atender o pedido.</li>
         <li><strong>Dados técnicos:</strong> endereço IP e navegador associados à sua sessão de login, para segurança.</li>
         <li><strong>Estatísticas de uso:</strong> páginas visitadas, cliques, rolagem, tipo de aparelho e navegador, região aproximada e um identificador do navegador ou aparelho guardado em cookie, coletados pelo Google Analytics no site, no painel e nos aplicativos.</li>
@@ -156,9 +157,10 @@ export default function Privacidade() {
       </p>
 
       <h2>10. Cookies</h2>
-      <p>Usamos dois tipos de cookies:</p>
+      <p>Usamos três tipos de cookies:</p>
       <ul>
         <li><strong>Necessários:</strong> mantêm você logado e protegem o login nas redes sociais.</li>
+        <li><strong>Indicação:</strong> se você chegar pelo link de um afiliado, um cookie guarda por 60 dias quem indicou, para o afiliado receber a comissão.</li>
         <li><strong>Estatísticas:</strong> os do Google Analytics (como <code>_ga</code>), que mostram como o site, o painel e os aplicativos são usados.</li>
       </ul>
       <p>

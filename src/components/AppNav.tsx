@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconBuilding, IconCalendar, IconCard, IconChart, IconChat, IconHome, IconLink, IconList, IconNote, IconSparkle, IconUser, IconUsers } from "@/components/site/icons";
+import { IconBuilding, IconCalendar, IconCard, IconChart, IconChat, IconGift, IconHome, IconLink, IconList, IconNote, IconSparkle, IconUser, IconUsers } from "@/components/site/icons";
 
 const ITEMS = [
   { href: "/app", label: "Painel", Icon: IconHome },
@@ -18,6 +18,7 @@ const ITEMS = [
   { href: "/app/mcp", label: "IA e API", Icon: IconSparkle },
   { href: "/app/plano", label: "Plano", Icon: IconCard },
   { href: "/app/conta", label: "Meus dados", Icon: IconUser },
+  { href: "/app/afiliados", label: "Afiliados", Icon: IconGift },
   { href: "/app/suporte", label: "Suporte", Icon: IconChat },
 ];
 

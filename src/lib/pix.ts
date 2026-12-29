@@ -2,6 +2,7 @@
 // O período pago fica em Workspace.pixPaidUntil; 3 dias antes de vencer o dono recebe um e-mail
 // convidando a renovar. Sem renovar, a conta vai para o plano Grátis (nada é apagado).
 import crypto from "node:crypto";
+import { cancelCommissionByPayment, recordPixPayment } from "./affiliates";
 import { db } from "./db";
 import { BillingError, carryOver, DEFAULT_CHOICE, planFor, type PlanChoice } from "./billing";
 import { createPixPayment, getPayment, type MpPayment } from "./mercadopago";
@@ -101,7 +102,9 @@ export async function applyPixPayment(p: MpPayment, now = new Date()) {
   if (status !== "APPROVED") {
     // Recusado/expirado/estornado. Estorno de um Pix já aplicado não tira o período sozinho: é caso
     // raro e manual (o dono decide pelo painel de administração).
-    return db.pixPayment.update({ where: { id: pix.id }, data: { status } });
+    const updated = await db.pixPayment.update({ where: { id: pix.id }, data: { status } });
+    if (status === "REFUNDED") await cancelCommissionByPayment(pix.externalId);
+    return updated;
   }
   if (pix.status === "APPROVED") return pix;
   if (pix.xCredits > 0) {
@@ -122,6 +125,8 @@ export async function applyPixPayment(p: MpPayment, now = new Date()) {
       data: { plan: "PRO", tier: pix.tier, pixPaidUntil: periodEnd, ...(pix.promo && ws.promoMonthsLeft > 0 ? { promoMonthsLeft: { decrement: 1 } } : {}) },
     }),
   ]);
+  // Comissão de afiliado, se o cliente foi indicado. Se falhar, o worker registra na próxima hora.
+  await recordPixPayment(updated, now).catch((e) => console.error("[afiliados] falha ao registrar Pix", updated.id, e));
   await onPixPaid(ws.id, ws.plan, periodEnd, pix.tier, pix.amountCents / 100);
   return updated;
 }

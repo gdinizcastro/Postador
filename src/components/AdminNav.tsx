@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconBolt, IconChat, IconHome, IconList, IconShield, IconUser } from "@/components/site/icons";
+import { IconBolt, IconChat, IconGift, IconHome, IconList, IconShield, IconUser } from "@/components/site/icons";
 
 const ITEMS = [
   { href: "/admin", label: "Visão geral", Icon: IconHome },
   { href: "/admin/usuarios", label: "Usuários", Icon: IconUser },
   { href: "/admin/tickets", label: "Tickets", Icon: IconChat },
   { href: "/admin/creditos-x", label: "Créditos do X", Icon: IconBolt },
+  { href: "/admin/afiliados", label: "Afiliados", Icon: IconGift },
   { href: "/admin/interessados", label: "Lista de espera (EN)", Icon: IconList },
   { href: "/app/conta#duas-etapas", label: "Segurança", Icon: IconShield },
 ];

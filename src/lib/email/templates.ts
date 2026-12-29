@@ -295,3 +295,28 @@ export function waitlistJoinedEmail(e: { email: string; name: string | null; cou
     replyTo: e.email,
   };
 }
+
+// ---------- Afiliados ----------
+
+export function affiliatePaidEmail(name: string, amount: number) {
+  return {
+    subject: `Comissão paga: ${formatBRL(amount)}`,
+    ...layout("Sua comissão foi paga", [
+      { p: esc(hello(name)) },
+      { p: `Enviamos <strong>${formatBRL(amount)}</strong> por Pix para a chave cadastrada no programa de afiliados.` },
+      { p: "Obrigado por indicar o Postador.site!" },
+      { button: { label: "Ver minhas comissões", url: `${BASE_URL}/app/afiliados` } },
+    ]),
+  };
+}
+
+export function affiliatePayoutsDueEmail(count: number, total: number) {
+  return {
+    subject: `[Afiliados] ${count} pagamento(s) para fazer: ${formatBRL(total)}`,
+    ...layout("Dia de pagar os afiliados", [
+      { p: `Há <strong>${count}</strong> pagamento(s) em aberto, somando <strong>${formatBRL(total)}</strong>.` },
+      { p: "Faça o Pix de cada um e marque como pago no painel de administração." },
+      { button: { label: "Ver os pagamentos", url: `${BASE_URL}/admin/afiliados` } },
+    ]),
+  };
+}

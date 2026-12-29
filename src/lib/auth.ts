@@ -7,6 +7,8 @@ import { admin, jwt, oneTimeToken, twoFactor } from "better-auth/plugins";
 import { mcp } from "@better-auth/mcp";
 import { cimd } from "@better-auth/cimd";
 import { fetchClientMetadataResource } from "@better-auth/cimd/node";
+import { AFFILIATE_COOKIE } from "./affiliates-shared";
+import { attachReferral } from "./affiliates";
 import { db } from "./db";
 import { env, BASE_URL } from "./env";
 import { sendEmail } from "./email/brevo";
@@ -69,9 +71,9 @@ export const auth = betterAuth({
     user: {
       create: {
         // Todo usuário novo ganha um workspace próprio em teste grátis do Pro (sem cartão).
-        after: async (user) => {
+        after: async (user, ctx) => {
           const trialEndsAt = trialEnd();
-          await db.workspace.create({
+          const workspace = await db.workspace.create({
             data: {
               name: user.name ? `Workspace de ${user.name}` : "Meu workspace",
               plan: "TRIAL",
@@ -79,6 +81,8 @@ export const auth = betterAuth({
               memberships: { create: { userId: user.id, role: "OWNER" } },
             },
           });
+          // Chegou pelo link de um afiliado (/r/<código>): liga o cliente a ele. Vale no cadastro com senha e com Google.
+          await attachReferral(workspace.id, ctx?.getCookie(AFFILIATE_COOKIE));
           await onSignup(user, trialEndsAt);
         },
       },

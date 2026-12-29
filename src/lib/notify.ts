@@ -1,9 +1,10 @@
 // Avisos ao cliente (e-mails) e listas do Brevo quando algo muda na conta.
 // Tudo aqui é "melhor esforço": uma falha no Brevo nunca derruba o cadastro, o webhook ou o worker.
+import { adminEmails } from "./admin-emails";
 import { db } from "./db";
 import { approvalTemplate, sendWhatsAppTemplate, whatsappConfigured } from "./whatsapp";
 import { sendEmail, setContactList, type Email } from "./email/brevo";
-import { approvalDecisionEmail, approvalHeldEmail, approvalRequestEmail, confirmationHeldEmail, type ApprovalEmailKind, pixPaidEmail, pixRenewalEmail, proActivatedEmail, proEndedEmail, subscriptionCancelledEmail, teamInviteEmail, trialEndedEmail, trialEndingEmail, welcomeEmail, xCreditsEmail } from "./email/templates";
+import { affiliatePaidEmail, affiliatePayoutsDueEmail, approvalDecisionEmail, approvalHeldEmail, approvalRequestEmail, confirmationHeldEmail, type ApprovalEmailKind, pixPaidEmail, pixRenewalEmail, proActivatedEmail, proEndedEmail, subscriptionCancelledEmail, teamInviteEmail, trialEndedEmail, trialEndingEmail, welcomeEmail, xCreditsEmail } from "./email/templates";
 import type { Plan, PlanTier } from "@/generated/prisma/enums";
 
 type Person = { email: string; name?: string | null };
@@ -130,4 +131,15 @@ export async function onConfirmationHeld(postId: string) {
   if (!a) return;
   const email = confirmationHeldEmail(a.post.company.name, postId);
   for (const p of a.people) await safe("e-mail de confirmação do TikTok", () => mail(p, email));
+}
+
+// ---------- Afiliados ----------
+
+export async function onAffiliatePaid(to: Person, amount: number) {
+  await safe("e-mail de comissão paga", () => mail(to, affiliatePaidEmail(to.name ?? "", amount)));
+}
+
+// Dia 10: um e-mail só para os administradores, com o total a pagar.
+export async function onPayoutsClosed(count: number, total: number) {
+  for (const email of adminEmails()) await safe("e-mail de pagamentos a afiliados", () => mail({ email }, affiliatePayoutsDueEmail(count, total)));
 }
