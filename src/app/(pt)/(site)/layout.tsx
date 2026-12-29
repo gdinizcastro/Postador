@@ -22,12 +22,11 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       <header className="bg-dots text-white">
         <div className="relative mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4">
           <Logo onDark large />
-          <nav className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px] md:gap-x-4 md:text-sm">
+          <nav className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px]">
             <FeaturesMenu />
             <Link href="/#como-funciona" className="hidden text-white/75 hover:text-white md:inline">Como funciona</Link>
             <Link href="/precos" className="text-white/75 hover:text-white">Planos</Link>
             <Link href="/afiliados" className="text-white/75 hover:text-white">Afiliados</Link>
-            <Link href="/precos#duvidas" className="hidden text-white/75 hover:text-white md:inline">Dúvidas</Link>
             <LanguageSwitcher current="pt" />
             <Link href="/entrar" className="font-semibold text-white">Entrar</Link>
             <Link href="/cadastrar" className="cta rounded-xl bg-brand px-5 py-3 font-extrabold tracking-wide text-white hover:bg-brand-dark">TESTE GRÁTIS</Link>
