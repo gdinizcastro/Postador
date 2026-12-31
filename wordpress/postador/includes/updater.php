@@ -41,7 +41,7 @@ add_filter(
 			return $result;
 		}
 		return (object) array(
-			'name'          => 'Postador',
+			'name'          => 'Postador.site Social Publisher',
 			'slug'          => 'postador',
 			'version'       => $latest['version'],
 			'author'        => '<a href="https://postador.site">Postador.site</a>',

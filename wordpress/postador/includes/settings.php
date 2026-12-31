@@ -25,20 +25,20 @@ function postador_menu() {
 			wp_localize_script(
 				'postador-settings',
 				'postadorSettings',
-				array( 'title' => __( 'Default image', 'postador' ), 'button' => __( 'Use this image', 'postador' ) )
+				array( 'title' => __( 'Default image', 'postador-site-social-publisher' ), 'button' => __( 'Use this image', 'postador-site-social-publisher' ) )
 			);
 		}
 	);
 }
 
 function postador_action_links( $links ) {
-	array_unshift( $links, '<a href="' . esc_url( admin_url( 'options-general.php?page=postador' ) ) . '">' . esc_html__( 'Settings', 'postador' ) . '</a>' );
+	array_unshift( $links, '<a href="' . esc_url( admin_url( 'options-general.php?page=postador' ) ) . '">' . esc_html__( 'Settings', 'postador-site-social-publisher' ) . '</a>' );
 	return $links;
 }
 
 function postador_guard( $action ) {
 	if ( ! current_user_can( 'manage_options' ) ) {
-		wp_die( esc_html__( 'You are not allowed to change these settings.', 'postador' ), 403 );
+		wp_die( esc_html__( 'You are not allowed to change these settings.', 'postador-site-social-publisher' ), 403 );
 	}
 	check_admin_referer( $action );
 }
@@ -68,21 +68,21 @@ function postador_handle_connect() {
 	postador_guard( 'postador_connect' );
 	$key = isset( $_POST['key'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['key'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- conferido em postador_guard.
 	if ( 0 !== strpos( $key, 'pak_' ) ) {
-		postador_back( 'error', __( 'The key starts with pak_. Copy the whole key from your Postador dashboard.', 'postador' ) );
+		postador_back( 'error', __( 'The key starts with pak_. Copy the whole key from your Postador dashboard.', 'postador-site-social-publisher' ) );
 	}
 	$me = postador_api( 'GET', '/me', array( 'key' => $key ) );
 	if ( is_wp_error( $me ) ) {
 		postador_back( 'error', $me->get_error_message() );
 	}
 	if ( ! empty( $me['read_only'] ) ) {
-		postador_back( 'error', __( 'This key is read-only and cannot publish. Create another one without the read-only option ("Só leitura").', 'postador' ) );
+		postador_back( 'error', __( 'This key is read-only and cannot publish. Create another one without the read-only option ("Só leitura").', 'postador-site-social-publisher' ) );
 	}
 	$companies = postador_api( 'GET', '/companies', array( 'key' => $key ) );
 	if ( is_wp_error( $companies ) ) {
 		postador_back( 'error', $companies->get_error_message() );
 	}
 	if ( empty( $companies['data'] ) ) {
-		postador_back( 'error', __( 'Create a company in Postador and connect your networks before you continue.', 'postador' ) );
+		postador_back( 'error', __( 'Create a company in Postador and connect your networks before you continue.', 'postador-site-social-publisher' ) );
 	}
 	update_option( 'postador_api_key', $key, false );
 	$ids     = wp_list_pluck( $companies['data'], 'id' );
@@ -93,14 +93,14 @@ function postador_handle_connect() {
 			postador_back( 'error', $r->get_error_message() );
 		}
 	}
-	postador_back( 'success', __( 'Connected! Check the company and the accounts below.', 'postador' ) );
+	postador_back( 'success', __( 'Connected! Check the company and the accounts below.', 'postador-site-social-publisher' ) );
 }
 
 function postador_handle_company() {
 	postador_guard( 'postador_company' );
 	$id = isset( $_POST['company_id'] ) ? sanitize_text_field( wp_unslash( $_POST['company_id'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
 	$r  = postador_use_company( $id );
-	postador_back( is_wp_error( $r ) ? 'error' : 'success', is_wp_error( $r ) ? $r->get_error_message() : __( 'Company changed.', 'postador' ) );
+	postador_back( is_wp_error( $r ) ? 'error' : 'success', is_wp_error( $r ) ? $r->get_error_message() : __( 'Company changed.', 'postador-site-social-publisher' ) );
 }
 
 function postador_handle_settings() {
@@ -121,7 +121,7 @@ function postador_handle_settings() {
 		)
 	);
 	// phpcs:enable
-	postador_back( 'success', __( 'Settings saved.', 'postador' ) );
+	postador_back( 'success', __( 'Settings saved.', 'postador-site-social-publisher' ) );
 }
 
 function postador_handle_disconnect() {
@@ -130,7 +130,7 @@ function postador_handle_disconnect() {
 	delete_option( 'postador_accounts' );
 	postador_save_settings( array( 'company_id' => '', 'accounts' => array() ) );
 	wp_unschedule_hook( 'postador_send' );
-	postador_back( 'success', __( 'Disconnected. Posts that were already scheduled stay in Postador.', 'postador' ) );
+	postador_back( 'success', __( 'Disconnected. Posts that were already scheduled stay in Postador.', 'postador-site-social-publisher' ) );
 }
 
 function postador_delays() {
@@ -139,17 +139,17 @@ function postador_delays() {
 
 function postador_delay_label( $minutes ) {
 	if ( 0 === $minutes ) {
-		return __( 'As soon as the post is published', 'postador' );
+		return __( 'As soon as the post is published', 'postador-site-social-publisher' );
 	}
 	if ( $minutes < 60 ) {
 		/* translators: %d: minutes. */
-		return sprintf( __( '%d minutes after the post', 'postador' ), $minutes );
+		return sprintf( __( '%d minutes after the post', 'postador-site-social-publisher' ), $minutes );
 	}
 	if ( 1440 === $minutes ) {
-		return __( '1 day after the post', 'postador' );
+		return __( '1 day after the post', 'postador-site-social-publisher' );
 	}
 	/* translators: %d: hours. */
-	return sprintf( _n( '%d hour after the post', '%d hours after the post', $minutes / 60, 'postador' ), $minutes / 60 );
+	return sprintf( _n( '%d hour after the post', '%d hours after the post', $minutes / 60, 'postador-site-social-publisher' ), $minutes / 60 );
 }
 
 function postador_post_types() {
@@ -204,23 +204,23 @@ function postador_settings_page() {
 }
 
 function postador_connect_card() {
-	echo '<div class="postador-card"><h2>' . esc_html__( 'Connect your account', 'postador' ) . '</h2>';
-	echo '<p>' . esc_html__( 'Publish on your site and Postador takes the post to your social networks. It also works with a free account, within its limits.', 'postador' ) . '</p>';
-	echo '<p>' . esc_html__( 'No account yet?', 'postador' ) . ' <a href="' . esc_url( POSTADOR_SITE . '/cadastrar' ) . '" target="_blank" rel="noopener">' . esc_html__( 'Create a Postador account', 'postador' ) . '</a></p><ol>';
+	echo '<div class="postador-card"><h2>' . esc_html__( 'Connect your account', 'postador-site-social-publisher' ) . '</h2>';
+	echo '<p>' . esc_html__( 'Publish on your site and Postador takes the post to your social networks. It also works with a free account, within its limits.', 'postador-site-social-publisher' ) . '</p>';
+	echo '<p>' . esc_html__( 'No account yet?', 'postador-site-social-publisher' ) . ' <a href="' . esc_url( POSTADOR_SITE . '/cadastrar' ) . '" target="_blank" rel="noopener">' . esc_html__( 'Create a Postador account', 'postador-site-social-publisher' ) . '</a></p><ol>';
 	echo '<li>' . wp_kses_post(
 		sprintf(
 			/* translators: %s: address of the API screen. */
-			__( 'Open the <a href="%s" target="_blank" rel="noopener">Postador API</a> screen and create a key.', 'postador' ),
+			__( 'Open the <a href="%s" target="_blank" rel="noopener">Postador API</a> screen and create a key.', 'postador-site-social-publisher' ),
 			esc_url( POSTADOR_SITE . '/app/api' )
 		)
-	) . '</li><li>' . esc_html__( 'Copy the key and paste it here.', 'postador' ) . '</li></ol>';
+	) . '</li><li>' . esc_html__( 'Copy the key and paste it here.', 'postador-site-social-publisher' ) . '</li></ol>';
 	if ( defined( 'POSTADOR_API_KEY' ) && POSTADOR_API_KEY ) {
-		echo '<p>' . esc_html__( 'The key is set in the wp-config.php file. Change it there.', 'postador' ) . '</p></div>';
+		echo '<p>' . esc_html__( 'The key is set in the wp-config.php file. Change it there.', 'postador-site-social-publisher' ) . '</p></div>';
 		return;
 	}
 	postador_form( 'postador_connect' );
-	echo '<p><label for="postador-key" class="screen-reader-text">' . esc_html__( 'API key', 'postador' ) . '</label><input id="postador-key" type="password" name="key" class="regular-text" placeholder="pak_…" autocomplete="off" required> ';
-	echo '<button class="button button-primary">' . esc_html__( 'Connect', 'postador' ) . '</button></p></form></div>';
+	echo '<p><label for="postador-key" class="screen-reader-text">' . esc_html__( 'API key', 'postador-site-social-publisher' ) . '</label><input id="postador-key" type="password" name="key" class="regular-text" placeholder="pak_…" autocomplete="off" required> ';
+	echo '<button class="button button-primary">' . esc_html__( 'Connect', 'postador-site-social-publisher' ) . '</button></p></form></div>';
 }
 
 function postador_disconnect_form() {
@@ -228,16 +228,16 @@ function postador_disconnect_form() {
 		return;
 	}
 	postador_form( 'postador_disconnect' );
-	echo '<button class="button-link button-link-delete">' . esc_html__( 'Disconnect from Postador', 'postador' ) . '</button></form>';
+	echo '<button class="button-link button-link-delete">' . esc_html__( 'Disconnect from Postador', 'postador-site-social-publisher' ) . '</button></form>';
 }
 
 function postador_account_card( $me, $companies ) {
 	$current = postador_settings()['company_id'];
-	echo '<div class="postador-card"><h2>' . esc_html__( 'Account', 'postador' ) . '</h2><p>';
+	echo '<div class="postador-card"><h2>' . esc_html__( 'Account', 'postador-site-social-publisher' ) . '</h2><p>';
 	echo esc_html(
 		sprintf(
 			/* translators: 1: plan name, 2: posts used, 3: monthly limit. */
-			__( 'Connected to the %1$s plan. This month, %2$s of %3$s posts sent through the API.', 'postador' ),
+			__( 'Connected to the %1$s plan. This month, %2$s of %3$s posts sent through the API.', 'postador-site-social-publisher' ),
 			$me['plan'],
 			number_format_i18n( $me['posts_this_month']['used'] ),
 			number_format_i18n( $me['posts_this_month']['limit'] )
@@ -246,25 +246,25 @@ function postador_account_card( $me, $companies ) {
 	// Contas com limite de posts agendados ao mesmo tempo (plano grátis).
 	if ( isset( $me['scheduled_now']['limit'] ) ) {
 		/* translators: 1: posts scheduled now, 2: limit. */
-		echo ' ' . esc_html( sprintf( __( 'Scheduled now: %1$s of %2$s.', 'postador' ), number_format_i18n( $me['scheduled_now']['used'] ), number_format_i18n( $me['scheduled_now']['limit'] ) ) );
+		echo ' ' . esc_html( sprintf( __( 'Scheduled now: %1$s of %2$s.', 'postador-site-social-publisher' ), number_format_i18n( $me['scheduled_now']['used'] ), number_format_i18n( $me['scheduled_now']['limit'] ) ) );
 	}
 	echo '</p>';
 	$left = max( 0, $me['posts_this_month']['limit'] - $me['posts_this_month']['used'] );
 	if ( 0 === $left ) {
-		echo '<p class="postador-note postador-bad"><strong>' . esc_html__( 'You have reached the monthly limit.', 'postador' ) . '</strong> ' . esc_html__( 'New posts will only go to your networks next month or on a larger plan.', 'postador' ) . ' ' . wp_kses_post( postador_plans_link() ) . '</p>';
+		echo '<p class="postador-note postador-bad"><strong>' . esc_html__( 'You have reached the monthly limit.', 'postador-site-social-publisher' ) . '</strong> ' . esc_html__( 'New posts will only go to your networks next month or on a larger plan.', 'postador-site-social-publisher' ) . ' ' . wp_kses_post( postador_plans_link() ) . '</p>';
 	} elseif ( $left <= $me['posts_this_month']['limit'] / 5 ) {
 		/* translators: %s: number of posts. */
-		echo '<p class="postador-note">' . esc_html( sprintf( _n( '%s post left this month.', '%s posts left this month.', $left, 'postador' ), number_format_i18n( $left ) ) ) . ' ' . wp_kses_post( postador_plans_link() ) . '</p>';
+		echo '<p class="postador-note">' . esc_html( sprintf( _n( '%s post left this month.', '%s posts left this month.', $left, 'postador-site-social-publisher' ), number_format_i18n( $left ) ) ) . ' ' . wp_kses_post( postador_plans_link() ) . '</p>';
 	}
 	postador_form( 'postador_company' );
-	echo '<p><label for="postador-company"><strong>' . esc_html__( 'Company', 'postador' ) . '</strong></label> <select id="postador-company" name="company_id">';
+	echo '<p><label for="postador-company"><strong>' . esc_html__( 'Company', 'postador-site-social-publisher' ) . '</strong></label> <select id="postador-company" name="company_id">';
 	if ( ! in_array( $current, wp_list_pluck( $companies, 'id' ), true ) ) {
-		echo '<option value="">' . esc_html__( 'Choose…', 'postador' ) . '</option>';
+		echo '<option value="">' . esc_html__( 'Choose…', 'postador-site-social-publisher' ) . '</option>';
 	}
 	foreach ( $companies as $c ) {
 		echo '<option value="' . esc_attr( $c['id'] ) . '"' . selected( $c['id'], $current, false ) . '>' . esc_html( $c['name'] ) . '</option>';
 	}
-	echo '</select> <button class="button">' . esc_html__( 'Change', 'postador' ) . '</button></p></form>';
+	echo '</select> <button class="button">' . esc_html__( 'Change', 'postador-site-social-publisher' ) . '</button></p></form>';
 	postador_disconnect_form();
 	echo '</div>';
 }
@@ -272,43 +272,43 @@ function postador_account_card( $me, $companies ) {
 function postador_defaults_card() {
 	$s        = postador_settings();
 	$accounts = postador_accounts();
-	echo '<div class="postador-card"><h2>' . esc_html__( 'How to send', 'postador' ) . '</h2>';
+	echo '<div class="postador-card"><h2>' . esc_html__( 'How to send', 'postador-site-social-publisher' ) . '</h2>';
 	postador_form( 'postador_settings' );
-	echo '<table class="form-table" role="presentation"><tr><th scope="row">' . esc_html__( 'Accounts', 'postador' ) . '</th><td>';
+	echo '<table class="form-table" role="presentation"><tr><th scope="row">' . esc_html__( 'Accounts', 'postador-site-social-publisher' ) . '</th><td>';
 	if ( $accounts ) {
 		postador_account_checkboxes( $accounts, $s['accounts'], 'accounts[]' );
 		if ( in_array( 'tiktok', wp_list_pluck( $accounts, 'network' ), true ) ) {
-			echo '<p class="description">' . esc_html__( 'TikTok requires you to confirm each post in Postador before it goes out.', 'postador' ) . '</p>';
+			echo '<p class="description">' . esc_html__( 'TikTok requires you to confirm each post in Postador before it goes out.', 'postador-site-social-publisher' ) . '</p>';
 		}
 	} else {
-		echo '<a href="' . esc_url( POSTADOR_SITE . '/app/contas' ) . '" target="_blank" rel="noopener">' . esc_html__( 'Connect networks to this company in Postador', 'postador' ) . '</a>';
+		echo '<a href="' . esc_url( POSTADOR_SITE . '/app/contas' ) . '" target="_blank" rel="noopener">' . esc_html__( 'Connect networks to this company in Postador', 'postador-site-social-publisher' ) . '</a>';
 	}
-	echo '<p class="description">' . esc_html__( 'YouTube and X do not receive posts through this plugin.', 'postador' ) . '</p></td></tr>';
+	echo '<p class="description">' . esc_html__( 'YouTube and X do not receive posts through this plugin.', 'postador-site-social-publisher' ) . '</p></td></tr>';
 
-	echo '<tr><th scope="row">' . esc_html__( 'Automatic sending', 'postador' ) . '</th><td><label><input type="checkbox" name="auto" value="1"' . checked( $s['auto'], true, false ) . '> ' . esc_html__( 'Send every new post to the networks', 'postador' ) . '</label>';
-	echo '<p class="description">' . esc_html__( 'When off, you choose in each post whether it goes to the networks.', 'postador' ) . '</p></td></tr>';
+	echo '<tr><th scope="row">' . esc_html__( 'Automatic sending', 'postador-site-social-publisher' ) . '</th><td><label><input type="checkbox" name="auto" value="1"' . checked( $s['auto'], true, false ) . '> ' . esc_html__( 'Send every new post to the networks', 'postador-site-social-publisher' ) . '</label>';
+	echo '<p class="description">' . esc_html__( 'When off, you choose in each post whether it goes to the networks.', 'postador-site-social-publisher' ) . '</p></td></tr>';
 
-	echo '<tr><th scope="row"><label for="postador-delay">' . esc_html__( 'When it goes to the networks', 'postador' ) . '</label></th><td><select id="postador-delay" name="delay">';
+	echo '<tr><th scope="row"><label for="postador-delay">' . esc_html__( 'When it goes to the networks', 'postador-site-social-publisher' ) . '</label></th><td><select id="postador-delay" name="delay">';
 	foreach ( postador_delays() as $d ) {
 		echo '<option value="' . (int) $d . '"' . selected( $d, (int) $s['delay'], false ) . '>' . esc_html( postador_delay_label( $d ) ) . '</option>';
 	}
 	echo '</select></td></tr>';
 
-	echo '<tr><th scope="row"><label for="postador-template">' . esc_html__( 'Caption template', 'postador' ) . '</label></th><td><textarea id="postador-template" name="template" rows="8">' . esc_textarea( $s['template'] ) . '</textarea>';
-	echo '<p class="description">' . esc_html__( 'Codes: {title}, {excerpt}, {link}, {hashtags} (the post tags) and {site}. Where the text does not fit, the plugin shortens it and keeps the link.', 'postador' ) . '</p></td></tr>';
+	echo '<tr><th scope="row"><label for="postador-template">' . esc_html__( 'Caption template', 'postador-site-social-publisher' ) . '</label></th><td><textarea id="postador-template" name="template" rows="8">' . esc_textarea( $s['template'] ) . '</textarea>';
+	echo '<p class="description">' . esc_html__( 'Codes: {title}, {excerpt}, {link}, {hashtags} (the post tags) and {site}. Where the text does not fit, the plugin shortens it and keeps the link.', 'postador-site-social-publisher' ) . '</p></td></tr>';
 
-	echo '<tr><th scope="row">' . esc_html__( 'Default image', 'postador' ) . '</th><td>';
+	echo '<tr><th scope="row">' . esc_html__( 'Default image', 'postador-site-social-publisher' ) . '</th><td>';
 	$image = $s['fallback_image'] ? wp_get_attachment_image_url( $s['fallback_image'], 'medium' ) : '';
 	echo '<img class="postador-preview" id="postador-image-preview" alt=""' . ( $image ? ' src="' . esc_url( $image ) . '"' : '' ) . '><input type="hidden" id="postador-image" name="fallback_image" value="' . (int) $s['fallback_image'] . '">';
-	echo '<button type="button" class="button" id="postador-image-pick">' . esc_html__( 'Choose image', 'postador' ) . '</button> <button type="button" class="button-link" id="postador-image-clear"' . ( $image ? '' : ' hidden' ) . '>' . esc_html__( 'Remove', 'postador' ) . '</button>';
-	echo '<p class="description">' . esc_html__( 'Used when the post has no image.', 'postador' ) . '</p></td></tr>';
+	echo '<button type="button" class="button" id="postador-image-pick">' . esc_html__( 'Choose image', 'postador-site-social-publisher' ) . '</button> <button type="button" class="button-link" id="postador-image-clear"' . ( $image ? '' : ' hidden' ) . '>' . esc_html__( 'Remove', 'postador-site-social-publisher' ) . '</button>';
+	echo '<p class="description">' . esc_html__( 'Used when the post has no image.', 'postador-site-social-publisher' ) . '</p></td></tr>';
 
-	echo '<tr><th scope="row">' . esc_html__( 'Where to use', 'postador' ) . '</th><td>';
+	echo '<tr><th scope="row">' . esc_html__( 'Where to use', 'postador-site-social-publisher' ) . '</th><td>';
 	foreach ( postador_post_types() as $name => $label ) {
 		echo '<label class="postador-account"><input type="checkbox" name="post_types[]" value="' . esc_attr( $name ) . '"' . checked( in_array( $name, $s['post_types'], true ), true, false ) . '> ' . esc_html( $label ) . '</label>';
 	}
 	echo '</td></tr></table>';
-	submit_button( __( 'Save', 'postador' ) );
+	submit_button( __( 'Save', 'postador-site-social-publisher' ) );
 	echo '</form></div>';
 }
 
@@ -326,12 +326,12 @@ function postador_history_card() {
 		return;
 	}
 	$states = array(
-		'waiting'  => __( 'Sending', 'postador' ),
-		'queued'   => __( 'Sending', 'postador' ),
-		'error'    => __( 'Not sent', 'postador' ),
-		'canceled' => __( 'Canceled', 'postador' ),
+		'waiting'  => __( 'Sending', 'postador-site-social-publisher' ),
+		'queued'   => __( 'Sending', 'postador-site-social-publisher' ),
+		'error'    => __( 'Not sent', 'postador-site-social-publisher' ),
+		'canceled' => __( 'Canceled', 'postador-site-social-publisher' ),
 	);
-	echo '<div class="postador-card"><h2>' . esc_html__( 'Latest sends', 'postador' ) . '</h2><table class="widefat striped"><thead><tr><th>' . esc_html__( 'Post', 'postador' ) . '</th><th>' . esc_html__( 'Status', 'postador' ) . '</th></tr></thead><tbody>';
+	echo '<div class="postador-card"><h2>' . esc_html__( 'Latest sends', 'postador-site-social-publisher' ) . '</h2><table class="widefat striped"><thead><tr><th>' . esc_html__( 'Post', 'postador-site-social-publisher' ) . '</th><th>' . esc_html__( 'Status', 'postador-site-social-publisher' ) . '</th></tr></thead><tbody>';
 	$checks = 3; // Poucas consultas por visita: cada plano tem um limite de chamadas por minuto.
 	foreach ( $posts as $p ) {
 		$job = postador_job( $p->ID );
@@ -344,7 +344,7 @@ function postador_history_card() {
 		}
 		$label = 'sent' === $job['state'] ? postador_status_label( $job['result']['status'] ) : $states[ $job['state'] ];
 		$title = get_the_title( $p );
-		echo '<tr><td><a href="' . esc_url( (string) get_edit_post_link( $p->ID, 'raw' ) ) . '">' . esc_html( '' !== $title ? postador_plain( $title ) : __( '(no title)', 'postador' ) ) . '</a></td><td>' . esc_html( $label );
+		echo '<tr><td><a href="' . esc_url( (string) get_edit_post_link( $p->ID, 'raw' ) ) . '">' . esc_html( '' !== $title ? postador_plain( $title ) : __( '(no title)', 'postador-site-social-publisher' ) ) . '</a></td><td>' . esc_html( $label );
 		if ( ! empty( $job['error'] ) ) {
 			echo '<br><small>' . esc_html( $job['error'] ) . '</small>' . ( postador_is_plan_limit( $job['code'] ) ? ' ' . wp_kses_post( postador_plans_link() ) : '' );
 		}

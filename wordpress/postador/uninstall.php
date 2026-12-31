@@ -5,6 +5,11 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	exit;
 }
 
+// A outra cópia do plugin (Postador.site ou WordPress.org) está ativa e usa os mesmos dados.
+if ( defined( 'POSTADOR_VERSION' ) ) {
+	return;
+}
+
 function postador_uninstall_site() {
 	delete_option( 'postador_api_key' );
 	delete_option( 'postador_settings' );
