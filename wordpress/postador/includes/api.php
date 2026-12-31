@@ -55,7 +55,7 @@ function postador_ready() {
 function postador_api( $method, $path, $args = array() ) {
 	$key = isset( $args['key'] ) ? $args['key'] : postador_api_key();
 	if ( '' === $key ) {
-		return new WP_Error( 'no_key', __( 'Connect Postador in Settings › Postador.', 'postador' ), array( 'status' => 0, 'retry' => false, 'wait' => 0 ) );
+		return new WP_Error( 'no_key', __( 'Connect Postador in Settings › Postador.', 'postador-site-social-publisher' ), array( 'status' => 0, 'retry' => false, 'wait' => 0 ) );
 	}
 	$response = wp_remote_request(
 		POSTADOR_SITE . '/api/v1' . $path,
@@ -78,7 +78,7 @@ function postador_api( $method, $path, $args = array() ) {
 		return new WP_Error(
 			'network',
 			/* translators: %s: technical reason. */
-			sprintf( __( 'Could not reach Postador (%s).', 'postador' ), $response->get_error_message() ),
+			sprintf( __( 'Could not reach Postador (%s).', 'postador-site-social-publisher' ), $response->get_error_message() ),
 			array( 'status' => 0, 'retry' => true, 'wait' => 0 )
 		);
 	}
@@ -90,7 +90,7 @@ function postador_api( $method, $path, $args = array() ) {
 	$code    = isset( $data['error']['code'] ) ? (string) $data['error']['code'] : 'http_' . $status;
 	$message = isset( $data['error']['message'] ) ? (string) $data['error']['message']
 		/* translators: %d: HTTP status code. */
-		: sprintf( __( 'Postador returned an error (%d). Try again in a moment.', 'postador' ), $status );
+		: sprintf( __( 'Postador returned an error (%d). Try again in a moment.', 'postador-site-social-publisher' ), $status );
 	return new WP_Error(
 		$code,
 		$message,
@@ -150,5 +150,5 @@ function postador_is_plan_limit( $code ) {
 }
 
 function postador_plans_link() {
-	return '<a href="' . esc_url( POSTADOR_SITE . '/app/plano' ) . '" target="_blank" rel="noopener">' . esc_html__( 'See plans', 'postador' ) . '</a>';
+	return '<a href="' . esc_url( POSTADOR_SITE . '/app/plano' ) . '" target="_blank" rel="noopener">' . esc_html__( 'See plans', 'postador-site-social-publisher' ) . '</a>';
 }

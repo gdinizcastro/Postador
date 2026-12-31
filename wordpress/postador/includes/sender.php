@@ -131,7 +131,7 @@ function postador_cancel( $post_id ) {
 		return true;
 	}
 	if ( 'scheduled' !== $job['result']['status'] ) {
-		return new WP_Error( 'too_late', __( 'This post is already on your networks. Delete it on each network if you need to.', 'postador' ) );
+		return new WP_Error( 'too_late', __( 'This post is already on your networks. Delete it on each network if you need to.', 'postador-site-social-publisher' ) );
 	}
 	$r = postador_api( 'DELETE', '/posts/' . rawurlencode( $job['result']['id'] ) );
 	if ( is_wp_error( $r ) && 'not_found' !== $r->get_error_code() ) {
@@ -206,11 +206,11 @@ function postador_build_body( $post ) {
 	$stop     = array( 'status' => 0, 'retry' => false, 'wait' => 0 );
 	$accounts = array_values( array_intersect( $choices['accounts'], wp_list_pluck( postador_accounts(), 'id' ) ) );
 	if ( ! $accounts ) {
-		return new WP_Error( 'no_accounts', __( 'Choose at least one account to receive the post.', 'postador' ), $stop );
+		return new WP_Error( 'no_accounts', __( 'Choose at least one account to receive the post.', 'postador-site-social-publisher' ), $stop );
 	}
 	$caption = postador_caption( $post, '' !== trim( $choices['caption'] ) ? $choices['caption'] : $settings['template'] );
 	if ( '' === $caption ) {
-		return new WP_Error( 'no_caption', __( 'The caption is empty.', 'postador' ), $stop );
+		return new WP_Error( 'no_caption', __( 'The caption is empty.', 'postador-site-social-publisher' ), $stop );
 	}
 	$media_id = postador_upload_image( $post );
 	if ( is_wp_error( $media_id ) ) {

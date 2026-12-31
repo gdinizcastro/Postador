@@ -20,7 +20,9 @@ O código tem os textos em inglês. O português fica em `postador/languages/pos
 
 ## Diretório do WordPress.org
 
-- `python3 wordpress/build.py --wporg pasta/postador.zip` gera a versão do diretório, sem o `updater.php` e o cabeçalho `Update URI`, que não são aceitos lá. Antes de enviar, passe o Plugin Check (plugin oficial).
+- `python3 wordpress/build.py --wporg pasta/postador-site-social-publisher.zip` gera a versão do diretório: pasta e arquivo principal com o slug `postador-site-social-publisher`, sem o `updater.php` e o `Update URI` (não são aceitos lá) e sem `languages/` (as traduções ficam em translate.wordpress.org). Antes de enviar, passe o Plugin Check (plugin oficial).
+- O .zip baixado do Postador.site continua na pasta `postador/`: se ela mudar, a atualização desativa o plugin de quem já instalou.
+- Depois da aprovação, importe o `postador-pt_BR.po` em translate.wordpress.org; até ser aprovado lá, as telas dessa versão ficam em inglês.
 - Conta: `gcastro` (campo Contributors do `readme.txt`). O `readme.txt` precisa ficar em inglês.
 - Depois da aprovação, o código vai para o SVN em `trunk/` e `tags/<versão>/`, e as imagens de `diretorio-wordpress/` vão para `assets/`.
 

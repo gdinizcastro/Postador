@@ -1,29 +1,32 @@
-=== Postador ===
+=== Postador.site Social Publisher ===
 Contributors: gcastro
 Tags: social media, auto post, instagram, facebook, scheduler
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Send your posts to Facebook, Instagram, Threads, TikTok, Pinterest and Bluesky, right away or on a schedule.
+Official Postador.site plugin: posts to your social networks, and cancels the scheduled send if you unpublish the post.
 
 == Description ==
 
-This plugin connects your site to [Postador.site](https://postador.site), a Brazilian service that publishes to social networks. When you publish a post, it goes to the networks you choose, with the featured image, a caption and the link.
+This is the official plugin of [Postador.site](https://postador.site), a Brazilian service that publishes to social networks. It works only with Postador.site.
+
+Schedule the networks for later without worrying about a post you take back: if you unpublish the post before the scheduled time, the plugin cancels the send to the networks.
+
+When you publish a post, it goes to the Facebook, Instagram, Threads, TikTok, Pinterest and Bluesky accounts you connected to Postador.site, with the featured image, a caption and the link.
 
 * Choose in each post whether it goes to the networks, or turn on automatic sending.
 * Use a caption template with title, excerpt, link and hashtags, or write a caption for each post.
 * Send right away, some time later or on a set date.
 * See inside the post what was published on each network, with the link, and the reason when something fails.
-* If you unpublish the post before the scheduled time, the send to the networks is canceled.
 * Works in the block editor and in the classic editor.
 
 You need a Postador account. The plugin also works with a free account, within its limits, and paid plans have higher limits. The limits belong to the service: the plugin itself has no locked features. TikTok requires you to confirm each post in Postador before it goes out. YouTube and X do not receive posts through this plugin.
 
-The plugin screens are in English and Brazilian Portuguese. The Postador dashboard is in Portuguese.
+The Postador dashboard is in Portuguese.
 
 == Installation ==
 
@@ -68,6 +71,9 @@ Each send has a unique identifier. If the connection drops, the plugin repeats t
 3. See what was published on each network.
 
 == Changelog ==
+
+= 1.2.0 =
+* New name: Postador.site Social Publisher.
 
 = 1.1.0 =
 * Screens in English and Brazilian Portuguese.

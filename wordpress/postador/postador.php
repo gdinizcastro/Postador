@@ -1,16 +1,16 @@
 <?php
 /**
- * Plugin Name:       Postador
+ * Plugin Name:       Postador.site Social Publisher
  * Plugin URI:        https://postador.site/documentacao#wordpress
- * Description:       Send your posts to Facebook, Instagram, Threads, TikTok, Pinterest and Bluesky through Postador.site, right away or on a schedule.
- * Version:           1.1.0
+ * Description:       Official Postador.site plugin: sends your posts to your social networks and cancels the scheduled send if you unpublish the post.
+ * Version:           1.2.0
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Postador.site
  * Author URI:        https://postador.site
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain:       postador
+ * Text Domain:       postador-site-social-publisher
  * Domain Path:       /languages
  * Update URI:        https://postador.site/downloads/postador-wordpress.json
  */
@@ -19,7 +19,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'POSTADOR_VERSION', '1.1.0' );
+// O plugin baixado do Postador.site e o do WordPress.org são o mesmo: com os dois ativos, só o primeiro roda.
+if ( defined( 'POSTADOR_VERSION' ) ) {
+	return;
+}
+
+define( 'POSTADOR_VERSION', '1.2.0' );
 define( 'POSTADOR_FILE', __FILE__ );
 define( 'POSTADOR_DIR', plugin_dir_path( __FILE__ ) );
 
@@ -37,7 +42,7 @@ add_action(
 	'init',
 	static function () {
 		if ( 0 === strpos( determine_locale(), 'pt' ) ) {
-			load_textdomain( 'postador', POSTADOR_DIR . 'languages/postador-pt_BR.mo' );
+			load_textdomain( 'postador-site-social-publisher', POSTADOR_DIR . 'languages/postador-pt_BR.mo' );
 		}
 	},
 	0

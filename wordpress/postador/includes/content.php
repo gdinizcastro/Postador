@@ -137,10 +137,10 @@ const POSTADOR_IMAGE_BYTES = 8000000;
  * PNG, WebP, GIF e AVIF são convertidos, com fundo branco no lugar da transparência.
  */
 function postador_image_jpeg( $attachment_id ) {
-	$fail = new WP_Error( 'image', __( 'Could not prepare the image for this post. Use a JPG or PNG photo.', 'postador' ), array( 'status' => 0, 'retry' => false, 'wait' => 0 ) );
+	$fail = new WP_Error( 'image', __( 'Could not prepare the image for this post. Use a JPG or PNG photo.', 'postador-site-social-publisher' ), array( 'status' => 0, 'retry' => false, 'wait' => 0 ) );
 	$file = get_attached_file( $attachment_id );
 	if ( ! $file || ! is_readable( $file ) ) {
-		return new WP_Error( 'image_missing', __( 'The image file was not found on this site.', 'postador' ), array( 'status' => 0, 'retry' => false, 'wait' => 0 ) );
+		return new WP_Error( 'image_missing', __( 'The image file was not found on this site.', 'postador-site-social-publisher' ), array( 'status' => 0, 'retry' => false, 'wait' => 0 ) );
 	}
 	if ( 'image/jpeg' === wp_get_image_mime( $file ) && filesize( $file ) <= POSTADOR_IMAGE_BYTES ) {
 		return file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- arquivo local.
@@ -184,7 +184,7 @@ function postador_image_jpeg( $attachment_id ) {
 function postador_upload_image( $post ) {
 	$image = postador_find_image( $post );
 	if ( ! $image ) {
-		return new WP_Error( 'no_image', __( 'Networks need an image. Set the featured image of the post or a default image in Settings › Postador.', 'postador' ), array( 'status' => 0, 'retry' => false, 'wait' => 0 ) );
+		return new WP_Error( 'no_image', __( 'Networks need an image. Set the featured image of the post or a default image in Settings › Postador.', 'postador-site-social-publisher' ), array( 'status' => 0, 'retry' => false, 'wait' => 0 ) );
 	}
 	$url = isset( $image['url'] ) ? $image['url'] : '';
 	if ( ! $url ) {
