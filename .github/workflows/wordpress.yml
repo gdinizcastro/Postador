@@ -1,0 +1,25 @@
+# Publica o plugin no diretório do WordPress.org quando wordpress/ muda na main (ver wordpress/README.md).
+name: Plugin WordPress.org
+
+on:
+  push:
+    branches: [main]
+    paths: ["wordpress/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: wordpress-org
+
+jobs:
+  publicar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q subversion gettext rsync
+      - run: wordpress/publicar.sh
+        env:
+          WPORG_SVN_PASSWORD: ${{ secrets.WPORG_SVN_PASSWORD }}
