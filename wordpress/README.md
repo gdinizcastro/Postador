@@ -25,7 +25,7 @@ O código tem os textos em inglês. O português fica em `postador/languages/pos
 - Depois da aprovação, importe o `postador-pt_BR.po` em translate.wordpress.org; até ser aprovado lá, as telas dessa versão ficam em inglês.
 - Conta: `gcastro` (campo Contributors do `readme.txt`). O `readme.txt` precisa ficar em inglês.
 - Publicação: a Action "Plugin WordPress.org" roda o `publicar.sh` a cada merge na `main` que mude `wordpress/`. Versão nova vai para `trunk/` e `tags/<versão>/`, e as imagens de `diretorio-wordpress/` vão para `assets/`. Para publicar uma mudança no código ou no `readme.txt`, é preciso trocar a versão.
-- A senha do SVN fica no segredo `WPORG_SVN_PASSWORD` do GitHub. Ela é gerada no perfil do WordPress.org, em Account & Security, e não é a senha da conta.
+- A senha do SVN fica no segredo `PLUGIN_WORDPRESS` do GitHub. Ela é gerada no perfil do WordPress.org, em Account & Security, e não é a senha da conta.
 
 ## Testar
 

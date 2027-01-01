@@ -8,7 +8,7 @@ slug=postador-site-social-publisher
 url=${WPORG_SVN_URL:-https://plugins.svn.wordpress.org/$slug}
 here=$(cd "$(dirname "$0")" && pwd)
 if [ -z "${WPORG_SVN_PASSWORD:-}" ]; then
-  echo "Falta o segredo WPORG_SVN_PASSWORD (GitHub › Settings › Secrets and variables › Actions)." >&2
+  echo "Falta a senha do SVN: segredo PLUGIN_WORDPRESS (GitHub › Settings › Secrets and variables › Actions)." >&2
   exit 1
 fi
 
