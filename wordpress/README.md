@@ -24,7 +24,8 @@ O código tem os textos em inglês. O português fica em `postador/languages/pos
 - O .zip baixado do Postador.site continua na pasta `postador/`: se ela mudar, a atualização desativa o plugin de quem já instalou.
 - Depois da aprovação, importe o `postador-pt_BR.po` em translate.wordpress.org; até ser aprovado lá, as telas dessa versão ficam em inglês.
 - Conta: `gcastro` (campo Contributors do `readme.txt`). O `readme.txt` precisa ficar em inglês.
-- Depois da aprovação, o código vai para o SVN em `trunk/` e `tags/<versão>/`, e as imagens de `diretorio-wordpress/` vão para `assets/`.
+- Publicação: a Action "Plugin WordPress.org" roda o `publicar.sh` a cada merge na `main` que mude `wordpress/`. Versão nova vai para `trunk/` e `tags/<versão>/`, e as imagens de `diretorio-wordpress/` vão para `assets/`. Para publicar uma mudança no código ou no `readme.txt`, é preciso trocar a versão.
+- A senha do SVN fica no segredo `WPORG_SVN_PASSWORD` do GitHub. Ela é gerada no perfil do WordPress.org, em Account & Security, e não é a senha da conta.
 
 ## Testar
 
