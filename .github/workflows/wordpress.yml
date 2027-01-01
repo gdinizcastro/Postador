@@ -4,7 +4,7 @@ name: Plugin WordPress.org
 on:
   push:
     branches: [main]
-    paths: ["wordpress/**"]
+    paths: ["wordpress/**", ".github/workflows/wordpress.yml"]
   workflow_dispatch:
 
 permissions:
@@ -22,4 +22,4 @@ jobs:
       - run: sudo apt-get update -q && sudo apt-get install -y -q subversion gettext rsync
       - run: wordpress/publicar.sh
         env:
-          WPORG_SVN_PASSWORD: ${{ secrets.WPORG_SVN_PASSWORD }}
+          WPORG_SVN_PASSWORD: ${{ secrets.PLUGIN_WORDPRESS }}
